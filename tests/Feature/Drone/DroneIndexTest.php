@@ -49,6 +49,7 @@ class DroneIndexTest extends TestCase
             'max_flight_minutes',
             'payload_capacity_grams',
             'status',
+            'image_path',
             'created_at',
             'updated_at',
         ], array_keys($response->json('data.0')));

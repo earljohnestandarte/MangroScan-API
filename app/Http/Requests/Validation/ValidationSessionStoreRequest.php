@@ -26,7 +26,7 @@ class ValidationSessionStoreRequest extends FormRequest
             'validated_by' => ['required', 'uuid'],
             'validation_date' => ['required', 'date_format:Y-m-d'],
             'method' => ['required', 'string', Rule::in(['ground_survey', 'expert_review', 'sample_plot'])],
-            'notes' => ['sometimes', 'nullable', 'string', 'max:20000'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ];
     }
 

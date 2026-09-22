@@ -39,7 +39,7 @@ class ValidationDecisionStoreRequest extends FormRequest
             'corrected_geometry.coordinates' => ['required_with:corrected_geometry', 'array', 'size:2'],
             'corrected_geometry.coordinates.0' => ['required_with:corrected_geometry', 'numeric', 'between:-180,180'],
             'corrected_geometry.coordinates.1' => ['required_with:corrected_geometry', 'numeric', 'between:-90,90'],
-            'notes' => ['sometimes', 'nullable', 'string', 'max:20000'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'validation_evidence' => ['sometimes', 'nullable', 'array', 'max:100'],
         ];
     }

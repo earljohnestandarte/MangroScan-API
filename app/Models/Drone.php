@@ -27,6 +27,7 @@ class Drone extends Model
         'max_flight_minutes',
         'payload_capacity_grams',
         'status',
+        'image_path',
     ];
 
     /** @return array<string, string> */

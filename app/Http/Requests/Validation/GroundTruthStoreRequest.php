@@ -34,7 +34,7 @@ class GroundTruthStoreRequest extends FormRequest
             'health_status' => ['required', 'string', Rule::in(['healthy', 'stressed', 'dead', 'unknown'])],
             'is_tree' => ['required', 'boolean'],
             'photo_path' => ['sometimes', 'nullable', 'string', 'max:2048'],
-            'notes' => ['sometimes', 'nullable', 'string', 'max:20000'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ];
     }
 

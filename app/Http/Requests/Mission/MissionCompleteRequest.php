@@ -19,7 +19,7 @@ class MissionCompleteRequest extends FormRequest
     {
         return [
             'ended_at' => ['sometimes', 'nullable', 'date'],
-            'completion_notes' => ['sometimes', 'nullable', 'string', 'max:20000'],
+            'completion_notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ];
     }
 
