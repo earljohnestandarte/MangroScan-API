@@ -17,6 +17,7 @@ class UserUpdateService
         'middle_name',
         'last_name',
         'position_title',
+        'avatar_path',
         'email',
     ];
 
@@ -27,6 +28,7 @@ class UserUpdateService
         'middle_name',
         'last_name',
         'position_title',
+        'avatar_path',
         'email',
         'status',
     ];

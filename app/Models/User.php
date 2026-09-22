@@ -37,6 +37,7 @@ class User extends Authenticatable
         'middle_name',
         'last_name',
         'position_title',
+        'avatar_path',
         'email',
         'password',
         'status',

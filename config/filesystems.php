@@ -15,6 +15,8 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    'storage_base_url' => env('STORAGE_BASE_URL', env('FILE_SERVER_URL', env('APP_URL', 'http://localhost:8000').'/storage')),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

@@ -21,6 +21,7 @@ class UserUpdateRequest extends FormRequest
             'middle_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'last_name' => ['sometimes', 'required', 'string', 'max:100'],
             'position_title' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'avatar_path' => ['sometimes', 'nullable', 'string', 'max:2048'],
             'email' => ['sometimes', 'required', 'email:rfc', 'max:150'],
         ];
     }
@@ -39,9 +40,11 @@ class UserUpdateRequest extends FormRequest
     {
         $normalized = [];
 
-        foreach (['first_name', 'middle_name', 'last_name', 'position_title', 'email'] as $key) {
+        foreach (['first_name', 'middle_name', 'last_name', 'position_title', 'avatar_path', 'email'] as $key) {
             if (is_string($this->input($key))) {
                 $normalized[$key] = trim($this->input($key));
+            } elseif ($this->has($key) && $this->input($key) === null) {
+                $normalized[$key] = null;
             }
         }
 
