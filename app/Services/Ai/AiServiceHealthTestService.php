@@ -18,7 +18,7 @@ class AiServiceHealthTestService
         private readonly AuditLogger $auditLogger,
     ) {}
 
-    /** @return array{status: string, version: string, latency_ms: int} */
+    /** @return array{status: string, version: string, latency_ms: int, uptime_seconds: float, timestamp: string, models_loaded: array<string, bool>} */
     public function test(
         AiService $service,
         User $actor,

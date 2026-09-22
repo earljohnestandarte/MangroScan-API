@@ -49,6 +49,7 @@ class MissionFlightIndexTest extends TestCase
             'drone_id',
             'pilot_user_id',
             'flight_code',
+            'flight_mode',
             'takeoff_location',
             'landing_location',
             'planned_altitude_meters',

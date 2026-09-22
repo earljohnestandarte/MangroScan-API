@@ -19,6 +19,7 @@ class FlightSessionResource extends JsonResource
             'drone_id' => $this->drone_id,
             'pilot_user_id' => $this->pilot_user_id,
             'flight_code' => $this->flight_code,
+            'flight_mode' => $this->flight_mode,
             'takeoff_location' => $takeoff,
             'landing_location' => $landing,
             'planned_altitude_meters' => $this->planned_altitude_meters,

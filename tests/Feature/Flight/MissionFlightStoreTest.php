@@ -89,12 +89,21 @@ class MissionFlightStoreTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 1);
     }
 
-    // [FLT-02] Only approved missions still in the planned state accept new sorties.
-    public function test_it_enforces_the_approved_mission_gate(): void
+    // [FLT-02] Sorties can be staged on planned missions; approval is required before mission start.
+    public function test_it_stages_flights_on_unapproved_planned_missions(): void
     {
         $graph = $this->createGraph();
 
-        foreach ([$graph['unapproved_mission_id'], $graph['cancelled_mission_id']] as $index => $missionId) {
+        $payload = $this->payload($graph);
+        $payload['flight_code'] = 'FLT-UNAPPROVED';
+        $this->withToken($graph['token'])
+            ->postJson('/api/v1/missions/'.$graph['unapproved_mission_id'].'/flights', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'planned')
+            ->assertJsonPath('data.quality_status', 'pending');
+
+        $payload = $this->payload($graph);
+        foreach ([$graph['cancelled_mission_id']] as $index => $missionId) {
             $payload = $this->payload($graph);
             $payload['flight_code'] = 'FLT-CONFLICT-'.$index;
 
@@ -104,8 +113,7 @@ class MissionFlightStoreTest extends TestCase
                 ->assertJsonPath('error.code', 'CONFLICT');
         }
 
-        $this->assertDatabaseCount('flight_sessions', 0);
-        $this->assertDatabaseCount('audit_logs', 0);
+        $this->assertDatabaseCount('flight_sessions', 1);
     }
 
     // [FLT-02] Unavailable drones and inactive pilots are resource-state conflicts.

@@ -28,6 +28,15 @@ class MissionIndexController extends Controller
         $query = SurveyMission::query()
             ->whereHas('site', fn (Builder $query) => $query->where('organization_id', $actor->organization_id));
         $operatorScope->missions($query, $actor);
+        $isSpecialist = $actor->roles()
+            ->where(function (Builder $role) use ($actor): void {
+                $role->whereNull('roles.organization_id')->orWhere('roles.organization_id', $actor->organization_id);
+            })
+            ->where('role_code', 'environmental_specialist')
+            ->exists();
+        if ($isSpecialist && ! $operatorScope->appliesTo($actor)) {
+            $query->whereHas('teamMembers', fn (Builder $team) => $team->where('user_id', $actor->user_id));
+        }
 
         if (! empty($validated['site_id'])) {
             $site = $scopedSites->find($actor, $validated['site_id']);

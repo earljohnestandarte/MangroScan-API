@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Validation;
 
+use App\Http\Requests\Concerns\SanitizesRichTextInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -9,6 +10,8 @@ use Illuminate\Validation\Validator;
 
 class ValidationDecisionStoreRequest extends FormRequest
 {
+    use SanitizesRichTextInput;
+
     public function authorize(): bool
     {
         return true;
@@ -36,7 +39,7 @@ class ValidationDecisionStoreRequest extends FormRequest
             'corrected_geometry.coordinates' => ['required_with:corrected_geometry', 'array', 'size:2'],
             'corrected_geometry.coordinates.0' => ['required_with:corrected_geometry', 'numeric', 'between:-180,180'],
             'corrected_geometry.coordinates.1' => ['required_with:corrected_geometry', 'numeric', 'between:-90,90'],
-            'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:20000'],
             'validation_evidence' => ['sometimes', 'nullable', 'array', 'max:100'],
         ];
     }
@@ -60,11 +63,15 @@ class ValidationDecisionStoreRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $normalized = [];
-        foreach (['tree_observation_id', 'ground_truth_id', 'decision', 'accepted_species_id', 'notes'] as $key) {
+        foreach (['tree_observation_id', 'ground_truth_id', 'decision', 'accepted_species_id'] as $key) {
             if (is_string($this->input($key))) {
                 $value = trim($this->input($key));
-                $normalized[$key] = $value === '' ? null : ($key === 'notes' ? $value : Str::lower($value));
+                $normalized[$key] = $value === '' ? null : Str::lower($value);
             }
+        }
+
+        if (is_string($this->input('notes'))) {
+            $normalized['notes'] = $this->sanitizeRichText($this->input('notes'));
         }
 
         if (is_string($this->input('corrected_geometry.type'))) {

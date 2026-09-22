@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests\Report;
 
+use App\Http\Requests\Concerns\SanitizesRichTextInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class ReportStoreRequest extends FormRequest
 {
+    use SanitizesRichTextInput;
+
     public function authorize(): bool
     {
         return true;
@@ -39,10 +42,15 @@ class ReportStoreRequest extends FormRequest
                 $normalized[$field] = Str::lower(trim($this->input($field)));
             }
         }
-        foreach (['report_title', 'audience', 'summary', 'interpretation', 'limitations', 'recommendations'] as $field) {
+        foreach (['report_title', 'audience'] as $field) {
             if (is_string($this->input($field))) {
                 $value = trim($this->input($field));
                 $normalized[$field] = $value === '' && $field !== 'report_title' ? null : $value;
+            }
+        }
+        foreach (['summary', 'interpretation', 'limitations', 'recommendations'] as $field) {
+            if (is_string($this->input($field))) {
+                $normalized[$field] = $this->sanitizeRichText($this->input($field));
             }
         }
         if (is_array($this->input('formats'))) {

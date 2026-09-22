@@ -2,12 +2,14 @@
 
 namespace App\Http\Requests\Site;
 
+use App\Http\Requests\Concerns\SanitizesRichTextInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class SiteStoreRequest extends FormRequest
 {
+    use SanitizesRichTextInput;
     public function authorize(): bool
     {
         return true;
@@ -74,7 +76,9 @@ class SiteStoreRequest extends FormRequest
             'access_notes',
         ] as $key) {
             if (is_string($this->input($key))) {
-                $normalized[$key] = trim($this->input($key));
+                $normalized[$key] = in_array($key, ['description', 'access_notes'], true)
+                    ? $this->sanitizeRichText($this->input($key))
+                    : trim($this->input($key));
             }
         }
 

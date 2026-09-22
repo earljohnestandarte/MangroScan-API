@@ -19,11 +19,13 @@ class NotificationLog extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'notification_id',
         'user_id',
         'notification_type',
         'title',
         'message',
         'is_read',
+        'created_at',
     ];
 
     /** @return array<string, string> */
