@@ -25,6 +25,7 @@ class FlightStoreRequest extends FormRequest
                 'max:50',
                 Rule::unique('flight_sessions', 'flight_code'),
             ],
+            'flight_mode' => ['sometimes', 'required', Rule::in(['autonomous', 'manual'])],
             'planned_altitude_meters' => [
                 'sometimes',
                 'nullable',

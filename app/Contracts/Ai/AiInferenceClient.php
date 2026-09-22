@@ -4,7 +4,7 @@ namespace App\Contracts\Ai;
 
 interface AiInferenceClient
 {
-    /** @return array{status: string, version: string, latency_ms: int} */
+    /** @return array{status: string, version: string, latency_ms: int, uptime_seconds: float, timestamp: string, models_loaded: array<string, bool>} */
     public function health(string $baseUrl, string $apiKey): array;
 
     /**

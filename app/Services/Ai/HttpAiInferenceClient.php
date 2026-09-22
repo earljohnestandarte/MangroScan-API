@@ -17,7 +17,7 @@ class HttpAiInferenceClient implements AiInferenceClient
         'age_estimator',
     ];
 
-    /** @return array{status: string, version: string, latency_ms: int} */
+    /** @return array{status: string, version: string, latency_ms: int, uptime_seconds: float, timestamp: string, models_loaded: array<string, bool>} */
     public function health(string $baseUrl, string $apiKey): array
     {
         $startedAt = hrtime(true);
@@ -27,7 +27,7 @@ class HttpAiInferenceClient implements AiInferenceClient
                 ->withHeaders(['X-API-Key' => $apiKey])
                 ->connectTimeout((int) config('mangroscan.ai_services.connect_timeout_seconds'))
                 ->timeout((int) config('mangroscan.ai_services.timeout_seconds'))
-                ->get(rtrim($baseUrl, '/').'/health');
+                ->get(rtrim($baseUrl, '/') . '/health');
         } catch (ConnectionException) {
             throw new DownstreamServiceException(
                 'The AI service is unavailable.',
@@ -52,10 +52,12 @@ class HttpAiInferenceClient implements AiInferenceClient
 
         $status = $response->json('status');
         $version = $response->json('version');
-        if (! is_string($status)
+        if (
+            ! is_string($status)
             || ! in_array(strtolower($status), ['ok', 'healthy'], true)
             || ! is_string($version)
-            || trim($version) === '') {
+            || trim($version) === ''
+        ) {
             throw new DownstreamServiceException(
                 'The AI service returned an invalid health response.',
                 502,
@@ -67,6 +69,11 @@ class HttpAiInferenceClient implements AiInferenceClient
             'status' => 'healthy',
             'version' => trim($version),
             'latency_ms' => max(0, (int) round((hrtime(true) - $startedAt) / 1_000_000)),
+            'uptime_seconds' => is_numeric($response->json('uptime_seconds')) ? (float) $response->json('uptime_seconds') : 0.0,
+            'timestamp' => is_string($response->json('timestamp')) ? $response->json('timestamp') : now()->toISOString(),
+            'models_loaded' => is_array($response->json('models_loaded'))
+                ? collect($response->json('models_loaded'))->mapWithKeys(fn(mixed $loaded, mixed $key): array => [(string) $key => (bool) $loaded])->all()
+                : [],
         ];
     }
 
@@ -99,7 +106,7 @@ class HttpAiInferenceClient implements AiInferenceClient
                 ->withHeaders(['X-API-Key' => $apiKey])
                 ->connectTimeout((int) config('mangroscan.ai_services.connect_timeout_seconds'))
                 ->timeout((int) config('mangroscan.ai_services.timeout_seconds'))
-                ->get(rtrim($baseUrl, '/').'/models');
+                ->get(rtrim($baseUrl, '/') . '/models');
         } catch (ConnectionException) {
             throw new DownstreamServiceException(
                 'The AI service is unavailable.',
@@ -149,21 +156,25 @@ class HttpAiInferenceClient implements AiInferenceClient
      */
     private function normalizeModelsPayload(mixed $payload): array
     {
-        if (! is_array($payload)
+        if (
+            ! is_array($payload)
             || ! isset($payload['capabilities'], $payload['models'])
             || ! is_array($payload['capabilities'])
             || ! is_array($payload['models'])
             || ! array_is_list($payload['models'])
-            || count($payload['models']) > 100) {
+            || count($payload['models']) > 100
+        ) {
             $this->invalidModelsPayload();
         }
 
         $capabilities = [];
         foreach ($payload['capabilities'] as $key => $value) {
-            if (! is_string($key)
+            if (
+                ! is_string($key)
                 || trim($key) === ''
                 || strlen($key) > 100
-                || (! is_scalar($value) && $value !== null)) {
+                || (! is_scalar($value) && $value !== null)
+            ) {
                 $this->invalidModelsPayload();
             }
             $capabilities[trim($key)] = $value;
@@ -172,10 +183,12 @@ class HttpAiInferenceClient implements AiInferenceClient
         $models = [];
         $modelKeys = [];
         foreach ($payload['models'] as $model) {
-            if (! is_array($model)
+            if (
+                ! is_array($model)
                 || ! is_array($model['versions'] ?? null)
                 || ! array_is_list($model['versions'])
-                || count($model['versions']) > 100) {
+                || count($model['versions']) > 100
+            ) {
                 $this->invalidModelsPayload();
             }
 

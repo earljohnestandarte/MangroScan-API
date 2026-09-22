@@ -34,6 +34,8 @@ class FlightShowTest extends TestCase
             ->assertJsonPath('data.checklists.0.battery_ok', true)
             ->assertJsonPath('data.checklists.1.checklist_id', $graph['postflight_id'])
             ->assertJsonPath('data.waypoint_count', 3)
+            ->assertJsonPath('data.waypoints.0.sequence_no', 1)
+            ->assertJsonPath('data.waypoints.0.location.type', 'Point')
             ->assertJsonPath('data.media_count', 0)
             ->assertJsonPath('meta.request_id', 'req_flt_03_success')
             ->assertJsonCount(2, 'data.checklists');

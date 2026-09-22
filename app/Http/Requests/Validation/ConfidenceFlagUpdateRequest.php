@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Validation;
 
+use App\Http\Requests\Concerns\SanitizesRichTextInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -9,6 +10,8 @@ use Illuminate\Validation\Validator;
 
 class ConfidenceFlagUpdateRequest extends FormRequest
 {
+    use SanitizesRichTextInput;
+
     public function authorize(): bool
     {
         return true;
@@ -18,10 +21,10 @@ class ConfidenceFlagUpdateRequest extends FormRequest
     {
         return [
             'status' => ['required', Rule::in(['open', 'in_review', 'resolved', 'dismissed'])],
-            'review_note' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'review_note' => ['sometimes', 'nullable', 'string', 'max:20000'],
             'assigned_to' => ['sometimes', 'nullable', 'uuid'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:2000'],
-            'resolution_notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'resolution_notes' => ['sometimes', 'nullable', 'string', 'max:20000'],
         ];
     }
 
@@ -30,10 +33,13 @@ class ConfidenceFlagUpdateRequest extends FormRequest
         if (is_string($this->input('status'))) {
             $this->merge(['status' => Str::lower(trim($this->input('status')))]);
         }
-        foreach (['review_note', 'reason', 'resolution_notes'] as $field) {
+        if (is_string($this->input('reason'))) {
+            $value = trim($this->input('reason'));
+            $this->merge(['reason' => $value === '' ? null : $value]);
+        }
+        foreach (['review_note', 'resolution_notes'] as $field) {
             if (is_string($this->input($field))) {
-                $value = trim($this->input($field));
-                $this->merge([$field => $value === '' ? null : $value]);
+                $this->merge([$field => $this->sanitizeRichText($this->input($field))]);
             }
         }
     }

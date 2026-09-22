@@ -33,6 +33,12 @@ class FlightWaypointReplacementService
         });
     }
 
+    /** @return list<array<string, mixed>> */
+    public function list(FlightSession $flight): array
+    {
+        return $this->snapshot($flight->flight_session_id);
+    }
+
     /** @param array<string, mixed> $waypoint */
     private function insert(string $flightId, array $waypoint): void
     {

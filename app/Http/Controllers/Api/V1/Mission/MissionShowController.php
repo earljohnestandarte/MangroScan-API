@@ -17,7 +17,7 @@ class MissionShowController extends Controller
     {
         /** @var User $actor */ $actor = $request->user();
         $model = $scoped->find($actor, $mission);
-        $team = $model->teamMembers()->orderBy('team_role')->orderBy('user_id')->get();
+        $team = $model->teamMembers()->with('user')->orderBy('team_role')->orderBy('user_id')->get();
 
         return response()->json(['data' => [
             'mission' => (new SurveyMissionResource($model))->resolve($request),

@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests\Validation;
 
+use App\Http\Requests\Concerns\SanitizesRichTextInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class GroundTruthStoreRequest extends FormRequest
 {
+    use SanitizesRichTextInput;
+
     public function authorize(): bool
     {
         return true;
@@ -31,7 +34,7 @@ class GroundTruthStoreRequest extends FormRequest
             'health_status' => ['required', 'string', Rule::in(['healthy', 'stressed', 'dead', 'unknown'])],
             'is_tree' => ['required', 'boolean'],
             'photo_path' => ['sometimes', 'nullable', 'string', 'max:2048'],
-            'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:20000'],
         ];
     }
 
@@ -39,11 +42,15 @@ class GroundTruthStoreRequest extends FormRequest
     {
         $normalized = [];
 
-        foreach (['field_code', 'photo_path', 'notes'] as $key) {
+        foreach (['field_code', 'photo_path'] as $key) {
             if (is_string($this->input($key))) {
                 $value = trim($this->input($key));
                 $normalized[$key] = $value === '' ? null : $value;
             }
+        }
+
+        if (is_string($this->input('notes'))) {
+            $normalized['notes'] = $this->sanitizeRichText($this->input('notes'));
         }
 
         foreach (['species_id', 'health_status'] as $key) {

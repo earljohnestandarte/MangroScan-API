@@ -12,7 +12,10 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardOverviewService
 {
-    public function __construct(private readonly DroneOperatorScope $operatorScope) {}
+    public function __construct(
+        private readonly DroneOperatorScope $operatorScope,
+        private readonly DashboardReadModelRefresher $readModelRefresher,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $filters
@@ -20,6 +23,7 @@ class DashboardOverviewService
      */
     public function get(User $actor, array $filters): array
     {
+        $this->readModelRefresher->refresh();
         $siteId = $this->siteId($actor, $filters['site_id'] ?? null);
         $missionId = $this->missionId($actor, $filters['mission_id'] ?? null, $siteId);
         $allowedMissionIds = $this->allowedMissionIds($actor);
@@ -105,7 +109,18 @@ class DashboardOverviewService
     private function allowedMissionIds(User $actor): ?array
     {
         if (! $this->operatorScope->appliesTo($actor)) {
-            return null;
+            $isSpecialist = $actor->roles()
+                ->where(function (Builder $query) use ($actor): void {
+                    $query->whereNull('roles.organization_id')->orWhere('roles.organization_id', $actor->organization_id);
+                })
+                ->where('role_code', 'environmental_specialist')
+                ->exists();
+            if (! $isSpecialist) return null;
+
+            return SurveyMission::query()
+                ->whereHas('site', fn (Builder $site) => $site->where('organization_id', $actor->organization_id))
+                ->whereHas('teamMembers', fn (Builder $team) => $team->where('user_id', $actor->user_id))
+                ->pluck('mission_id')->all();
         }
 
         return $this->operatorScope->missions(SurveyMission::query(), $actor)

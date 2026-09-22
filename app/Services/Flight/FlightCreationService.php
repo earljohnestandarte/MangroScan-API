@@ -8,12 +8,16 @@ use App\Models\FlightSession;
 use App\Models\SurveyMission;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Notification\NotificationDispatcherService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
 class FlightCreationService
 {
-    public function __construct(private readonly AuditLogger $auditLogger) {}
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+        private readonly NotificationDispatcherService $notifications,
+    ) {}
 
     /** @param array<string, mixed> $data */
     public function create(
@@ -36,9 +40,9 @@ class FlightCreationService
                 ->lockForUpdate()
                 ->findOrFail($mission->mission_id);
 
-            if ($currentMission->mission_status !== 'planned' || $currentMission->approved_by === null) {
+            if ($currentMission->mission_status !== 'planned') {
                 throw new WorkflowConflictException(
-                    'Flights can only be created for an approved, planned mission.',
+                    'Flights can only be staged for a planned mission. Approval is required before the mission starts.',
                     [
                         'current_status' => $currentMission->mission_status,
                         'approved' => $currentMission->approved_by !== null,
@@ -83,6 +87,7 @@ class FlightCreationService
                 'drone_id' => $drone->drone_id,
                 'pilot_user_id' => $pilot->user_id,
                 'flight_code' => $data['flight_code'],
+                'flight_mode' => $data['flight_mode'] ?? 'autonomous',
                 'planned_altitude_meters' => $data['planned_altitude_meters'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'flight_status' => 'planned',
@@ -101,6 +106,7 @@ class FlightCreationService
                     'drone_id',
                     'pilot_user_id',
                     'flight_code',
+                    'flight_mode',
                     'planned_altitude_meters',
                     'flight_status',
                     'quality_status',
@@ -109,6 +115,13 @@ class FlightCreationService
                 ipAddress: $ipAddress,
                 userAgent: $userAgent,
                 requestId: $requestId,
+            );
+
+            $this->notifications->notify(
+                userId: $pilot->user_id,
+                type: 'flight_assigned',
+                title: "Assigned to flight {$flight->flight_code}",
+                message: "You have been assigned as pilot for flight {$flight->flight_code} in mission {$currentMission->mission_code} ({$currentMission->mission_title}).",
             );
 
             return $flight->refresh();

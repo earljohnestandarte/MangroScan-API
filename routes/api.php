@@ -127,6 +127,7 @@ use App\Http\Controllers\Api\V1\User\UserActivationController;
 use App\Http\Controllers\Api\V1\User\UserIndexController;
 use App\Http\Controllers\Api\V1\User\UserShowController;
 use App\Http\Controllers\Api\V1\User\UserStoreController;
+use App\Http\Controllers\Api\V1\Mission\MissionTeamCandidateIndexController;
 use App\Http\Controllers\Api\V1\User\UserUpdateController;
 use App\Http\Controllers\Api\V1\Validation\AccuracyRecomputeController;
 use App\Http\Controllers\Api\V1\Validation\ConfidenceFlagUpdateController;
@@ -452,6 +453,11 @@ Route::prefix('v1')->group(function () {
     ]);
     // [MSN-02] POST /api/v1/missions
     Route::post('/missions', MissionStoreController::class)->middleware([
+        'auth:sanctum', EnsureActiveIdentity::class,
+        'permission:missions.create', 'throttle:auth.authenticated',
+    ]);
+    // [MSN-02] List active organization members eligible for mission team assignment.
+    Route::get('/mission-team-candidates', MissionTeamCandidateIndexController::class)->middleware([
         'auth:sanctum', EnsureActiveIdentity::class,
         'permission:missions.create', 'throttle:auth.authenticated',
     ]);
