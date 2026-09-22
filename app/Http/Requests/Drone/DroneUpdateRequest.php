@@ -24,6 +24,7 @@ class DroneUpdateRequest extends FormRequest
             'max_flight_minutes' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:999.99'],
             'payload_capacity_grams' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:999999.99'],
             'status' => ['sometimes', 'required', 'string', 'in:available,maintenance,retired'],
+            'image_path' => ['sometimes', 'nullable', 'string', 'max:500'],
         ];
     }
 
@@ -41,7 +42,7 @@ class DroneUpdateRequest extends FormRequest
     {
         $values = [];
 
-        foreach (['drone_name', 'model', 'serial_number', 'firmware_version', 'status'] as $key) {
+        foreach (['drone_name', 'model', 'serial_number', 'firmware_version', 'status', 'image_path'] as $key) {
             if (is_string($this->input($key))) {
                 $values[$key] = trim($this->input($key));
             }

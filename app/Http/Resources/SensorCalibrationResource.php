@@ -20,6 +20,7 @@ class SensorCalibrationResource extends JsonResource
             'calibration_file_path' => $this->calibration_file_path,
             'calibration_notes' => $this->calibration_notes,
             'is_valid' => (bool) $this->is_valid,
+            'sensor_name' => $this->whenLoaded('sensor', fn() => $this->sensor?->sensor_name),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

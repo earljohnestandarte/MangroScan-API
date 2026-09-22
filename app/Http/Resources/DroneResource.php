@@ -20,6 +20,7 @@ class DroneResource extends JsonResource
             'max_flight_minutes' => $this->max_flight_minutes,
             'payload_capacity_grams' => $this->payload_capacity_grams,
             'status' => $this->status,
+            'image_path' => $this->image_path,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

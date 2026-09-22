@@ -16,7 +16,7 @@ class ValidationSessionCompleteRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['notes' => ['required', 'string', 'max:20000']];
+        return ['notes' => ['required', 'string', 'max:5000']];
     }
 
     protected function prepareForValidation(): void

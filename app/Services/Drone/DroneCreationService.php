@@ -35,12 +35,13 @@ class DroneCreationService
                 'max_flight_minutes' => $data['max_flight_minutes'] ?? null,
                 'payload_capacity_grams' => $data['payload_capacity_grams'] ?? null,
                 'status' => $data['status'],
+                'image_path' => $data['image_path'] ?? null,
             ]);
 
             $this->auditLogger->record(
                 action: 'drone.create', tableName: 'drones', recordId: $drone->drone_id,
                 userId: $actor->user_id, oldValues: null,
-                newValues: $drone->only(['organization_id', 'drone_name', 'model', 'serial_number', 'firmware_version', 'max_flight_minutes', 'payload_capacity_grams', 'status']),
+                newValues: $drone->only(['organization_id', 'drone_name', 'model', 'serial_number', 'firmware_version', 'max_flight_minutes', 'payload_capacity_grams', 'status', 'image_path']),
                 ipAddress: $ipAddress, userAgent: $userAgent, requestId: $requestId,
             );
 

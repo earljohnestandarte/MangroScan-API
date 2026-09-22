@@ -21,7 +21,7 @@ class ReportApprovalRequest extends FormRequest
     {
         return [
             'decision' => ['required', 'string', Rule::in(['approved', 'rejected'])],
-            'notes' => ['sometimes', 'nullable', 'string', 'max:20000'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ];
     }
 

@@ -2,6 +2,7 @@
 use App\Http\Controllers\Api\V1\Flight\EnvironmentLogStoreController;
 use App\Http\Controllers\Api\V1\Drone\DroneSensorUpdateController;
 use App\Http\Controllers\Api\V1\Drone\SensorCalibrationStoreController;
+use App\Http\Controllers\Api\V1\Drone\SensorCalibrationIndexController;
 use App\Http\Controllers\Api\V1\Ai\AiModelIndexController;
 use App\Http\Controllers\Api\V1\Ai\AiModelShowController;
 use App\Http\Controllers\Api\V1\Ai\AiModelVersionDeployController;
@@ -74,11 +75,19 @@ use App\Http\Controllers\Api\V1\Notification\NotificationReadAllController;
 use App\Http\Controllers\Api\V1\Notification\NotificationReadController;
 use App\Http\Controllers\Api\V1\Notification\NotificationUnreadCountController;
 use App\Http\Controllers\Api\V1\Organization\OrganizationIndexController;
+use App\Http\Controllers\Api\V1\Organization\OrganizationRequestApproveController;
+use App\Http\Controllers\Api\V1\Organization\OrganizationRequestIndexController;
+use App\Http\Controllers\Api\V1\Organization\OrganizationRequestRejectController;
+use App\Http\Controllers\Api\V1\Organization\OrganizationRequestStoreController;
 use App\Http\Controllers\Api\V1\Organization\OrganizationShowController;
 use App\Http\Controllers\Api\V1\Organization\OrganizationStoreController;
 use App\Http\Controllers\Api\V1\Organization\OrganizationUpdateController;
 use App\Http\Controllers\Api\V1\Platform\HealthController;
 use App\Http\Controllers\Api\V1\Platform\MetaCapabilitiesController;
+use App\Http\Controllers\Api\V1\Share\PublicShareShowController;
+use App\Http\Controllers\Api\V1\Share\ShareLinkDeleteController;
+use App\Http\Controllers\Api\V1\Share\ShareLinkIndexController;
+use App\Http\Controllers\Api\V1\Share\ShareLinkStoreController;
 use App\Http\Controllers\Api\V1\Processing\ProcessingJobCancelController;
 use App\Http\Controllers\Api\V1\Processing\ProcessingJobIndexController;
 use App\Http\Controllers\Api\V1\Processing\ProcessingJobRetryController;
@@ -125,6 +134,8 @@ use App\Http\Controllers\Api\V1\Tree\TreeObservationShowController;
 use App\Http\Controllers\Api\V1\Tree\TreeSpeciesPredictionIndexController;
 use App\Http\Controllers\Api\V1\User\UserActivationController;
 use App\Http\Controllers\Api\V1\User\UserIndexController;
+use App\Http\Controllers\Api\V1\User\UserSettingShowController;
+use App\Http\Controllers\Api\V1\User\UserSettingUpdateController;
 use App\Http\Controllers\Api\V1\User\UserShowController;
 use App\Http\Controllers\Api\V1\User\UserStoreController;
 use App\Http\Controllers\Api\V1\Mission\MissionTeamCandidateIndexController;
@@ -148,6 +159,14 @@ Route::prefix('v1')->group(function () {
 
     // [SYS-02] GET /api/v1/meta/capabilities
     Route::get('/meta/capabilities', MetaCapabilitiesController::class);
+
+    // [PUBLIC-SHARE-01] GET /api/v1/public/share/{token}
+    Route::get('/public/share/{token}', PublicShareShowController::class)
+        ->middleware('throttle:auth.login');
+
+    // [ORG-REQ-01] POST /api/v1/organization-requests
+    Route::post('/organization-requests', OrganizationRequestStoreController::class)
+        ->middleware('throttle:auth.login');
 
     // [AUTH-01] POST /api/v1/auth/login
     Route::post('/auth/login', LoginController::class)->middleware('throttle:auth.login');
@@ -190,6 +209,20 @@ Route::prefix('v1')->group(function () {
         'throttle:auth.authenticated',
     ]);
 
+    // [USER-SET-01] GET /api/v1/user/settings
+    Route::get('/user/settings', UserSettingShowController::class)->middleware([
+        'auth:sanctum',
+        EnsureActiveIdentity::class,
+        'throttle:auth.authenticated',
+    ]);
+
+    // [USER-SET-02] PUT /api/v1/user/settings
+    Route::put('/user/settings', UserSettingUpdateController::class)->middleware([
+        'auth:sanctum',
+        EnsureActiveIdentity::class,
+        'throttle:auth.authenticated',
+    ]);
+
     // [NOTIF-04] POST /api/v1/notifications/read-all
     Route::post('/notifications/read-all', NotificationReadAllController::class)->middleware([
         'auth:sanctum',
@@ -227,6 +260,34 @@ Route::prefix('v1')->group(function () {
     // [ORG-04] PATCH /api/v1/organizations/{id}
     Route::patch('/organizations/{organization}', OrganizationUpdateController::class)
         ->whereUuid('organization')
+        ->middleware([
+            'auth:sanctum',
+            EnsureActiveIdentity::class,
+            'permission:organizations.manage',
+            'throttle:auth.authenticated',
+        ]);
+
+    // [ORG-REQ-02] GET /api/v1/organization-requests
+    Route::get('/organization-requests', OrganizationRequestIndexController::class)->middleware([
+        'auth:sanctum',
+        EnsureActiveIdentity::class,
+        'permission:organizations.manage',
+        'throttle:auth.authenticated',
+    ]);
+
+    // [ORG-REQ-03] POST /api/v1/organization-requests/{id}/approve
+    Route::post('/organization-requests/{id}/approve', OrganizationRequestApproveController::class)
+        ->whereUuid('id')
+        ->middleware([
+            'auth:sanctum',
+            EnsureActiveIdentity::class,
+            'permission:organizations.manage',
+            'throttle:auth.authenticated',
+        ]);
+
+    // [ORG-REQ-04] POST /api/v1/organization-requests/{id}/reject
+    Route::post('/organization-requests/{id}/reject', OrganizationRequestRejectController::class)
+        ->whereUuid('id')
         ->middleware([
             'auth:sanctum',
             EnsureActiveIdentity::class,
@@ -534,6 +595,23 @@ Route::patch('/sensors/{sensor}', DroneSensorUpdateController::class)
 // [CAL-01] POST /api/v1/sensors/{sensor}/calibrations
 Route::post('/sensors/{sensor}/calibrations', SensorCalibrationStoreController::class)
     ->whereUuid('sensor')
+    ->middleware([
+        'auth:sanctum',
+        EnsureActiveIdentity::class,
+        'permission:sensor_calibrations.manage',
+        'throttle:auth.authenticated',
+    ]);
+
+Route::get('/sensors/{sensor}/calibrations', SensorCalibrationIndexController::class)
+    ->whereUuid('sensor')
+    ->middleware([
+        'auth:sanctum',
+        EnsureActiveIdentity::class,
+        'permission:sensor_calibrations.manage',
+        'throttle:auth.authenticated',
+    ]);
+
+Route::get('/calibrations', SensorCalibrationIndexController::class)
     ->middleware([
         'auth:sanctum',
         EnsureActiveIdentity::class,
@@ -1024,6 +1102,24 @@ Route::post('/flights/{flight}/battery-usage', BatteryUsageStoreController::clas
 
     // [VIEW-04] DELETE /api/v1/dashboard/saved-views/{id}
     Route::delete('/dashboard/saved-views/{view}', SavedViewDeleteController::class)->whereUuid('view')->middleware([
+        'auth:sanctum', EnsureActiveIdentity::class,
+        'permission:results.read', 'throttle:auth.authenticated',
+    ]);
+
+    // [SHARE-01] GET /api/v1/share-links
+    Route::get('/share-links', ShareLinkIndexController::class)->middleware([
+        'auth:sanctum', EnsureActiveIdentity::class,
+        'permission:results.read', 'throttle:auth.authenticated',
+    ]);
+
+    // [SHARE-02] POST /api/v1/share-links
+    Route::post('/share-links', ShareLinkStoreController::class)->middleware([
+        'auth:sanctum', EnsureActiveIdentity::class,
+        'permission:results.read', 'throttle:auth.authenticated',
+    ]);
+
+    // [SHARE-03] DELETE /api/v1/share-links/{id}
+    Route::delete('/share-links/{id}', ShareLinkDeleteController::class)->whereUuid('id')->middleware([
         'auth:sanctum', EnsureActiveIdentity::class,
         'permission:results.read', 'throttle:auth.authenticated',
     ]);

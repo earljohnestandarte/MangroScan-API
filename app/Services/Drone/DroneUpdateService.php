@@ -67,6 +67,7 @@ class DroneUpdateService
                 'max_flight_minutes',
                 'payload_capacity_grams',
                 'status',
+                'image_path',
             ];
 
             $old = $current->only($fields);
