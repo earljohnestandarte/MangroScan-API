@@ -132,7 +132,9 @@ use App\Http\Controllers\Api\V1\Tree\TreeHeightEstimationIndexController;
 use App\Http\Controllers\Api\V1\Tree\TreeObservationIndexController;
 use App\Http\Controllers\Api\V1\Tree\TreeObservationShowController;
 use App\Http\Controllers\Api\V1\Tree\TreeSpeciesPredictionIndexController;
+use App\Http\Controllers\Api\V1\Upload\ImageUploadController;
 use App\Http\Controllers\Api\V1\User\UserActivationController;
+use App\Http\Controllers\Api\V1\User\UserAvatarUploadController;
 use App\Http\Controllers\Api\V1\User\UserIndexController;
 use App\Http\Controllers\Api\V1\User\UserSettingShowController;
 use App\Http\Controllers\Api\V1\User\UserSettingUpdateController;
@@ -390,6 +392,23 @@ Route::prefix('v1')->group(function () {
             'auth:sanctum',
             EnsureActiveIdentity::class,
             'permission:users.manage',
+            'throttle:auth.authenticated',
+        ]);
+
+    // POST /api/v1/users/{id}/avatar
+    Route::post('/users/{user}/avatar', UserAvatarUploadController::class)
+        ->whereUuid('user')
+        ->middleware([
+            'auth:sanctum',
+            EnsureActiveIdentity::class,
+            'throttle:auth.authenticated',
+        ]);
+
+    // POST /api/v1/uploads/image
+    Route::post('/uploads/image', ImageUploadController::class)
+        ->middleware([
+            'auth:sanctum',
+            EnsureActiveIdentity::class,
             'throttle:auth.authenticated',
         ]);
 
