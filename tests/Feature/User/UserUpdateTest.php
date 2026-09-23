@@ -114,13 +114,26 @@ class UserUpdateTest extends TestCase
         $this->assertDatabaseHas('users', ['user_id' => $g['target'], 'first_name' => 'Target']);
     }
 
-    // [USR-04] Authentication and users.manage are mandatory.
+    // [USR-04] Authentication and users.manage are mandatory when updating another user.
     public function test_it_enforces_authentication_and_permission(): void
     {
         $this->patchJson('/api/v1/users/'.Str::uuid(), ['first_name' => 'No'])->assertUnauthorized();
         $g = $this->graph(grantUserPermission: false);
         $this->withToken($g['token'])->patchJson('/api/v1/users/'.$g['target'], ['first_name' => 'No'])
             ->assertForbidden()->assertJsonPath('error.details.required_permission', 'users.manage');
+    }
+
+    // [USR-04] A user without users.manage can update their own profile and avatar.
+    public function test_it_allows_user_to_update_own_profile_without_users_manage(): void
+    {
+        $g = $this->graph(grantUserPermission: false);
+        $this->withToken($g['token'])->patchJson('/api/v1/users/'.$g['actor'], [
+            'first_name' => 'Self',
+            'avatar_path' => '/uploads/profiles/my-avatar.png',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.first_name', 'Self')
+            ->assertJsonPath('data.avatar_path', '/uploads/profiles/my-avatar.png');
     }
 
     // [USR-04] A foreign-role assignment cannot authorize profile updates.
@@ -187,7 +200,7 @@ class UserUpdateTest extends TestCase
         }
         DB::table('user_roles')->insert(['user_id' => $actor, 'role_id' => $grantForeignPermission ? $foreignRole : $role, 'created_at' => now(), 'updated_at' => now()]);
 
-        return ['organization_id' => $org, 'foreign_org' => $foreignOrg, 'target' => $target, 'deleted' => $deleted, 'foreign_target' => $foreignTarget, 'token' => User::findOrFail($actor)->createToken('user-update')->plainTextToken];
+        return ['organization_id' => $org, 'foreign_org' => $foreignOrg, 'actor' => $actor, 'target' => $target, 'deleted' => $deleted, 'foreign_target' => $foreignTarget, 'token' => User::findOrFail($actor)->createToken('user-update')->plainTextToken];
     }
 
     private function user(string $id, string $org, string $first, string $email, ?string $middle = null, ?string $title = null, bool $deleted = false): void

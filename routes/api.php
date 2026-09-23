@@ -391,7 +391,6 @@ Route::prefix('v1')->group(function () {
         ->middleware([
             'auth:sanctum',
             EnsureActiveIdentity::class,
-            'permission:users.manage',
             'throttle:auth.authenticated',
         ]);
 
