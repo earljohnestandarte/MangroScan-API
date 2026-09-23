@@ -48,13 +48,14 @@ class EffectiveAccessService
         $access = $this->rolesAndPermissions($user);
 
         $userData = [
-            'user_id' => $user->user_id,
-            'organization_id' => $user->organization_id,
-            'first_name' => $user->first_name,
-            'middle_name' => $user->middle_name,
-            'last_name' => $user->last_name,
-            'email' => $user->email,
-            'status' => $user->status,
+            'user_id'        => $user->user_id,
+            'organization_id'=> $user->organization_id,
+            'first_name'     => $user->first_name,
+            'middle_name'    => $user->middle_name,
+            'last_name'      => $user->last_name,
+            'position_title' => $user->position_title,
+            'email'          => $user->email,
+            'status'         => $user->status,
         ];
 
         if ($user->avatar_path !== null) {
