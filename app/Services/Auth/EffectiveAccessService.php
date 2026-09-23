@@ -47,16 +47,23 @@ class EffectiveAccessService
         $user->loadMissing('organization');
         $access = $this->rolesAndPermissions($user);
 
+        $userData = [
+            'user_id' => $user->user_id,
+            'organization_id' => $user->organization_id,
+            'first_name' => $user->first_name,
+            'middle_name' => $user->middle_name,
+            'last_name' => $user->last_name,
+            'email' => $user->email,
+            'status' => $user->status,
+        ];
+
+        if ($user->avatar_path !== null) {
+            $userData['avatar_path'] = $user->avatar_path;
+            $userData['avatar_url'] = \App\Services\Upload\ImageUploadService::resolveUrl($user->avatar_path);
+        }
+
         return [
-            'user' => [
-                'user_id' => $user->user_id,
-                'organization_id' => $user->organization_id,
-                'first_name' => $user->first_name,
-                'middle_name' => $user->middle_name,
-                'last_name' => $user->last_name,
-                'email' => $user->email,
-                'status' => $user->status,
-            ],
+            'user' => $userData,
             'organization' => [
                 'organization_id' => $user->organization->organization_id,
                 'organization_name' => $user->organization->organization_name,
