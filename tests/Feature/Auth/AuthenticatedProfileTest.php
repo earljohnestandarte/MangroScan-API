@@ -38,6 +38,7 @@ class AuthenticatedProfileTest extends TestCase
                         'first_name' => 'Researcher',
                         'middle_name' => null,
                         'last_name' => 'User',
+                        'position_title' => null,
                         'email' => 'researcher@example.test',
                         'status' => 'active',
                     ],
