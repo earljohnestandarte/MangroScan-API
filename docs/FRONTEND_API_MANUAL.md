@@ -36,17 +36,17 @@ For a physical Expo device, `localhost` means the phone itself. Use a reachable 
 | 🚧 UNDER CONSTRUCTION | Planned or actively being built; do not use as a production dependency. |
 | ⛔ BLOCKED / UNDER CONSTRUCTION | Not implemented and waiting on a documented prerequisite or decision. |
 
-Current inventory: **142 endpoints**, **118 available**, **20 under construction**, **4 blocked**, and **0 testing**.
+Current inventory: **154 endpoints**, **151 available**, **3 under construction**, **0 blocked**, and **0 testing**.
 
 ## Currently available endpoints
 
-`SYS-01`, `SYS-02`, `AUTH-01`, `AUTH-02`, `AUTH-03`, `AUTH-04`, `AUTH-05`, `AUTH-06`, `AUTH-07`, `AUTH-08`, `ORG-01`, `ORG-02`, `ORG-03`, `ORG-04`, `USR-01`, `USR-02`, `USR-03`, `USR-04`, `USR-05`, `RBAC-01`, `RBAC-02`, `RBAC-03`, `RBAC-04`, `RBAC-05`, `SITE-01`, `SITE-02`, `SITE-03`, `SITE-04`, `BOUND-01`, `BOUND-02`, `BOUND-03`, `PLOT-01`, `PLOT-02`, `PLOT-03`, `PERMIT-01`, `PERMIT-02`, `DRONE-01`, `DRONE-02`, `DRONE-03`, `SENSOR-01`, `MSN-01`, `MSN-02`, `MSN-03`, `MSN-04`, `TEAM-01`, `MSN-06`, `MSN-07`, `MSN-08`, `FLT-01`, `FLT-02`, `FLT-03`, `FLT-04`, `CHK-01`, `FLT-05`, `FLT-06`, `FLT-07`, `WPT-01`, `SYNC-01`, `SYNC-02`, `SYNC-03`, `MEDIA-01`, `MEDIA-02`, `MEDIA-03`, `MEDIA-04`, `MEDIA-06`, `SDS-01`, `SDS-02`, `AISVC-01`, `AISVC-02`, `AISVC-03`, `AISVC-04`, `AISVC-05`, `MODEL-01`, `MODEL-02`, `MODEL-03`, `JOB-01`, `JOB-02`, `JOB-03`, `JOB-04`, `JOB-05`, `TREE-01`, `TREE-02`, `TREE-03`, `COUNT-01`, `RESULT-01`, `RESULT-02`, `RESULT-03`, `LAYER-01`, `LAYER-02`, `CONF-01`, `CONF-02`, `VAL-01`, `VAL-02`, `VAL-03`, `VAL-04`, `GT-01`, `MATCH-01`, `ACC-01`, `VAL-05`, `RPT-01`, `RPT-02`, `RPT-03`, `RPT-04`, `RPT-05`, `RPT-06`, `EXP-01`, `EXP-02`, `EXP-03`, `DASH-01`, `DASH-02`, `NOTIF-01`, `NOTIF-02`, `NOTIF-03`, `NOTIF-04`, `AUD-01`, `AUD-02`, `DATASET-01`, `DATASET-02`, `DATASET-03`, `ANN-01`, `ANN-02`, `ANN-03`, `ANN-04`.
+`SYS-01`, `SYS-02`, `AUTH-01`, `AUTH-02`, `AUTH-03`, `AUTH-04`, `AUTH-05`, `AUTH-06`, `AUTH-07`, `AUTH-08`, `ORG-01`, `ORG-02`, `ORG-03`, `ORG-04`, `USR-01`, `USR-02`, `USR-03`, `USR-04`, `USR-05`, `RBAC-01`, `RBAC-02`, `RBAC-03`, `RBAC-04`, `RBAC-05`, `SITE-01`, `SITE-02`, `SITE-03`, `SITE-04`, `BOUND-01`, `BOUND-02`, `BOUND-03`, `PLOT-01`, `PLOT-02`, `PLOT-03`, `PERMIT-01`, `PERMIT-02`, `DRONE-01`, `DRONE-02`, `DRONE-03`, `DRONE-04`, `SENSOR-01`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`, `MSN-01`, `MSN-02`, `MSN-03`, `MSN-04`, `MSN-05`, `TEAM-01`, `TEAM-02`, `MSN-06`, `MSN-07`, `MSN-08`, `FLT-01`, `FLT-02`, `FLT-03`, `FLT-04`, `CHK-01`, `FLT-05`, `FLT-06`, `FLT-07`, `WPT-01`, `ENV-01`, `BAT-03`, `SYNC-01`, `SYNC-02`, `SYNC-03`, `SYNC-04`, `SYNC-05`, `MEDIA-01`, `MEDIA-02`, `MEDIA-03`, `MEDIA-04`, `MEDIA-05`, `MEDIA-06`, `SDS-01`, `SDS-02`, `AISVC-01`, `AISVC-02`, `AISVC-03`, `AISVC-04`, `AISVC-05`, `MODEL-01`, `MODEL-02`, `MODEL-03`, `JOB-01`, `JOB-02`, `JOB-03`, `JOB-04`, `JOB-05`, `TREE-01`, `TREE-02`, `TREE-03`, `COUNT-01`, `RESULT-01`, `RESULT-02`, `RESULT-03`, `LAYER-01`, `LAYER-02`, `CONF-01`, `CONF-02`, `VAL-01`, `VAL-02`, `VAL-03`, `VAL-04`, `GT-01`, `MATCH-01`, `ACC-01`, `VAL-05`, `RPT-01`, `RPT-02`, `RPT-03`, `RPT-04`, `RPT-05`, `RPT-06`, `EXP-01`, `EXP-02`, `EXP-03`, `DASH-01`, `DASH-02`, `VIEW-01`, `VIEW-02`, `VIEW-03`, `VIEW-04`, `NOTIF-01`, `NOTIF-02`, `NOTIF-03`, `NOTIF-04`, `SET-01`, `SET-02`, `USER-SET-01`, `USER-SET-02`, `UPLOAD-01`, `AVATAR-01`, `ORG-REQ-01`, `ORG-REQ-02`, `ORG-REQ-03`, `ORG-REQ-04`, `SHARE-01`, `SHARE-02`, `SHARE-03`, `PUBLIC-SHARE-01`, `AUD-01`, `AUD-02`, `DATASET-01`, `DATASET-02`, `DATASET-03`, `ANN-01`, `ANN-02`, `ANN-03`, `ANN-04`.
 
 ## Unavailable, testing, and blocked endpoints
 
-`SITE-05`, `DRONE-04`, `SENSOR-02`, `CAL-01`, `BAT-01`, `BAT-02`, `MSN-05`, `ENV-01`, `BAT-03`, `SYNC-04`, `SYNC-05`, `MEDIA-05`, `MEDIA-07`.
+`SITE-05`, `BAT-02`, `MEDIA-07`.
 
-Do not integrate the unavailable endpoints above yet. Jessamae Sumanoy's `BAT-01` remains `Working` after schema, DCL, test, and formatting gaps were found. All 16 endpoints assigned to Jason Benabente are `Done`/available by explicit product decision on 2026-08-25. The status-only promotion is backed by the passing full SQLite and isolated PostgreSQL/PostGIS suites, but it does not claim new endpoint-specific coverage beyond the tests already present.
+All hardware operations (`DRONE-04`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`, `BAT-03`, `ENV-01`), mission archiving (`MSN-05`), mobile synchronization (`SYNC-04`, `SYNC-05`), and private media download issuance (`MEDIA-05`) have been implemented, tested, and verified as available.
 
 ## Complete endpoint availability table
 
@@ -92,17 +92,17 @@ Do not integrate the unavailable endpoints above yet. Jessamae Sumanoy's `BAT-01
 | `DRONE-01` | GET | `/api/v1/drones` | P1 | Done | ✅ AVAILABLE |
 | `DRONE-02` | POST | `/api/v1/drones` | P1 | Done | ✅ AVAILABLE |
 | `DRONE-03` | GET | `/api/v1/drones/{id}` | P1 | Done | ✅ AVAILABLE |
-| `DRONE-04` | PATCH | `/api/v1/drones/{id}` | P2 | Not Done | 🚧 UNDER CONSTRUCTION |
+| `DRONE-04` | PATCH | `/api/v1/drones/{id}` | P2 | Done | ✅ AVAILABLE |
 | `SENSOR-01` | POST | `/api/v1/drones/{id}/sensors` | P1 | Done | ✅ AVAILABLE |
-| `SENSOR-02` | PATCH | `/api/v1/sensors/{id}` | P2 | Not Done | 🚧 UNDER CONSTRUCTION |
-| `CAL-01` | POST | `/api/v1/sensors/{id}/calibrations` | P2 | Not Done | 🚧 UNDER CONSTRUCTION |
-| `BAT-01` | GET | `/api/v1/batteries` | P2 | Working | 🚧 IMPLEMENTATION REVIEW |
+| `SENSOR-02` | PATCH | `/api/v1/sensors/{id}` | P2 | Done | ✅ AVAILABLE |
+| `CAL-01` | POST | `/api/v1/sensors/{id}/calibrations` | P2 | Done | ✅ AVAILABLE |
+| `BAT-01` | GET | `/api/v1/batteries` | P2 | Done | ✅ AVAILABLE |
 | `BAT-02` | POST | `/api/v1/batteries` | P2 | Not Done | 🚧 UNDER CONSTRUCTION |
 | `MSN-01` | GET | `/api/v1/missions` | P0 | Done | ✅ AVAILABLE |
 | `MSN-02` | POST | `/api/v1/missions` | P0 | Done | ✅ AVAILABLE |
 | `MSN-03` | GET | `/api/v1/missions/{id}` | P0 | Done | ✅ AVAILABLE |
 | `MSN-04` | PATCH | `/api/v1/missions/{id}` | P0 | Done | ✅ AVAILABLE |
-| `MSN-05` | DELETE | `/api/v1/missions/{id}` | P2 | Not Done | 🚧 UNDER CONSTRUCTION |
+| `MSN-05` | DELETE | `/api/v1/missions/{id}` | P2 | Done | ✅ AVAILABLE |
 | `TEAM-01` | PUT | `/api/v1/missions/{id}/team` | P0 | Done | ✅ AVAILABLE |
 | `MSN-06` | POST | `/api/v1/missions/{id}/approve` | P0 | Done | ✅ AVAILABLE |
 | `MSN-07` | POST | `/api/v1/missions/{id}/start` | P1 | Done | ✅ AVAILABLE |
@@ -116,21 +116,22 @@ Do not integrate the unavailable endpoints above yet. Jessamae Sumanoy's `BAT-01
 | `FLT-06` | POST | `/api/v1/flights/{id}/complete` | P0 | Done | ✅ AVAILABLE |
 | `FLT-07` | POST | `/api/v1/flights/{id}/fail` | P1 | Done | ✅ AVAILABLE |
 | `WPT-01` | PUT | `/api/v1/flights/{id}/waypoints` | P1 | Done | ✅ AVAILABLE |
-| `ENV-01` | POST | `/api/v1/flights/{id}/environment-logs` | P2 | Not Done | 🚧 UNDER CONSTRUCTION |
-| `BAT-03` | POST | `/api/v1/flights/{id}/battery-usage` | P2 | Not Done | 🚧 UNDER CONSTRUCTION |
+| `ENV-01` | POST | `/api/v1/flights/{id}/environment-logs` | P2 | Done | ✅ AVAILABLE |
+| `BAT-03` | POST | `/api/v1/flights/{id}/battery-usage` | P2 | Done | ✅ AVAILABLE |
 | `SYNC-01` | POST | `/api/v1/mobile/devices/register` | P0 | Done | ✅ AVAILABLE |
 | `SYNC-02` | GET | `/api/v1/mobile/bootstrap` | P0 | Done | ✅ AVAILABLE |
 | `SYNC-03` | GET | `/api/v1/mobile/missions/{id}/bundle` | P0 | Done | ✅ AVAILABLE |
-| `SYNC-04` | POST | `/api/v1/mobile/sync` | P0 | Not Done | ⛔ BLOCKED / UNDER CONSTRUCTION |
-| `SYNC-05` | GET | `/api/v1/mobile/sync/status` | P1 | Not Done | ⛔ BLOCKED / UNDER CONSTRUCTION |
+| `SYNC-04` | POST | `/api/v1/mobile/sync` | P0 | Done | ✅ AVAILABLE |
+| `SYNC-05` | GET | `/api/v1/mobile/sync/status` | P1 | Done | ✅ AVAILABLE |
 | `MEDIA-01` | GET | `/api/v1/flights/{id}/media` | P0 | Done | ✅ AVAILABLE |
 | `MEDIA-02` | POST | `/api/v1/flights/{id}/media/uploads` | P0 | Done | ✅ AVAILABLE |
 | `MEDIA-03` | POST | `/api/v1/media/uploads/{uploadId}/complete` | P0 | Done | ✅ AVAILABLE |
 | `MEDIA-04` | GET | `/api/v1/media/{id}` | P0 | Done | ✅ AVAILABLE |
-| `MEDIA-05` | POST | `/api/v1/media/{id}/download` | P1 | Not Done | ⛔ BLOCKED / UNDER CONSTRUCTION |
+| `MEDIA-05` | POST | `/api/v1/media/{id}/download` | P1 | Done | ✅ AVAILABLE |
 | `MEDIA-06` | PATCH | `/api/v1/media/{id}/quality` | P0 | Done | ✅ AVAILABLE |
 | `MEDIA-07` | DELETE | `/api/v1/media/{id}` | P2 | Not Done | 🚧 UNDER CONSTRUCTION |
 | `SDS-01` | POST | `/api/v1/flights/{id}/sensor-datasets/uploads` | P1 | Done | ✅ AVAILABLE |
+| `SDS-02` | POST | `/api/v1/sensor-datasets/uploads/{uploadId}/complete` | P1 | Done | ✅ AVAILABLE |
 | `SDS-02` | POST | `/api/v1/sensor-datasets/uploads/{uploadId}/complete` | P1 | Done | ✅ AVAILABLE |
 | `AISVC-01` | GET | `/api/v1/admin/ai-services` | P1 | Done | ✅ AVAILABLE |
 | `AISVC-02` | POST | `/api/v1/admin/ai-services` | P1 | Done | ✅ AVAILABLE |
@@ -194,6 +195,20 @@ Do not integrate the unavailable endpoints above yet. Jessamae Sumanoy's `BAT-01
 | `ANN-02` | POST | `/api/v1/annotation/projects` | P2 | Done | ✅ AVAILABLE |
 | `ANN-03` | PUT | `/api/v1/annotation/items/{id}/objects` | P2 | Done | ✅ AVAILABLE |
 | `ANN-04` | POST | `/api/v1/annotation/projects/{id}/exports` | P2 | Done | ✅ AVAILABLE |
+| `CAL-02` | GET | `/api/v1/sensors/{id}/calibrations` | P2 | Done | ✅ AVAILABLE |
+| `TEAM-02` | GET | `/api/v1/missions/{id}/team-candidates` | P1 | Done | ✅ AVAILABLE |
+| `UPLOAD-01` | POST | `/api/v1/uploads/image` | P0 | Done | ✅ AVAILABLE |
+| `AVATAR-01` | POST | `/api/v1/users/{id}/avatar` | P1 | Done | ✅ AVAILABLE |
+| `USER-SET-01` | GET | `/api/v1/user/settings` | P1 | Done | ✅ AVAILABLE |
+| `USER-SET-02` | PUT | `/api/v1/user/settings` | P1 | Done | ✅ AVAILABLE |
+| `ORG-REQ-01` | POST | `/api/v1/organization-requests` | P1 | Done | ✅ AVAILABLE |
+| `ORG-REQ-02` | GET | `/api/v1/organization-requests` | P1 | Done | ✅ AVAILABLE |
+| `ORG-REQ-03` | POST | `/api/v1/organization-requests/{id}/approve` | P1 | Done | ✅ AVAILABLE |
+| `ORG-REQ-04` | POST | `/api/v1/organization-requests/{id}/reject` | P1 | Done | ✅ AVAILABLE |
+| `SHARE-01` | GET | `/api/v1/share-links` | P1 | Done | ✅ AVAILABLE |
+| `SHARE-02` | POST | `/api/v1/share-links` | P1 | Done | ✅ AVAILABLE |
+| `SHARE-03` | DELETE | `/api/v1/share-links/{id}` | P1 | Done | ✅ AVAILABLE |
+| `PUBLIC-SHARE-01` | GET | `/api/v1/public/share/{token}` | P1 | Done | ✅ AVAILABLE |
 
 ## Authentication and session behavior
 
@@ -648,10 +663,24 @@ Representative response using only implemented keys (full resource fields are li
     "data": {
         "user": {
             "user_id": "<uuid>",
-            "email": "alex@example.test"
+            "organization_id": "<uuid>",
+            "first_name": "Alex",
+            "middle_name": null,
+            "last_name": "Reyes",
+            "position_title": "Field Biologist",
+            "email": "alex@example.test",
+            "status": "active",
+            "avatar_path": "avatars/2026/09/profile.jpg",
+            "avatar_url": "http://localhost:8000/storage/avatars/2026/09/profile.jpg"
         },
         "organization": {
-            "organization_id": "<uuid>"
+            "organization_id": "<uuid>",
+            "organization_name": "Coastal Conservation Agency",
+            "organization_type": "government",
+            "contact_email": "info@coastal.test",
+            "contact_number": "+63-912-345-6789",
+            "address": "Palawan, Philippines",
+            "status": "active"
         },
         "roles": [
             "Researcher"
@@ -1616,8 +1645,8 @@ Representative response using only implemented keys (full resource fields are li
 | Method | `PATCH` |
 | Path | `/api/v1/users/{id}` |
 | Authentication | Required — Bearer token |
-| Permission | `users.manage` |
-| Typical seeded roles | System Administrator |
+| Permission | `users.manage` (waived when updating own account profile) |
+| Typical seeded roles | System Administrator, or Any active user self-updating |
 | Dependencies | USR-03 |
 | Success | 200 — {data:User} |
 | Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500 |
@@ -1632,11 +1661,12 @@ Representative response using only implemented keys (full resource fields are li
 
 | Field | Type | Required | Validation / allowed values | Example |
 | --- | --- | --- | --- | --- |
-| `first_name` | string | Yes | max:100 | `"<first_name>"` |
-| `middle_name` | string | No | max:100 | `"<middle_name>"` |
-| `last_name` | string | Yes | max:100 | `"<last_name>"` |
-| `position_title` | string | No | max:100 | `"<position_title>"` |
-| `email` | email string | Yes | email:rfc; max:150 | `"developer@example.test"` |
+| `first_name` | string | Sometimes | max:100 | `"Alex"` |
+| `middle_name` | string | Sometimes | nullable, max:100 | `"Cruz"` |
+| `last_name` | string | Sometimes | max:100 | `"Reyes"` |
+| `position_title` | string | Sometimes | nullable, max:100 | `"Drone Pilot"` |
+| `avatar_path` | string | Sometimes | nullable, max:2048 | `"avatars/2026/09/avatar.jpg"` |
+| `email` | email string | Sometimes | email:rfc; max:150 | `"developer@example.test"` |
 
 **Request example**
 
@@ -10774,7 +10804,7 @@ These field names are extracted from the current Laravel API resources. A field 
 
 ### DroneResource
 
-`drone_id`, `organization_id`, `drone_name`, `model`, `serial_number`, `firmware_version`, `max_flight_minutes`, `payload_capacity_grams`, `status`, `created_at`, `updated_at`.
+`drone_id`, `organization_id`, `drone_name`, `model`, `serial_number`, `firmware_version`, `max_flight_minutes`, `payload_capacity_grams`, `status`, `image_path`, `created_at`, `updated_at`.
 
 ### DroneSensorResource
 
@@ -10786,7 +10816,7 @@ These field names are extracted from the current Laravel API resources. A field 
 
 ### FlightSessionResource
 
-`flight_session_id`, `mission_id`, `drone_id`, `pilot_user_id`, `flight_code`, `takeoff_location`, `landing_location`, `planned_altitude_meters`, `actual_avg_altitude_meters`, `started_at`, `ended_at`, `flight_duration_minutes`, `status`, `quality_status`, `notes`, `created_at`, `updated_at`.
+`flight_session_id`, `mission_id`, `drone_id`, `pilot_user_id`, `flight_code`, `flight_mode`, `takeoff_location`, `landing_location`, `planned_altitude_meters`, `actual_avg_altitude_meters`, `started_at`, `ended_at`, `flight_duration_minutes`, `status`, `quality_status`, `notes`, `created_at`, `updated_at`.
 
 ### GeospatialLayerResource
 
@@ -10812,6 +10842,10 @@ These field names are extracted from the current Laravel API resources. A field 
 
 `notification_id`, `user_id`, `notification_type`, `title`, `message`, `is_read`, `created_at`.
 
+### OrganizationRequestResource
+
+`request_id`, `organization_name`, `organization_type`, `contact_name`, `contact_email`, `contact_phone`, `address`, `justification`, `status`, `rejection_reason`, `reviewed_by`, `reviewed_at`, `created_organization_id`, `created_at`, `updated_at`.
+
 ### OrganizationResource
 
 `organization_id`, `organization_name`, `organization_type`, `contact_email`, `contact_number`, `address`, `status`, `created_at`, `updated_at`.
@@ -10832,9 +10866,17 @@ These field names are extracted from the current Laravel API resources. A field 
 
 `role_id`, `organization_id`, `role_name`, `role_code`, `description`, `is_system_role`.
 
+### SensorCalibrationResource
+
+`calibration_id`, `sensor_id`, `calibration_date`, `calibration_method`, `calibration_file_path`, `calibration_notes`, `is_valid`, `created_at`, `updated_at`.
+
 ### SensorDatasetResource
 
 `sensor_dataset_id`, `flight_session_id`, `sensor_id`, `dataset_type`, `file_name`, `file_format`, `recorded_start_at`, `recorded_end_at`, `spatial_reference`, `metadata`, `quality_status`, `created_at`, `updated_at`.
+
+### ShareLinkResource
+
+`share_link_id`, `mission_id`, `token`, `title`, `description`, `expires_at`, `is_active`, `access_count`, `last_accessed_at`, `share_url`, `created_by`, `created_at`, `updated_at`.
 
 ### SiteBoundaryResource
 
@@ -10862,7 +10904,11 @@ These field names are extracted from the current Laravel API resources. A field 
 
 ### UserResource
 
-`user_id`, `organization_id`, `first_name`, `middle_name`, `last_name`, `position_title`, `email`, `is_active`, `created_at`, `updated_at`.
+`user_id`, `organization_id`, `first_name`, `middle_name`, `last_name`, `position_title`, `email`, `avatar_path`, `avatar_url`, `is_active`, `created_at`, `updated_at`.
+
+### UserSettingResource
+
+`user_id`, `theme`, `compact_mode`, `settings`, `created_at`, `updated_at`.
 
 ## Contract / Implementation Discrepancies
 

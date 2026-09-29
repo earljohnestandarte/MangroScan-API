@@ -5,8 +5,8 @@
 **MangroScan API** is a sophisticated Laravel 12 RESTful backend for a geospatial mangrove forest monitoring and analysis system. It enables organizations to track drone surveys, process aerial imagery with AI models, detect trees, classify species, and estimate canopy characteristics across multiple survey sites.
 
 **Tech Stack**: Laravel 12 | PostgreSQL 18 + PostGIS | Sanctum Authentication | Vite | Tailwind CSS
-**Database**: 34+ Eloquent Models | Multi-tenant architecture | PostGIS geospatial support
-**API Format**: RESTful with v1 versioning | JSON responses | Bearer token authentication
+**Database**: 40+ Eloquent Models | Multi-tenant architecture | PostGIS geospatial support
+**API Format**: RESTful with v1 versioning (154 routes) | JSON responses | Bearer token & refresh token authentication
 
 ---
 
@@ -18,23 +18,28 @@ The API is organized into distinct functional domains:
 
 | Domain | Purpose | Key Models |
 |--------|---------|-----------|
-| **Authentication & Platform** | User login, session management, API health | User, PersonalAccessToken, AuditLog |
-| **Organizations & RBAC** | Multi-tenant structure, role-based access control | Organization, Role, Permission, User |
-| **Survey Sites** | Geographic monitoring areas and boundaries | SurveySite, SiteBoundary, MonitoringPlot |
-| **Drones & Sensors** | Hardware registry and capabilities | Drone, DroneSensor |
-| **Missions & Flights** | Survey operations and drone sorties | SurveyMission, FlightSession, MissionTeamMember |
-| **Media & Uploads** | Captured imagery and processing files | MediaAsset, MediaUploadSession, SensorDataset |
+| **Authentication & Platform** | User login, session management, rotating refresh tokens, profile self-updates, API health | User, PersonalAccessToken, RefreshToken, AuditLog |
+| **Organizations & RBAC** | Multi-tenant structure, role-based access control, onboarding requests | Organization, OrganizationRequest, Role, Permission, User |
+| **User Settings & Sharing** | UI customization preferences, tokenized public/shared links | UserSetting, ShareLink |
+| **Survey Sites & Plots** | Geographic monitoring areas, boundaries, and plots | SurveySite, SiteBoundary, MonitoringPlot, SiteAccessPermission |
+| **Drones, Sensors & Batteries** | Hardware registry, calibrations, battery inventory & usage logs | Drone, DroneSensor, SensorCalibration, BatteryPack, BatteryUsage, FlightEnvironmentLog |
+| **Missions & Flights** | Survey operations, team assignments, sorties, and flight modes | SurveyMission, FlightSession, MissionTeamMember, FlightChecklist, FlightWaypoint |
+| **Media & Image Uploads** | Resumable media uploads, context-aware image uploads, private download URLs | MediaAsset, MediaUploadSession, SensorDataset |
 | **AI Services & Processing** | Model registry, inference execution, job management | AiService, AiModel, AiModelVersion, ProcessingJob, ModelRun |
 | **Results & Observations** | Tree detection and analysis outputs | TreeObservation, SpeciesClassificationResult, CanopyHeightEstimation, AgeEstimation |
-| **Notifications & Sync** | User alerts and mobile device synchronization | NotificationLog, SyncDevice, SyncChange |
+| **Reports & Exports** | Summary report generation, approval, and signed file downloads | Report, ExportedFile, ReportGenerationJob |
+| **Notifications & Sync** | Automated team alerts, bulk read, and mobile offline batch sync | NotificationLog, SyncDevice, SyncChange, SyncConflict |
 
 ### 1.2 Architectural Patterns
 
 - **Multi-tenant**: Organizations own all their data (users, sites, missions, results)
-- **Role-Based Access Control (RBAC)**: Permissions are dynamically assigned to roles, not hardcoded
+- **Role-Based Access Control (RBAC)**: Permissions are dynamically assigned to roles, with self-service profile update support
 - **Audit Logging**: All important changes are immutably recorded in `audit_logs`
 - **Soft Deletes**: Resources are archived rather than hard-deleted
 - **Geospatial**: PostGIS integration for Point, Polygon, and geographic queries
+- **Scalable Image Uploads**: Context-aware storage architecture resolving relative file paths via `STORAGE_BASE_URL`
+- **Automated Event Dispatching**: `NotificationDispatcherService` fires lifecycle alerts to assigned mission teams
+- **Rich-Text Sanitization**: `SanitizesRichTextInput` trait neutralizes XSS while preserving HTML in rich text fields
 - **Service Layer**: Business logic isolated in `app/Services/*` modules
 - **Request Validation**: Dedicated `app/Http/Requests` for each endpoint
 - **Resource Transformation**: `app/Http/Resources` for consistent API output

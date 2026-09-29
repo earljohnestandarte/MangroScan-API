@@ -154,7 +154,8 @@ Stores all accounts.
 | password\_hash | TEXT | Never store plain password |
 | contact\_number | VARCHAR(50) | Nullable |
 | position\_title | VARCHAR(100) | Example: Drone Pilot, Researcher |
-| profile\_photo\_path | TEXT | Nullable |
+| avatar\_path | VARCHAR(255) | Nullable, relative storage path (e.g. avatars/2026/09/uuid.jpg) |
+| profile\_photo\_path | TEXT | Nullable (legacy) |
 | is\_active | BOOLEAN | Default true |
 | last\_login\_at | TIMESTAMP | Nullable |
 | created\_at | TIMESTAMP |  |
@@ -338,6 +339,7 @@ Useful if DENR/LGU/school approval is needed.
 | firmware\_version | VARCHAR(80) | Nullable |
 | max\_flight\_minutes | NUMERIC(5,2) | Nullable |
 | payload\_capacity\_grams | NUMERIC(8,2) | Nullable |
+| image\_path | VARCHAR(255) | Nullable, relative storage path (e.g. drones/2026/09/uuid.jpg) |
 | status | VARCHAR(30) | available, maintenance, retired |
 | created\_at | TIMESTAMP |  |
 | updated\_at | TIMESTAMP |  |
@@ -476,6 +478,7 @@ Each mission can require multiple sorties because flight duration is limited by 
 | started\_at | TIMESTAMP | Nullable |
 | ended\_at | TIMESTAMP | Nullable |
 | flight\_duration\_minutes | NUMERIC(8,2) | Nullable |
+| flight\_mode | VARCHAR(50) | default 'manual' (manual, autonomous, waypoint) |
 | flight\_status | VARCHAR(30) | planned, flying, completed, aborted, failed |
 | quality\_status | VARCHAR(30) | pending, acceptable, rejected, needs\_recapture |
 | notes | TEXT | Nullable |
@@ -1072,6 +1075,83 @@ The proposal requires dashboard/mobile export of results and georeferenced data.
 | description | TEXT | Nullable |
 | updated\_by | UUID | FK → users.user\_id, nullable |
 | updated\_at | TIMESTAMP |  |
+
+---
+
+## **user\_settings**
+
+Per-user application and interface preferences.
+
+| Field | Type | Notes |
+| ----- | ----- | ----- |
+| user\_id | UUID | Primary key, FK → users.user\_id (cascade delete) |
+| theme | VARCHAR(20) | Default 'light' (light, dark, system) |
+| compact\_mode | BOOLEAN | Default false |
+| settings\_json | JSONB | Additional user-configurable preferences (map defaults, notification flags, etc.) |
+| created\_at | TIMESTAMP |  |
+| updated\_at | TIMESTAMP |  |
+
+---
+
+## **organization\_requests**
+
+Public tenant self-registration queue before administrator approval.
+
+| Field | Type | Notes |
+| ----- | ----- | ----- |
+| request\_id | UUID | Primary key |
+| organization\_name | VARCHAR(160) | Requested organization name |
+| organization\_type | VARCHAR(80) | Default 'government' (government, ngo, academic, commercial, community) |
+| contact\_name | VARCHAR(160) | Primary requester name |
+| contact\_email | VARCHAR(255) | Primary requester email |
+| contact\_phone | VARCHAR(50) | Nullable |
+| address | TEXT | Nullable |
+| justification | TEXT | Nullable registration justification/notes |
+| status | VARCHAR(30) | Default 'pending' (pending, approved, rejected) |
+| rejection\_reason | TEXT | Nullable rejection explanation |
+| reviewed\_by | UUID | FK → users.user\_id, nullable |
+| reviewed\_at | TIMESTAMP | Nullable |
+| created\_organization\_id | UUID | FK → organizations.organization\_id, nullable (populated on approval) |
+| created\_at | TIMESTAMP |  |
+| updated\_at | TIMESTAMP |  |
+
+---
+
+## **share\_links**
+
+Time-bounded cryptographic tokens for public and shared views of survey missions and maps.
+
+| Field | Type | Notes |
+| ----- | ----- | ----- |
+| share\_link\_id | UUID | Primary key |
+| mission\_id | UUID | FK → survey\_missions.mission\_id (cascade delete) |
+| token | VARCHAR(64) | Cryptographic token (unique, indexed) |
+| title | VARCHAR(160) | Nullable label |
+| description | TEXT | Nullable |
+| expires\_at | TIMESTAMP | Nullable expiration cutoff |
+| is\_active | BOOLEAN | Default true |
+| access\_count | INTEGER | Incremented on each access |
+| last\_accessed\_at | TIMESTAMP | Nullable |
+| created\_by | UUID | FK → users.user\_id, nullable |
+| created\_at | TIMESTAMP |  |
+| updated\_at | TIMESTAMP |  |
+
+---
+
+## **refresh\_tokens**
+
+Hashed rotating refresh tokens for long-lived client and mobile sessions.
+
+| Field | Type | Notes |
+| ----- | ----- | ----- |
+| refresh\_token\_id | UUID | Primary key |
+| user\_id | UUID | FK → users.user\_id (cascade delete) |
+| token\_hash | VARCHAR(64) | SHA-256 hash of token (unique) |
+| expires\_at | TIMESTAMPTZ | Expiration timestamp |
+| revoked\_at | TIMESTAMPTZ | Nullable revocation timestamp |
+| replaced\_by | UUID | FK → refresh\_tokens.refresh\_token\_id, nullable |
+| created\_at | TIMESTAMPTZ |  |
+| updated\_at | TIMESTAMPTZ |  |
 
 ---
 
