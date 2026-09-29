@@ -64,31 +64,52 @@ MangroScan API is a comprehensive backend solution for organizations conducting 
 ## Features
 
 ✅ **Complete Authentication & Authorization**
-- Token-based authentication (Laravel Sanctum)
+- Token-based authentication (Laravel Sanctum) with rotating refresh tokens
 - Role-Based Access Control (RBAC) with dynamic permissions
 - Multi-organization tenant isolation
-- Session management and password reset workflow
+- Session management, self-service profile updates, and password reset workflow
+- Position title and custom profile avatars with dynamic URL resolution
 
 ✅ **Survey Operations**
 - Create and manage survey sites with geospatial boundaries
-- Plan missions with team member assignments
-- Track individual drone flight sessions
+- Plan missions with team member assignments and team candidate queries
+- Mission lifecycle state machine (planned, approved, in-progress, completed, archived)
+- Track individual drone flight sessions with flight modes
 - Record pre-flight and post-flight checklists
 
-✅ **Hardware Management**
-- Drone registry with specifications
-- Sensor attachment and tracking
-- Sensor calibration history
+✅ **Hardware & Field Operations**
+- Drone registry with specifications, firmware tracking, and image uploads
+- Sensor attachment, metadata tracking, and calibration registration/history
+- Battery pack inventory tracking
+- Sortie battery discharge logs and field weather/environmental logs
 
-✅ **Media & Data Upload**
+✅ **Media & Image Uploads**
 - Resumable media uploads with session tracking
+- Scalable, context-aware image upload architecture (`avatar`, `drone`, `site`, `general`)
+- Private media download URL issuance with cryptographic signing
 - Sensor dataset management (LiDAR, depth maps, photogrammetry)
-- Configurable storage backends (local, S3)
-- File size and type validation
+- Configurable storage backends (local, S3) with `STORAGE_BASE_URL` resolution
+
+✅ **User Customization & System Settings**
+- Per-user preferences (UI theme, default map layers, notification toggles, auto-save)
+- Dashboard saved views (create, update, delete custom views)
+- Global key-value system settings management
+
+✅ **Collaboration, Sharing & Onboarding**
+- Public organization registration requests with administrative review/approval
+- Time-bounded, tokenized public and authenticated share links for reports and maps
+- Automated notification dispatching to mission teams upon key lifecycle events
+- Rich-text request sanitization protecting against XSS with 20,000 character allowances
+
+✅ **Mobile Offline Synchronization**
+- Device registration and app installation tracking
+- Offline bootstrap and mission bundling
+- Bidirectional batch synchronization (`/mobile/sync`) with change/conflict tracking
+- Device synchronization status inspection
 
 ✅ **AI Service Integration**
 - AI model registration and versioning
-- Service health monitoring
+- Service health monitoring and credential rotation
 - Model synchronization
 - Processing job queue management
 
@@ -97,7 +118,7 @@ MangroScan API is a comprehensive backend solution for organizations conducting 
 - Species classification results
 - Canopy height estimation
 - Tree age estimation
-- Results aggregation and reporting
+- Results aggregation, reporting, and scheduled canonical exports
 
 ✅ **Audit & Compliance**
 - Immutable audit logs for all mutations
@@ -484,7 +505,9 @@ database/migrations/
 ├── 2026_08_12_0630–0639  Sites, missions, drones, flights, and mobile sync
 ├── 2026_08_12_0640–0659  Media, AI, results, maps, and upload workflows
 ├── 2026_08_12_0660*      Validation data foundation
-└── 2026_08_12_0700–0702  Effective-access view/function and update triggers
+├── 2026_08_12_0700–0702  Effective-access view/function and update triggers
+├── 2026_08_25–08_28      Reports, exports, hardware calibration, battery usage, environment logs, saved views, system settings, refresh tokens
+└── 2026_09_22–09_23      Flight modes, notification backfills, drone image paths, user settings, organization requests, share links, user avatars
 ```
 
 ### Running Migrations
@@ -544,16 +567,27 @@ Expected counts in an otherwise empty development database are 1 organization, 5
 | Table | Purpose | Key Fields |
 |-------|---------|-----------|
 | `organizations` | Tenant records | `organization_id`, `organization_name`, `status` |
-| `users` | Authenticated identities | `user_id`, `organization_id`, `email`, `status` |
+| `users` | Authenticated identities | `user_id`, `organization_id`, `email`, `avatar_path`, `position_title`, `status` |
+| `user_settings` | User UI preferences | `id`, `user_id`, `theme`, `map_default_layer`, `notification_*` |
+| `organization_requests` | Prospective tenant registration queue | `id`, `organization_name`, `requester_email`, `status`, `rejection_reason` |
+| `share_links` | Tokenized public/shared links | `id`, `organization_id`, `token`, `resource_type`, `resource_id`, `expires_at` |
 | `roles` | Global/tenant RBAC roles | `role_id`, `organization_id`, `role_code` |
 | `permissions` | Global permission catalog | `permission_id`, `permission_code` |
 | `survey_sites` | Monitoring areas | `site_id`, `organization_id`, `center_point` |
 | `site_boundaries` | Geospatial polygons | `boundary_id`, `site_id`, `boundary_geom` |
 | `survey_missions` | Survey campaigns | `mission_id`, `site_id`, `mission_status` |
-| `flight_sessions` | Drone sorties | `flight_session_id`, `mission_id`, `flight_status` |
+| `flight_sessions` | Drone sorties | `flight_session_id`, `mission_id`, `flight_mode`, `flight_status` |
+| `drones` | Registered hardware | `drone_id`, `organization_id`, `model`, `image_path`, `status` |
+| `sensor_calibrations` | Sensor maintenance logs | `id`, `sensor_id`, `calibration_date`, `is_valid` |
+| `battery_usages` | Sortie battery logs | `id`, `flight_session_id`, `battery_id`, `start_percentage`, `end_percentage` |
+| `flight_environment_logs` | Ambient weather observations | `id`, `flight_session_id`, `weather_condition`, `wind_speed_mps` |
 | `media_assets` | Captured media metadata | `media_asset_id`, `flight_session_id`, `storage_key` |
 | `processing_jobs` | AI inference jobs | `processing_job_id`, `job_status` |
 | `tree_observations` | Detected trees | `tree_observation_id`, `mission_id`, `tree_location` |
+| `reports` & `exported_files` | Reports and signed exports | `report_id`, `file_path`, `disk`, `checksum` |
+| `dashboard_saved_views` | Custom saved dashboard views | `id`, `user_id`, `name`, `filters`, `layout` |
+| `system_settings` | System-wide configuration | `key`, `value`, `type`, `description` |
+| `refresh_tokens` | Rotating API tokens | `id`, `user_id`, `token_hash`, `expires_at`, `revoked_at` |
 | `audit_logs` | Immutable activity evidence | `audit_log_id`, `user_id`, `action`, `old_values`, `new_values` |
 
 ### PostGIS Geospatial Queries
@@ -613,19 +647,30 @@ curl http://localhost:8000/api/v1/sites \
 
 #### Platform & Health
 ```
-GET    /health                    # Health check
-GET    /meta/capabilities         # Feature flags
+GET    /health                    # Health check (DB, storage, queue)
+GET    /meta/capabilities         # Feature flags and capabilities
+GET    /public/share/{token}      # View publicly shared resource
+POST   /organization-requests     # Submit organization creation request
 ```
 
-#### Authentication
+#### Authentication & User Profiles
 ```
-POST   /auth/login                # Login
-GET    /auth/me                   # Current user profile
-POST   /auth/logout               # Logout
+POST   /auth/login                # Login and receive access & refresh tokens
+POST   /auth/refresh              # Rotate refresh token and get new access token
+GET    /auth/me                   # Current profile (includes avatar_url, position_title)
+POST   /auth/logout               # Logout / revoke current token
 PUT    /auth/password             # Change password
-GET    /auth/permissions          # User permissions
+GET    /auth/permissions          # User effective permissions
 POST   /auth/password/forgot      # Request password reset
 POST   /auth/password/reset       # Complete password reset
+```
+
+#### User Customization & Image Uploads
+```
+GET    /user/settings             # Get user preferences (theme, map, notifications)
+PUT    /user/settings             # Update user preferences
+POST   /uploads/image             # Upload image (avatar, drone, site, general)
+POST   /users/{id}/avatar         # Direct user avatar upload
 ```
 
 #### Organizations & Users
@@ -634,21 +679,24 @@ GET    /organizations             # List organizations (admin)
 POST   /organizations             # Create organization
 GET    /organizations/{id}        # Organization detail
 PATCH  /organizations/{id}        # Update organization
+GET    /organization-requests     # List pending organization requests
+POST   /organization-requests/{id}/approve # Approve organization request
+POST   /organization-requests/{id}/reject  # Reject organization request
 
 GET    /users                     # List users
 POST   /users                     # Create user
 GET    /users/{id}                # User detail
-PATCH  /users/{id}                # Update user
+PATCH  /users/{id}                # Update user (self-update permitted)
 POST   /users/{id}/activation     # Activate/deactivate user
 
 GET    /roles                     # List roles
 GET    /permissions               # List permissions
-GET    /roles/{id}/permissions    # Read current role permissions
+GET    /roles/{id}/permissions    # Read role permissions
 PUT    /users/{id}/roles          # Assign user roles
 PUT    /roles/{id}/permissions    # Assign role permissions
 ```
 
-#### Survey Sites
+#### Survey Sites & Monitoring Plots
 ```
 GET    /sites                     # List sites
 POST   /sites                     # Create site
@@ -661,15 +709,27 @@ PATCH  /boundaries/{id}           # Update boundary
 
 GET    /sites/{id}/plots          # List plots
 POST   /sites/{id}/plots          # Create plot
+PATCH  /plots/{id}                # Update plot
+
+GET    /sites/{id}/access-permissions  # List site access permits
+POST   /sites/{id}/access-permissions # Issue site access permit
 ```
 
-#### Drones & Hardware
+#### Drones, Sensors & Batteries
 ```
 GET    /drones                    # List drones
 POST   /drones                    # Create drone
 GET    /drones/{id}               # Drone detail
+PATCH  /drones/{id}               # Update drone (specs, image_path, status)
 
 POST   /drones/{id}/sensors       # Attach sensor
+PATCH  /sensors/{id}              # Update sensor configuration
+GET    /sensors/{id}/calibrations # List sensor calibrations
+POST   /sensors/{id}/calibrations # Record sensor calibration
+
+GET    /batteries                 # List battery packs & health
+POST   /flights/{id}/battery-usage # Record sortie battery discharge
+POST   /flights/{id}/environment-logs # Record flight weather & conditions
 ```
 
 #### Missions & Flights
@@ -678,46 +738,119 @@ GET    /missions                  # List missions
 POST   /missions                  # Create mission
 GET    /missions/{id}             # Mission detail
 PATCH  /missions/{id}             # Update mission
+DELETE /missions/{id}             # Archive mission
 POST   /missions/{id}/approve     # Approve mission
 POST   /missions/{id}/start       # Start mission
 POST   /missions/{id}/complete    # Complete mission
 PUT    /missions/{id}/team        # Assign team
+GET    /missions/{id}/team-candidates # List eligible team members
 
 GET    /missions/{id}/flights     # List flights
 POST   /missions/{id}/flights     # Create flight
 GET    /flights/{id}              # Flight detail
 PATCH  /flights/{id}              # Update flight
+POST   /flights/{id}/checklists   # Submit flight checklist
+POST   /flights/{id}/start        # Start flight sortie
+POST   /flights/{id}/complete     # Mark flight completed
+POST   /flights/{id}/fail         # Mark flight failed
+PUT    /flights/{id}/waypoints    # Upload flight waypoints
 ```
 
-#### Media & Processing
+#### Mobile Offline Synchronization
+```
+POST   /mobile/devices/register   # Register mobile installation
+GET    /mobile/bootstrap          # Bootstrap offline metadata
+GET    /mobile/missions/{id}/bundle # Download offline mission bundle
+POST   /mobile/sync               # Bidirectional batch sync (push & pull deltas)
+GET    /mobile/sync/status        # Check device sync status
+```
+
+#### Media & Storage
 ```
 GET    /flights/{id}/media        # List flight media
-POST   /media/upload/initiate     # Start media upload
-POST   /media/upload/complete     # Finalize upload
-
-GET    /processing-jobs           # List processing jobs
-POST   /processing-jobs           # Create job
-GET    /processing-jobs/{id}      # Job detail
-POST   /processing-jobs/{id}/retry # Retry job
+POST   /flights/{id}/media/uploads # Initiate chunked/resumable upload
+POST   /media/uploads/{uploadId}/complete # Finalize upload
+GET    /media/{id}                # Media metadata
+POST   /media/{id}/download       # Issue signed private download URL
+PATCH  /media/{id}/quality        # Update quality score
+POST   /flights/{id}/sensor-datasets/uploads # Initiate sensor dataset upload
+POST   /sensor-datasets/uploads/{uploadId}/complete # Complete sensor upload
 ```
 
-#### AI Services
+#### Reports, Exports & Sharing
 ```
-GET    /ai-services               # List AI services
-POST   /ai-services               # Register service
-GET    /ai-services/overview      # Service status
-POST   /ai-services/health-test   # Test service
-POST   /ai-services/synchronize   # Sync models
+GET    /reports                   # List reports
+POST   /reports                   # Create report draft
+GET    /reports/{id}              # Report detail
+PATCH  /reports/{id}              # Update report content
+POST   /reports/{id}/generate     # Generate report summary
+POST   /reports/{id}/approve      # Approve report
+POST   /reports/{id}/exports      # Queue export generation
+GET    /exported-files            # List completed exports
+POST   /exported-files/{id}/download # Issue signed export download URL
 
-GET    /ai-models                 # List models
-GET    /ai-models/{id}            # Model detail
+GET    /share-links               # List tenant share links
+POST   /share-links               # Create public share link
+DELETE /share-links/{id}          # Revoke share link
+```
+
+#### Dashboard & System Settings
+```
+GET    /dashboard/overview        # Role-scoped KPI aggregates
+GET    /dashboard/saved-views     # List saved views
+POST   /dashboard/saved-views     # Save custom view
+PATCH  /dashboard/saved-views/{id} # Update saved view
+DELETE /dashboard/saved-views/{id} # Delete saved view
+
+GET    /settings                  # List system settings (admin)
+PUT    /settings/{key}            # Update system setting
 ```
 
 #### Notifications
 ```
 GET    /notifications             # List notifications
-POST   /notifications/{id}/read   # Mark as read
-GET    /notifications/unread-count # Unread count
+POST   /notifications/{id}/read   # Mark notification as read
+POST   /notifications/read-all    # Mark all notifications as read
+GET    /notifications/unread-count # Get unread notification count
+```
+
+#### AI Services & Models
+```
+GET    /admin/ai-services         # List registered AI services
+POST   /admin/ai-services         # Register AI service
+POST   /admin/ai-services/{id}/test # Test service health
+POST   /admin/ai-services/{id}/synchronize # Synchronize models
+POST   /admin/ai-services/{id}/credentials # Rotate service credentials
+
+GET    /ai-models                 # List models
+GET    /ai-models/{id}            # Model detail
+POST   /ai-models/{id}/versions/{vId}/deploy # Deploy model version
+
+GET    /processing-jobs           # List processing jobs
+POST   /processing-jobs           # Create processing job
+GET    /processing-jobs/{id}      # Job detail
+POST   /processing-jobs/{id}/retry # Retry failed job
+POST   /processing-jobs/{id}/cancel # Cancel running job
+```
+
+#### Tree Observations & Validation
+```
+GET    /tree-observations         # List tree observations
+GET    /tree-observations/{id}    # Tree observation detail
+GET    /tree-observations/{id}/ages # Age estimations
+GET    /tree-observations/{id}/heights # Height estimations
+GET    /tree-observations/{id}/species # Species predictions
+GET    /missions/{id}/trees.geojson # Geospatial GeoJSON export
+GET    /missions/{id}/tree-counts # Tree count summary
+
+GET    /validation-sessions       # List validation sessions
+POST   /validation-sessions       # Create validation session
+GET    /validation-sessions/{id}  # Validation session detail
+POST   /validation-sessions/{id}/decisions # Record validation decision
+POST   /validation-sessions/{id}/ground-truth # Submit ground truth record
+POST   /validation-sessions/{id}/complete # Finalize session
+POST   /validation-sessions/{id}/accuracy/recompute # Recompute accuracy
+GET    /validation/scopes         # Get validation scopes
 ```
 
 ### Response Format
@@ -814,6 +947,7 @@ MANGROSCAN_SEED_USER_PASSWORD="local-developer-account-password"
 AUTH_ACCESS_TOKEN_TTL_MINUTES=60
 AUTH_LOGIN_ATTEMPTS_PER_MINUTE=5
 AUTHENTICATED_REQUESTS_PER_MINUTE=60
+STORAGE_BASE_URL=http://localhost:8000
 MEDIA_UPLOAD_DISK=local    # local, s3
 MEDIA_UPLOAD_URL_TTL_MINUTES=30
 MEDIA_MAX_UPLOAD_BYTES=5368709120  # 5GB
