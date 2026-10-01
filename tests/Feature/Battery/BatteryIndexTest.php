@@ -30,7 +30,7 @@ class BatteryIndexTest extends TestCase
         $role = Role::query()->create([
             'organization_id' => $organization->organization_id,
             'role_name' => 'Battery Test Role',
-            'role_code' => 'BATTERY_TEST_' . uniqid(),
+            'role_code' => 'BATTERY_TEST_'.uniqid(),
             'description' => 'Role used for battery feature tests',
             'is_system_role' => false,
         ]);

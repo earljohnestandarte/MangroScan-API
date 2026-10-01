@@ -51,9 +51,9 @@ class PlotUpdateRequest extends FormRequest
         $geometry = $this->input('plot_geom');
         if (is_array($geometry) && is_array($geometry['coordinates'] ?? null)) {
             $geometry['coordinates'] = array_map(
-                static fn($ring) => is_array($ring)
+                static fn ($ring) => is_array($ring)
                     ? array_map(
-                        static fn($position) => is_array($position) && count($position) === 2 && is_numeric($position[0]) && is_numeric($position[1])
+                        static fn ($position) => is_array($position) && count($position) === 2 && is_numeric($position[0]) && is_numeric($position[1])
                             ? [(float) $position[0], (float) $position[1]] : $position,
                         $ring,
                     ) : $ring,
