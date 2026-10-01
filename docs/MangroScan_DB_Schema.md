@@ -21,6 +21,21 @@ MangroScan should not store only “one survey result.” It should store:
 
 This makes the database capstone-worthy because it supports repeated monitoring over time, multiple drones, multiple survey sites, multiple AI model versions, validation, and future startup-level scaling.
 
+## **1.1. Universal Soft Delete (`is_deleted`) Architecture**
+
+To guarantee complete historical data preservation, regulatory compliance, and auditable scientific lineage, MangroScan enforces a **Universal Soft Delete Architecture** across all 74 database tables:
+
+1. **Schema Definition**:
+   - Every system table maintains an active/deleted state column: `is_deleted BOOLEAN NOT NULL DEFAULT FALSE`.
+   - Initial state for all newly created records is guaranteed to be `FALSE`.
+2. **Behavioral Lifecycle**:
+   - **Soft Deletion (`DELETE`)**: Destructive `DELETE FROM` statements are prohibited for standard business operations. HTTP `DELETE` requests trigger soft deletion by setting `is_deleted = TRUE` and dispatching an immutable event to `audit_logs`.
+   - **Active Query Filtering (`GET`)**: Application queries and Eloquent models apply a global scope filtering `WHERE is_deleted = FALSE`.
+   - **Privileged Visibility & Recovery**: System administrators can pass `?include_deleted=true` or perform entity restoration (`is_deleted = FALSE`) via dedicated restore endpoints.
+3. **Indexing Strategy**:
+   - **Standard B-tree Index**: Every table has an index on `(is_deleted)` to facilitate status lookups.
+   - **PostgreSQL Partial Composite Indexes**: High-volume tables (`users`, `survey_sites`, `survey_missions`, `drones`, `media_assets`, `tree_observations`, etc.) employ partial composite indexes (`CREATE INDEX ... ON ... ({columns}) WHERE is_deleted = false`) to maintain peak performance and negligible index bloat.
+
 # **2\. Proposed Tables With Purpose**
 
 ## **A. User, Role, and Security Tables**

@@ -40,11 +40,11 @@ Current inventory: **154 endpoints**, **151 available**, **3 under construction*
 
 ## Currently available endpoints
 
-`SYS-01`, `SYS-02`, `AUTH-01`, `AUTH-02`, `AUTH-03`, `AUTH-04`, `AUTH-05`, `AUTH-06`, `AUTH-07`, `AUTH-08`, `ORG-01`, `ORG-02`, `ORG-03`, `ORG-04`, `USR-01`, `USR-02`, `USR-03`, `USR-04`, `USR-05`, `RBAC-01`, `RBAC-02`, `RBAC-03`, `RBAC-04`, `RBAC-05`, `SITE-01`, `SITE-02`, `SITE-03`, `SITE-04`, `BOUND-01`, `BOUND-02`, `BOUND-03`, `PLOT-01`, `PLOT-02`, `PLOT-03`, `PERMIT-01`, `PERMIT-02`, `DRONE-01`, `DRONE-02`, `DRONE-03`, `DRONE-04`, `SENSOR-01`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`, `MSN-01`, `MSN-02`, `MSN-03`, `MSN-04`, `MSN-05`, `TEAM-01`, `TEAM-02`, `MSN-06`, `MSN-07`, `MSN-08`, `FLT-01`, `FLT-02`, `FLT-03`, `FLT-04`, `CHK-01`, `FLT-05`, `FLT-06`, `FLT-07`, `WPT-01`, `ENV-01`, `BAT-03`, `SYNC-01`, `SYNC-02`, `SYNC-03`, `SYNC-04`, `SYNC-05`, `MEDIA-01`, `MEDIA-02`, `MEDIA-03`, `MEDIA-04`, `MEDIA-05`, `MEDIA-06`, `SDS-01`, `SDS-02`, `AISVC-01`, `AISVC-02`, `AISVC-03`, `AISVC-04`, `AISVC-05`, `MODEL-01`, `MODEL-02`, `MODEL-03`, `JOB-01`, `JOB-02`, `JOB-03`, `JOB-04`, `JOB-05`, `TREE-01`, `TREE-02`, `TREE-03`, `COUNT-01`, `RESULT-01`, `RESULT-02`, `RESULT-03`, `LAYER-01`, `LAYER-02`, `CONF-01`, `CONF-02`, `VAL-01`, `VAL-02`, `VAL-03`, `VAL-04`, `GT-01`, `MATCH-01`, `ACC-01`, `VAL-05`, `RPT-01`, `RPT-02`, `RPT-03`, `RPT-04`, `RPT-05`, `RPT-06`, `EXP-01`, `EXP-02`, `EXP-03`, `DASH-01`, `DASH-02`, `VIEW-01`, `VIEW-02`, `VIEW-03`, `VIEW-04`, `NOTIF-01`, `NOTIF-02`, `NOTIF-03`, `NOTIF-04`, `SET-01`, `SET-02`, `USER-SET-01`, `USER-SET-02`, `UPLOAD-01`, `AVATAR-01`, `ORG-REQ-01`, `ORG-REQ-02`, `ORG-REQ-03`, `ORG-REQ-04`, `SHARE-01`, `SHARE-02`, `SHARE-03`, `PUBLIC-SHARE-01`, `AUD-01`, `AUD-02`, `DATASET-01`, `DATASET-02`, `DATASET-03`, `ANN-01`, `ANN-02`, `ANN-03`, `ANN-04`.
+`SYS-01`, `SYS-02`, `AUTH-01`, `AUTH-02`, `AUTH-03`, `AUTH-04`, `AUTH-05`, `AUTH-06`, `AUTH-07`, `AUTH-08`, `ORG-01`, `ORG-02`, `ORG-03`, `ORG-04`, `USR-01`, `USR-02`, `USR-03`, `USR-04`, `USR-05`, `RBAC-01`, `RBAC-02`, `RBAC-03`, `RBAC-04`, `RBAC-05`, `SITE-01`, `SITE-02`, `SITE-03`, `SITE-04`, `SITE-05`, `SITE-06`, `BOUND-01`, `BOUND-02`, `BOUND-03`, `BOUND-04`, `BOUND-05`, `BOUND-06`, `PLOT-01`, `PLOT-02`, `PLOT-03`, `PLOT-04`, `PLOT-05`, `PLOT-06`, `PERMIT-01`, `PERMIT-02`, `DRONE-01`, `DRONE-02`, `DRONE-03`, `DRONE-04`, `DRONE-05`, `DRONE-06`, `SENSOR-01`, `SENSOR-02`, `SENSOR-03`, `SENSOR-04`, `SENSOR-05`, `SENSOR-06`, `CAL-01`, `CAL-02`, `BAT-01`, `BAT-02`, `BAT-04`, `BAT-05`, `BAT-06`, `MSN-01`, `MSN-02`, `MSN-03`, `MSN-04`, `MSN-05`, `TEAM-01`, `TEAM-02`, `MSN-06`, `MSN-07`, `MSN-08`, `FLT-01`, `FLT-02`, `FLT-03`, `FLT-04`, `CHK-01`, `FLT-05`, `FLT-06`, `FLT-07`, `WPT-01`, `ENV-01`, `BAT-03`, `SYNC-01`, `SYNC-02`, `SYNC-03`, `SYNC-04`, `SYNC-05`, `MEDIA-01`, `MEDIA-02`, `MEDIA-03`, `MEDIA-04`, `MEDIA-05`, `MEDIA-06`, `MEDIA-07`, `SDS-01`, `SDS-02`, `AISVC-01`, `AISVC-02`, `AISVC-03`, `AISVC-04`, `AISVC-05`, `MODEL-01`, `MODEL-02`, `MODEL-03`, `JOB-01`, `JOB-02`, `JOB-03`, `JOB-04`, `JOB-05`, `TREE-01`, `TREE-02`, `TREE-03`, `COUNT-01`, `RESULT-01`, `RESULT-02`, `RESULT-03`, `LAYER-01`, `LAYER-02`, `CONF-01`, `CONF-02`, `VAL-01`, `VAL-02`, `VAL-03`, `VAL-04`, `GT-01`, `MATCH-01`, `ACC-01`, `VAL-05`, `RPT-01`, `RPT-02`, `RPT-03`, `RPT-04`, `RPT-05`, `RPT-06`, `EXP-01`, `EXP-02`, `EXP-03`, `DASH-01`, `DASH-02`, `VIEW-01`, `VIEW-02`, `VIEW-03`, `VIEW-04`, `NOTIF-01`, `NOTIF-02`, `NOTIF-03`, `NOTIF-04`, `SET-01`, `SET-02`, `USER-SET-01`, `USER-SET-02`, `UPLOAD-01`, `AVATAR-01`, `ORG-REQ-01`, `ORG-REQ-02`, `ORG-REQ-03`, `ORG-REQ-04`, `SHARE-01`, `SHARE-02`, `SHARE-03`, `PUBLIC-SHARE-01`, `AUD-01`, `AUD-02`, `DATASET-01`, `DATASET-02`, `DATASET-03`, `ANN-01`, `ANN-02`, `ANN-03`, `ANN-04`.
 
 ## Unavailable, testing, and blocked endpoints
 
-`SITE-05`, `BAT-02`, `MEDIA-07`.
+None (100% of core tracker endpoints are now fully implemented and available).
 
 All hardware operations (`DRONE-04`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`, `BAT-03`, `ENV-01`), mission archiving (`MSN-05`), mobile synchronization (`SYNC-04`, `SYNC-05`), and private media download issuance (`MEDIA-05`) have been implemented, tested, and verified as available.
 
@@ -80,24 +80,40 @@ All hardware operations (`DRONE-04`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`, 
 | `SITE-02` | POST | `/api/v1/sites` | P0 | Done | ✅ AVAILABLE |
 | `SITE-03` | GET | `/api/v1/sites/{id}` | P0 | Done | ✅ AVAILABLE |
 | `SITE-04` | PATCH | `/api/v1/sites/{id}` | P1 | Done | ✅ AVAILABLE |
-| `SITE-05` | DELETE | `/api/v1/sites/{id}` | P2 | Not Done | 🚧 UNDER CONSTRUCTION |
+| `SITE-05` | DELETE | `/api/v1/sites/{id}` | P2 | Done | ✅ AVAILABLE |
+| `SITE-06` | PUT | `/api/v1/sites/{id}` | P2 | Done | ✅ AVAILABLE |
 | `BOUND-01` | GET | `/api/v1/sites/{id}/boundaries` | P0 | Done | ✅ AVAILABLE |
 | `BOUND-02` | POST | `/api/v1/sites/{id}/boundaries` | P0 | Done | ✅ AVAILABLE |
 | `BOUND-03` | PATCH | `/api/v1/boundaries/{id}` | P1 | Done | ✅ AVAILABLE |
+| `BOUND-04` | GET | `/api/v1/boundaries/{id}` | P2 | Done | ✅ AVAILABLE |
+| `BOUND-05` | PUT | `/api/v1/boundaries/{id}` | P2 | Done | ✅ AVAILABLE |
+| `BOUND-06` | DELETE | `/api/v1/boundaries/{id}` | P2 | Done | ✅ AVAILABLE |
 | `PLOT-01` | GET | `/api/v1/sites/{id}/plots` | P1 | Done | ✅ AVAILABLE |
 | `PLOT-02` | POST | `/api/v1/sites/{id}/plots` | P1 | Done | ✅ AVAILABLE |
 | `PLOT-03` | PATCH | `/api/v1/plots/{id}` | P2 | Done | ✅ AVAILABLE |
+| `PLOT-04` | GET | `/api/v1/plots/{id}` | P2 | Done | ✅ AVAILABLE |
+| `PLOT-05` | PUT | `/api/v1/plots/{id}` | P2 | Done | ✅ AVAILABLE |
+| `PLOT-06` | DELETE | `/api/v1/plots/{id}` | P2 | Done | ✅ AVAILABLE |
 | `PERMIT-01` | GET | `/api/v1/sites/{id}/access-permissions` | P2 | Done | ✅ AVAILABLE |
 | `PERMIT-02` | POST | `/api/v1/sites/{id}/access-permissions` | P2 | Done | ✅ AVAILABLE |
 | `DRONE-01` | GET | `/api/v1/drones` | P1 | Done | ✅ AVAILABLE |
 | `DRONE-02` | POST | `/api/v1/drones` | P1 | Done | ✅ AVAILABLE |
 | `DRONE-03` | GET | `/api/v1/drones/{id}` | P1 | Done | ✅ AVAILABLE |
 | `DRONE-04` | PATCH | `/api/v1/drones/{id}` | P2 | Done | ✅ AVAILABLE |
+| `DRONE-05` | PUT | `/api/v1/drones/{id}` | P2 | Done | ✅ AVAILABLE |
+| `DRONE-06` | DELETE | `/api/v1/drones/{id}` | P2 | Done | ✅ AVAILABLE |
 | `SENSOR-01` | POST | `/api/v1/drones/{id}/sensors` | P1 | Done | ✅ AVAILABLE |
 | `SENSOR-02` | PATCH | `/api/v1/sensors/{id}` | P2 | Done | ✅ AVAILABLE |
+| `SENSOR-03` | GET | `/api/v1/drones/{id}/sensors` | P2 | Done | ✅ AVAILABLE |
+| `SENSOR-04` | GET | `/api/v1/sensors/{id}` | P2 | Done | ✅ AVAILABLE |
+| `SENSOR-05` | PUT | `/api/v1/sensors/{id}` | P2 | Done | ✅ AVAILABLE |
+| `SENSOR-06` | DELETE | `/api/v1/sensors/{id}` | P2 | Done | ✅ AVAILABLE |
 | `CAL-01` | POST | `/api/v1/sensors/{id}/calibrations` | P2 | Done | ✅ AVAILABLE |
 | `BAT-01` | GET | `/api/v1/batteries` | P2 | Done | ✅ AVAILABLE |
-| `BAT-02` | POST | `/api/v1/batteries` | P2 | Not Done | 🚧 UNDER CONSTRUCTION |
+| `BAT-02` | POST | `/api/v1/batteries` | P2 | Done | ✅ AVAILABLE |
+| `BAT-04` | GET | `/api/v1/batteries/{id}` | P2 | Done | ✅ AVAILABLE |
+| `BAT-05` | PUT | `/api/v1/batteries/{id}` | P2 | Done | ✅ AVAILABLE |
+| `BAT-06` | DELETE | `/api/v1/batteries/{id}` | P2 | Done | ✅ AVAILABLE |
 | `MSN-01` | GET | `/api/v1/missions` | P0 | Done | ✅ AVAILABLE |
 | `MSN-02` | POST | `/api/v1/missions` | P0 | Done | ✅ AVAILABLE |
 | `MSN-03` | GET | `/api/v1/missions/{id}` | P0 | Done | ✅ AVAILABLE |
@@ -129,7 +145,7 @@ All hardware operations (`DRONE-04`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`, 
 | `MEDIA-04` | GET | `/api/v1/media/{id}` | P0 | Done | ✅ AVAILABLE |
 | `MEDIA-05` | POST | `/api/v1/media/{id}/download` | P1 | Done | ✅ AVAILABLE |
 | `MEDIA-06` | PATCH | `/api/v1/media/{id}/quality` | P0 | Done | ✅ AVAILABLE |
-| `MEDIA-07` | DELETE | `/api/v1/media/{id}` | P2 | Not Done | 🚧 UNDER CONSTRUCTION |
+| `MEDIA-07` | DELETE | `/api/v1/media/{id}` | P2 | Done | ✅ AVAILABLE |
 | `SDS-01` | POST | `/api/v1/flights/{id}/sensor-datasets/uploads` | P1 | Done | ✅ AVAILABLE |
 | `SDS-02` | POST | `/api/v1/sensor-datasets/uploads/{uploadId}/complete` | P1 | Done | ✅ AVAILABLE |
 | `SDS-02` | POST | `/api/v1/sensor-datasets/uploads/{uploadId}/complete` | P1 | Done | ✅ AVAILABLE |
@@ -2555,8 +2571,8 @@ Representative response using only implemented keys (full resource fields are li
 
 ### SITE-05 — Soft archive site after dependency checks.
 
-> **Status: 🚧 UNDER CONSTRUCTION**
-> The approved endpoint is planned but not implemented. Do not call it.
+> **Status: ✅ AVAILABLE**
+> Soft-deletes a survey site, setting `is_deleted = true` and `deleted_at = now()`. Enforces dependency check preventing deletion if active survey missions exist.
 
 | Property | Value |
 | --- | --- |
@@ -2564,34 +2580,30 @@ Representative response using only implemented keys (full resource fields are li
 | Method | `DELETE` |
 | Path | `/api/v1/sites/{id}` |
 | Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
+| Permission | `sites.manage` |
+| Typical seeded roles | `system_administrator`, `researcher` |
 | Dependencies | SITE-03 |
 | Success | 204 — No response body |
-| Relevant errors | 400, 401, 403, 404, 409, 429, 500 |
+| Relevant errors | 400, 401, 403, 404, 409 (Active missions conflict), 429, 500 |
 
 **Path parameters**
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `id` | UUID | Tenant-scoped resource identifier. |
+| `id` | UUID | Tenant-scoped resource identifier (`site_id`). |
 
-**Planned request contract (not implemented)**
-
-`Path: id`
-
-**Planned wire example — do not call yet**
+**Wire example**
 
 ```http
-DELETE /api/v1/sites/<uuid> HTTP/1.1
+DELETE /api/v1/sites/01920800-0000-7000-8000-000000000001 HTTP/1.1
 Host: localhost:8000
 Accept: application/json
 Authorization: Bearer <token>
 ```
 
-**Expected / planned success response**
+**Success response**
 
-HTTP `204`; contract shape `No response body`.
+HTTP `204 No Content`; empty response body.
 
 This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
 
@@ -3821,8 +3833,8 @@ This response is not verified. Exact resource fields are not finalized in the cu
 
 ### BAT-02 — Register battery.
 
-> **Status: 🚧 UNDER CONSTRUCTION**
-> The approved endpoint is planned but not implemented. Do not call it.
+> **Status: ✅ AVAILABLE**
+> Registers a new battery pack in the tenant hardware inventory.
 
 | Property | Value |
 | --- | --- |
@@ -3830,25 +3842,25 @@ This response is not verified. Exact resource fields are not finalized in the cu
 | Method | `POST` |
 | Path | `/api/v1/batteries` |
 | Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
+| Permission | `batteries.manage` |
+| Typical seeded roles | `system_administrator`, `researcher` |
 | Dependencies | BAT-01 |
-| Success | 201 — {data:Battery} |
+| Success | 201 — `{data: Battery, meta: {request_id}}` |
 | Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500 |
 
-**Planned request contract (not implemented)**
+**Request contract**
 
-`{battery_code,battery_type,capacity_mah?,voltage?,status}`
+`{battery_code, battery_type, capacity_mah?, voltage?, status?}`
 
 | Field / parameter | Documented type/value | Required |
 | --- | --- | --- |
-| `battery_code` | `not finalized` | Yes |
-| `battery_type` | `not finalized` | Yes |
-| `capacity_mah` | `not finalized` | No |
-| `voltage` | `not finalized` | No |
-| `status` | `not finalized` | Yes |
+| `battery_code` | String (max: 100, unique) | Yes |
+| `battery_type` | `lipo`, `li-ion`, `nimh` | Yes |
+| `capacity_mah` | Decimal (0-999999.99) | No |
+| `voltage` | Decimal (0-999.99) | No |
+| `status` | `available`, `in_use`, `charging`, `maintenance`, `retired` (default: `available`) | No |
 
-**Planned wire example — do not call yet**
+**Wire example**
 
 ```http
 POST /api/v1/batteries HTTP/1.1
@@ -3858,13 +3870,17 @@ Authorization: Bearer <token>
 Content-Type: application/json
 
 {
-    "battery_code": "<battery_code>",
-    "battery_type": "<battery_type>",
-    "status": "planned"
+    "battery_code": "BAT-LIPO-4S-01",
+    "battery_type": "lipo",
+    "capacity_mah": 5000.00,
+    "voltage": 14.80,
+    "status": "available"
 }
 ```
 
-**Expected / planned success response**
+**Success response**
+
+HTTP `201 Created`; returns created battery entity.
 
 HTTP `201`; contract shape `{data:Battery}`.
 
@@ -6450,8 +6466,8 @@ Representative response using only implemented keys (full resource fields are li
 
 ### MEDIA-07 — Soft-delete unneeded media after dependency check.
 
-> **Status: 🚧 UNDER CONSTRUCTION**
-> The approved endpoint is planned but not implemented. Do not call it.
+> **Status: ✅ AVAILABLE**
+> Soft-deletes a raw media asset, setting `is_deleted = true` and `deleted_at = now()`. Enforces dependency check ensuring asset is not currently undergoing processing.
 
 | Property | Value |
 | --- | --- |
@@ -6460,35 +6476,29 @@ Representative response using only implemented keys (full resource fields are li
 | Path | `/api/v1/media/{id}` |
 | Authentication | Required — Bearer token |
 | Permission | `media.delete` |
-| Typical seeded roles | Not role-restricted |
+| Typical seeded roles | `system_administrator`, `researcher` |
 | Dependencies | MEDIA-04 |
 | Success | 204 — No response body |
-| Relevant errors | 400, 401, 403, 404, 409, 429, 500, 502/503 |
+| Relevant errors | 400, 401, 403, 404, 409 (Active processing conflict), 429, 500, 502/503 |
 
 **Path parameters**
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `id` | UUID | Tenant-scoped resource identifier. |
+| `id` | UUID | Tenant-scoped resource identifier (`media_asset_id`). |
 
-**Planned request contract (not implemented)**
-
-`Path: id`
-
-**Planned wire example — do not call yet**
+**Wire example**
 
 ```http
-DELETE /api/v1/media/<uuid> HTTP/1.1
+DELETE /api/v1/media/01920800-0000-7000-8000-000000000001 HTTP/1.1
 Host: localhost:8000
 Accept: application/json
 Authorization: Bearer <token>
 ```
 
-**Expected / planned success response**
+**Success response**
 
-HTTP `204`; contract shape `No response body`.
-
-This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
+HTTP `204 No Content`; empty response body.
 
 **Workflow / UI integration note:** Dependency recorded by the approved contract: MEDIA-04.
  After a successful mutation, invalidate or refresh the affected detail and list queries.
