@@ -186,8 +186,10 @@ Route::prefix('v1')->group(function () {
     Route::get('/public/share/{token}', PublicShareShowController::class)
         ->middleware('throttle:auth.login');
 
-    // [ORG-REQ-01] POST /api/v1/organization-requests
+    // [ORG-REQ-01] POST /api/v1/organization-requests & /api/v1/organizations/register
     Route::post('/organization-requests', OrganizationRequestStoreController::class)
+        ->middleware('throttle:auth.login');
+    Route::post('/organizations/register', OrganizationRequestStoreController::class)
         ->middleware('throttle:auth.login');
 
     // [AUTH-01] POST /api/v1/auth/login
