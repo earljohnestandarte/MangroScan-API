@@ -10,7 +10,7 @@ class ScopedMonitoringPlotService
     public function find(User $actor, string $plotId): MonitoringPlot
     {
         return MonitoringPlot::query()->withPlotGeoJson()
-            ->whereHas('site', fn($query) => $query->where('organization_id', $actor->organization_id))
+            ->whereHas('site', fn ($query) => $query->where('organization_id', $actor->organization_id))
             ->findOrFail($plotId);
     }
 }

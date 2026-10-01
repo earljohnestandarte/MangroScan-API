@@ -87,6 +87,7 @@ class MonitoringPlotUpdateService
         if (is_string($geometry)) {
             $geometry = json_decode($geometry, true, flags: JSON_THROW_ON_ERROR);
         }
+
         return [...$plot->only(self::FIELDS), 'plot_geom' => $geometry, 'archived' => $plot->trashed()];
     }
 }

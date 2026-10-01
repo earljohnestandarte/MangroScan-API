@@ -10,6 +10,7 @@ use Illuminate\Validation\Rule;
 class SiteStoreRequest extends FormRequest
 {
     use SanitizesRichTextInput;
+
     public function authorize(): bool
     {
         return true;
