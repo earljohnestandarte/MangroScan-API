@@ -64,6 +64,7 @@ use App\Http\Controllers\Api\V1\Flight\FlightUpdateController;
 use App\Http\Controllers\Api\V1\Flight\FlightWaypointReplaceController;
 use App\Http\Controllers\Api\V1\Flight\MissionFlightIndexController;
 use App\Http\Controllers\Api\V1\Flight\MissionFlightStoreController;
+use App\Http\Controllers\Api\V1\Lookup\LookupIndexController;
 use App\Http\Controllers\Api\V1\Media\FlightMediaIndexController;
 use App\Http\Controllers\Api\V1\Media\MediaDeleteController;
 use App\Http\Controllers\Api\V1\Media\MediaDownloadController;
@@ -614,6 +615,11 @@ Route::prefix('v1')->group(function () {
     Route::get('/mission-team-candidates', MissionTeamCandidateIndexController::class)->middleware([
         'auth:sanctum', EnsureActiveIdentity::class,
         'permission:missions.create', 'throttle:auth.authenticated',
+    ]);
+
+    // Consolidated lookup aggregate endpoint for planning and workflow dropdowns.
+    Route::get('/lookups', LookupIndexController::class)->middleware([
+        'auth:sanctum', EnsureActiveIdentity::class, 'throttle:auth.authenticated',
     ]);
 
     // [MSN-03] GET /api/v1/missions/{id}
