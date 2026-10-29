@@ -21,6 +21,14 @@ class SiteShowController extends Controller
         $actor = $request->user();
         $surveySite = $scopedSites->find($actor, $site);
 
+        $include = array_filter(array_map('trim', explode(',', (string) ($request->query('include', '')))));
+        if (in_array('boundaries', $include)) {
+            $surveySite->load(['boundaries' => fn ($bQuery) => $bQuery->withBoundaryGeoJson()]);
+        }
+        if (in_array('plots', $include) || in_array('monitoring_plots', $include)) {
+            $surveySite->load(['monitoringPlots' => fn ($pQuery) => $pQuery->withPlotGeoJson()]);
+        }
+
         return response()->json([
             'data' => [
                 'site' => (new SurveySiteResource($surveySite))->resolve($request),

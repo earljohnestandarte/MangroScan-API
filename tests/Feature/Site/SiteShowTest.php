@@ -41,6 +41,48 @@ class SiteShowTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 0);
     }
 
+    public function test_it_includes_boundaries_and_plots_when_requested(): void
+    {
+        $identity = $this->createGraph();
+        $boundaryId = (string) Str::uuid();
+        $plotId = (string) Str::uuid();
+
+        $polygon = json_encode([
+            'type' => 'Polygon',
+            'coordinates' => [[[123.9, 10.2], [123.91, 10.2], [123.91, 10.21], [123.9, 10.21], [123.9, 10.2]]],
+        ], JSON_THROW_ON_ERROR);
+
+        DB::table('site_boundaries')->insert([
+            'boundary_id' => $boundaryId,
+            'site_id' => $identity['site_id'],
+            'boundary_name' => 'Main Perimeter',
+            'boundary_type' => 'survey_area',
+            'boundary_geom' => DB::getDriverName() === 'pgsql' ? DB::raw("ST_SetSRID(ST_GeomFromGeoJSON('{$polygon}'), 4326)") : $polygon,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('monitoring_plots')->insert([
+            'plot_id' => $plotId,
+            'site_id' => $identity['site_id'],
+            'plot_code' => 'P-01',
+            'plot_name' => 'Plot 1',
+            'plot_geom' => DB::getDriverName() === 'pgsql' ? DB::raw("ST_SetSRID(ST_GeomFromGeoJSON('{$polygon}'), 4326)") : $polygon,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->withToken($identity['token'])
+            ->getJson('/api/v1/sites/'.$identity['site_id'].'?include=boundaries,plots');
+
+        $response
+            ->assertOk()
+            ->assertJsonPath('data.site.boundaries.0.boundary_id', $boundaryId)
+            ->assertJsonPath('data.site.boundaries.0.boundary_name', 'Main Perimeter')
+            ->assertJsonPath('data.site.plots.0.plot_id', $plotId)
+            ->assertJsonPath('data.site.plots.0.plot_code', 'P-01');
+    }
+
     // [SITE-03] Foreign, missing, deleted, and malformed identifiers share one anti-enumeration 404.
     public function test_it_hides_unavailable_site_identifiers(): void
     {
