@@ -123,6 +123,34 @@ class LookupIndexTest extends TestCase
         $this->assertArrayNotHasKey('ai_models', $response->json('data'));
     }
 
+    public function test_it_returns_304_when_if_none_match_matches_etag(): void
+    {
+        $orgId = (string) Str::uuid();
+        DB::table('organizations')->insert([
+            'organization_id' => $orgId,
+            'organization_name' => 'Mangrove Research Org',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $user = User::factory()->create([
+            'organization_id' => $orgId,
+            'status' => 'active',
+            'password' => Hash::make('Password-1234!'),
+        ]);
+        $token = $user->createToken('test')->plainTextToken;
+
+        $first = $this->withToken($token)->getJson('/api/v1/lookups');
+        $first->assertOk();
+        $etag = $first->headers->get('ETag');
+        $this->assertNotNull($etag);
+
+        $second = $this->withToken($token)
+            ->withHeader('If-None-Match', $etag)
+            ->getJson('/api/v1/lookups');
+        $second->assertStatus(304);
+    }
+
     public function test_it_requires_authentication(): void
     {
         $this->getJson('/api/v1/lookups')->assertUnauthorized();

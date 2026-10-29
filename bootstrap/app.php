@@ -4,6 +4,7 @@ use App\Exceptions\DownstreamServiceException;
 use App\Exceptions\WorkflowConflictException;
 use App\Http\Middleware\AddRequestId;
 use App\Http\Middleware\RequirePermission;
+use App\Http\Middleware\SetETagHeader;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', AddRequestId::class);
         $middleware->alias([
             'permission' => RequirePermission::class,
+            'etag' => SetETagHeader::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
