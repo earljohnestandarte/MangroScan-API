@@ -67,7 +67,7 @@ class MissionIndexController extends Controller
 
         $include = array_filter(array_map('trim', explode(',', (string) ($validated['include'] ?? ''))));
         if (in_array('site', $include)) {
-            $query->with('site');
+            $query->with(['site' => fn ($siteQuery) => $siteQuery->withCenterPointGeoJson()]);
         }
         if (in_array('flights_count', $include) || in_array('flights', $include)) {
             $query->withCount('flightSessions as flights_count');
