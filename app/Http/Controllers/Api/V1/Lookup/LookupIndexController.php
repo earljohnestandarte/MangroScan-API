@@ -96,25 +96,11 @@ class LookupIndexController extends Controller
             ])->values()->all();
         }
 
-        $response = response()->json([
+        return response()->json([
             'data' => $data,
             'meta' => [
                 'request_id' => $request->attributes->get('request_id'),
             ],
         ]);
-
-        // Add ETag and private Cache-Control for aggregate lookups
-        $etag = md5((string) $response->getContent());
-        $response->setEtag($etag);
-        $response->header('Cache-Control', 'private, max-age=30, must-revalidate');
-
-        if ($request->header('If-None-Match') === $etag) {
-            return response()->json(null, 304, [
-                'ETag' => $etag,
-                'Cache-Control' => 'private, max-age=30, must-revalidate',
-            ]);
-        }
-
-        return $response;
     }
 }

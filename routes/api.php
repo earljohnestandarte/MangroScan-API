@@ -463,6 +463,7 @@ Route::prefix('v1')->group(function () {
         'auth:sanctum',
         EnsureActiveIdentity::class,
         'permission:sites.read',
+        'etag',
         'throttle:auth.authenticated',
     ]);
 
@@ -619,7 +620,7 @@ Route::prefix('v1')->group(function () {
 
     // Consolidated lookup aggregate endpoint for planning and workflow dropdowns.
     Route::get('/lookups', LookupIndexController::class)->middleware([
-        'auth:sanctum', EnsureActiveIdentity::class, 'throttle:auth.authenticated',
+        'auth:sanctum', EnsureActiveIdentity::class, 'etag', 'throttle:auth.authenticated',
     ]);
 
     // [MSN-03] GET /api/v1/missions/{id}
@@ -658,7 +659,7 @@ Route::prefix('v1')->group(function () {
 
     // [DRONE-01] GET /api/v1/drones
     Route::get('/drones', DroneIndexController::class)->middleware([
-        'auth:sanctum', EnsureActiveIdentity::class, 'permission:drones.read', 'throttle:auth.authenticated',
+        'auth:sanctum', EnsureActiveIdentity::class, 'permission:drones.read', 'etag', 'throttle:auth.authenticated',
     ]);
 
     // [DRONE-02] POST /api/v1/drones
@@ -770,7 +771,7 @@ Route::prefix('v1')->group(function () {
 
     // [BAT-01] GET /api/v1/batteries
     Route::get('/batteries', BatteryIndexController::class)->middleware([
-        'auth:sanctum', EnsureActiveIdentity::class, 'permission:batteries.read', 'throttle:auth.authenticated',
+        'auth:sanctum', EnsureActiveIdentity::class, 'permission:batteries.read', 'etag', 'throttle:auth.authenticated',
     ]);
 
     // [BAT-02] POST /api/v1/batteries
@@ -1325,7 +1326,7 @@ Route::prefix('v1')->group(function () {
     // [MODEL-01] GET /api/v1/ai-models
     Route::get('/ai-models', AiModelIndexController::class)->middleware([
         'auth:sanctum', EnsureActiveIdentity::class,
-        'permission:ai_models.read', 'throttle:auth.authenticated',
+        'permission:ai_models.read', 'etag', 'throttle:auth.authenticated',
     ]);
 
     // [MODEL-02] GET /api/v1/ai-models/{id}
