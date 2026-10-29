@@ -15,7 +15,11 @@ class SurveySiteResource extends JsonResource
         $centerPoint = $this->center_point_geojson ?? $this->center_point;
 
         if (is_string($centerPoint)) {
-            $centerPoint = json_decode($centerPoint, true, flags: JSON_THROW_ON_ERROR);
+            try {
+                $centerPoint = json_decode($centerPoint, true, flags: JSON_THROW_ON_ERROR);
+            } catch (\Throwable) {
+                $centerPoint = null;
+            }
         }
 
         $payload = [
