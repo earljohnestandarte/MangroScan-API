@@ -30,7 +30,17 @@ class OrganizationRequest extends Model
         'contact_email',
         'contact_phone',
         'address',
+        'website_url',
+        'institutional_background',
         'justification',
+        'registration_reason',
+        'land_access_type',
+        'target_site_area_hectares',
+        'intended_survey_frequency',
+        'target_coastal_region',
+        'personnel',
+        'caap_compliance_acknowledged',
+        'data_sharing_agreed',
         'status',
         'rejection_reason',
         'reviewed_by',
@@ -41,7 +51,11 @@ class OrganizationRequest extends Model
     protected function casts(): array
     {
         return [
-            'reviewed_at' => 'datetime',
+            'reviewed_at'                  => 'datetime',
+            'personnel'                    => 'array',
+            'caap_compliance_acknowledged' => 'boolean',
+            'data_sharing_agreed'          => 'boolean',
+            'target_site_area_hectares'    => 'float',
         ];
     }
 

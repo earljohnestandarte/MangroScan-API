@@ -1,6 +1,8 @@
 # MangroScan Rich-Text Persistence Contract
 
-This is the canonical frontend/backend contract for human-authored report prose. It applies to the `summary`, `interpretation`, `limitations`, and `recommendations` fields accepted by RPT-02 and RPT-04 and returned by the report draft/detail resources.
+This is the canonical frontend/backend contract for human-authored report prose and institutional onboarding applications. It applies to:
+- The report prose fields (`summary`, `interpretation`, `limitations`, and `recommendations`) accepted by RPT-02 and RPT-04.
+- The organization onboarding application fields (`institutional_background`, `registration_reason`, `justification`, and review `rejection_reason`) handled by ORG-REQ-01 and ORG-REQ-04.
 
 ## Wire and storage format
 
@@ -10,7 +12,7 @@ This is the canonical frontend/backend contract for human-authored report prose.
 - Each rich-text field is limited to 20,000 characters by the current Form Requests.
 - API responses return the stored Markdown source, never server-rendered HTML. Clients should keep that source as the editable value.
 
-No migration or format discriminator is required: the four named fields are Markdown by contract. `report_title` and `audience` remain plain text. Operational `notes`, `description`, and `mission_objective` fields also remain plain text unless a future endpoint contract explicitly opts them into this format.
+No migration or format discriminator is required: the covered long-form fields are Markdown by contract. Entity names, titles, email addresses, and short codes remain plain text. Operational `notes`, `description`, and `mission_objective` fields also remain plain text unless a future endpoint contract explicitly opts them into this format.
 
 ## Supported authoring subset
 

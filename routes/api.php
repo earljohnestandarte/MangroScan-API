@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Ai\AiModelDestroyController;
 use App\Http\Controllers\Api\V1\Ai\AiModelIndexController;
 use App\Http\Controllers\Api\V1\Ai\AiModelShowController;
+use App\Http\Controllers\Api\V1\Ai\AiModelUpdateController;
 use App\Http\Controllers\Api\V1\Ai\AiModelVersionDeployController;
 use App\Http\Controllers\Api\V1\Ai\AiServiceCredentialRotateController;
+use App\Http\Controllers\Api\V1\Ai\AiServiceDestroyController;
 use App\Http\Controllers\Api\V1\Ai\AiServiceHealthTestController;
 use App\Http\Controllers\Api\V1\Ai\AiServiceOverviewController;
 use App\Http\Controllers\Api\V1\Ai\AiServiceStoreController;
@@ -98,6 +101,7 @@ use App\Http\Controllers\Api\V1\Organization\OrganizationUpdateController;
 use App\Http\Controllers\Api\V1\Platform\HealthController;
 use App\Http\Controllers\Api\V1\Platform\MetaCapabilitiesController;
 use App\Http\Controllers\Api\V1\Processing\ProcessingJobCancelController;
+use App\Http\Controllers\Api\V1\Processing\ProcessingJobDownloadAnnotatedController;
 use App\Http\Controllers\Api\V1\Processing\ProcessingJobIndexController;
 use App\Http\Controllers\Api\V1\Processing\ProcessingJobRetryController;
 use App\Http\Controllers\Api\V1\Processing\ProcessingJobShowController;
@@ -942,6 +946,10 @@ Route::prefix('v1')->group(function () {
             'permission:processing_jobs.manage', 'throttle:auth.authenticated',
         ]);
 
+    // [JOB-03B] GET /api/v1/processing-jobs/{id}/download-annotated
+    Route::get('/processing-jobs/{job}/download-annotated', ProcessingJobDownloadAnnotatedController::class)
+        ->whereUuid('job');
+
     // [JOB-04] POST /api/v1/processing-jobs/{id}/retry
     Route::post('/processing-jobs/{job}/retry', ProcessingJobRetryController::class)
         ->whereUuid('job')->middleware([
@@ -1329,6 +1337,20 @@ Route::prefix('v1')->group(function () {
             'permission:ai_models.manage', 'throttle:auth.authenticated',
         ]);
 
+    // [MODEL-04] PUT /api/v1/ai-models/{id}
+    Route::put('/ai-models/{model}', AiModelUpdateController::class)
+        ->whereUuid('model')->middleware([
+            'auth:sanctum', EnsureActiveIdentity::class,
+            'permission:ai_models.manage', 'throttle:auth.authenticated',
+        ]);
+
+    // [MODEL-05] DELETE /api/v1/ai-models/{id}
+    Route::delete('/ai-models/{model}', AiModelDestroyController::class)
+        ->whereUuid('model')->middleware([
+            'auth:sanctum', EnsureActiveIdentity::class,
+            'permission:ai_models.manage', 'throttle:auth.authenticated',
+        ]);
+
     // [AISVC-01] GET /api/v1/admin/ai-services
     Route::get('/admin/ai-services', AiServiceOverviewController::class)->middleware([
         'auth:sanctum', EnsureActiveIdentity::class,
@@ -1372,6 +1394,14 @@ Route::prefix('v1')->group(function () {
     ]);
     // [AISVC-05] POST /api/v1/admin/ai-services/{id}/credentials
     Route::post('/admin/ai-services/{service}/credentials', AiServiceCredentialRotateController::class)
+        ->whereUuid('service')
+        ->middleware([
+            'auth:sanctum', EnsureActiveIdentity::class,
+            'permission:ai_services.manage', 'throttle:auth.authenticated',
+        ]);
+
+    // [AISVC-06] DELETE /api/v1/admin/ai-services/{id}
+    Route::delete('/admin/ai-services/{service}', AiServiceDestroyController::class)
         ->whereUuid('service')
         ->middleware([
             'auth:sanctum', EnsureActiveIdentity::class,

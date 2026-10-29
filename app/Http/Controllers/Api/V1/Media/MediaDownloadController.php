@@ -22,8 +22,10 @@ class MediaDownloadController extends Controller
         $expiresAt = CarbonImmutable::now('UTC')
             ->addMinutes((int) config('mangroscan.media.download_url_ttl_minutes', 10));
 
+        $disk = $asset->storage_disk ?? (string) config('mangroscan.media.disk', 'local');
+
         $target = $issuer->issue(
-            $asset->storage_disk,
+            $disk,
             $asset->storage_key,
             $expiresAt,
         );

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Organization;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Concerns\SanitizesRichTextInput;
 use App\Http\Resources\OrganizationRequestResource;
 use App\Models\OrganizationRequest;
 use Illuminate\Http\JsonResponse;
@@ -10,6 +11,8 @@ use Illuminate\Http\Request;
 
 class OrganizationRequestRejectController extends Controller
 {
+    use SanitizesRichTextInput;
+
     public function __invoke(Request $request, string $id): JsonResponse
     {
         /** @var OrganizationRequest $organizationRequest */
@@ -25,12 +28,15 @@ class OrganizationRequestRejectController extends Controller
         }
 
         $validated = $request->validate([
-            'rejection_reason' => ['nullable', 'string', 'max:1000'],
+            'rejection_reason' => ['nullable', 'string', 'max:20000'],
         ]);
+
+        $rawReason = $validated['rejection_reason'] ?? null;
+        $sanitizedReason = is_string($rawReason) ? $this->sanitizeRichText($rawReason) : null;
 
         $organizationRequest->update([
             'status' => 'rejected',
-            'rejection_reason' => $validated['rejection_reason'] ?? null,
+            'rejection_reason' => $sanitizedReason,
             'reviewed_by' => $request->user()?->user_id,
             'reviewed_at' => now(),
         ]);

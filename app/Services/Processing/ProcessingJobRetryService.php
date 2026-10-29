@@ -98,6 +98,12 @@ class ProcessingJobRetryService
                 'model_version_ids' => $versionIds->all(),
             ], $ipAddress, $userAgent, $requestId);
 
+            if (config('queue.default') !== 'sync') {
+                \App\Jobs\ExecuteProcessingJob::dispatch($jobId)->afterCommit();
+            } else {
+                ProcessingJobExecutionService::dispatchBackground($jobId);
+            }
+
             return ProcessingJob::query()->findOrFail($jobId);
         });
     }
