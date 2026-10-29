@@ -50,6 +50,11 @@ class MediaAsset extends Model
         ];
     }
 
+    public function getStorageDiskAttribute(): string
+    {
+        return $this->attributes['storage_disk'] ?? (string) config('mangroscan.media.disk', 'local');
+    }
+
     public function scopeWithCaptureLocationGeoJson(Builder $query): Builder
     {
         if (DB::getDriverName() === 'pgsql') {

@@ -89,4 +89,79 @@ class OrganizationRequestTest extends TestCase
             'status' => 'active',
         ]);
     }
+
+    public function test_it_submits_organization_request_with_long_rich_text_and_sanitizes_unsafe_content(): void
+    {
+        $longBackground = "## Institutional Overview\n\n"
+            . "Established in 2018, the **Visayas Coastal Research Institute** conducts drone monitoring.\n\n"
+            . "- Focus 1: *Avicennia marina* canopy health\n"
+            . "- Focus 2: [National Seagrass & Mangrove Portal](https://coastal.org.ph)\n\n"
+            . str_repeat("Detailed historical field notes spanning multi-year surveys across Negros Oriental. ", 40)
+            . "<script>alert('xss')</script>";
+
+        $longReason = "### Proposed Research Justification\n\n"
+            . "1. High-precision photogrammetry transects\n"
+            . "2. Biomass assessment for LGU coastal protection ordinance\n\n"
+            . str_repeat("Quarterly autonomous UAV survey protocol. ", 40);
+
+        $payload = [
+            'organization_name' => 'Visayas Marine Institute',
+            'organization_type' => 'academic',
+            'contact_name' => 'Dr. Elena Ramos',
+            'contact_email' => 'elena@visayas-marine.edu.ph',
+            'institutional_background' => $longBackground,
+            'registration_reason' => $longReason,
+            'justification' => 'Primary justification for access.',
+        ];
+
+        $response = $this->postJson('/api/v1/organization-requests', $payload);
+
+        $response->assertCreated();
+
+        $saved = OrganizationRequest::where('organization_name', 'Visayas Marine Institute')->firstOrFail();
+
+        // Ensure script tag was sanitized
+        $this->assertStringNotContainsString('<script>', $saved->institutional_background);
+        // Ensure standard markdown formatting is preserved
+        $this->assertStringContainsString('## Institutional Overview', $saved->institutional_background);
+        $this->assertStringContainsString('**Visayas Coastal Research Institute**', $saved->institutional_background);
+        $this->assertStringContainsString('### Proposed Research Justification', $saved->registration_reason);
+        // Ensure long character count is accepted
+        $this->assertGreaterThan(2500, strlen($saved->institutional_background));
+    }
+
+    public function test_admin_can_reject_organization_request_with_rich_text_reason(): void
+    {
+        $admin = $this->createAdmin();
+        Sanctum::actingAs($admin);
+
+        /** @var OrganizationRequest $req */
+        $req = OrganizationRequest::create([
+            'organization_name' => 'Unverified Group',
+            'organization_type' => 'ngo',
+            'contact_name' => 'Pending User',
+            'contact_email' => 'unverified@example.org',
+            'status' => 'pending',
+        ]);
+
+        $richRejectionReason = "## Application Review Findings\n\n"
+            . "Thank you for your interest in MangroScan. Regrettably, this request requires revisions:\n\n"
+            . "- **Reason 1**: Missing required CAAP drone operator certificate.\n"
+            . "- **Reason 2**: LGU coastal jurisdiction clearance incomplete.\n\n"
+            . "Please review [Compliance Requirements](https://mangroscan.gov.ph/compliance) before reapplying."
+            . "<script>alert('hack')</script>";
+
+        $response = $this->postJson("/api/v1/organization-requests/{$req->request_id}/reject", [
+            'rejection_reason' => $richRejectionReason,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.status', 'rejected');
+
+        $req->refresh();
+        $this->assertSame('rejected', $req->status);
+        $this->assertStringNotContainsString('<script>', $req->rejection_reason);
+        $this->assertStringContainsString('## Application Review Findings', $req->rejection_reason);
+        $this->assertStringContainsString('**Reason 1**', $req->rejection_reason);
+    }
 }

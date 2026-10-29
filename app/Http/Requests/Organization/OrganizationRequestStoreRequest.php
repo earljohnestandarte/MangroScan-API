@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests\Organization;
 
+use App\Http\Requests\Concerns\SanitizesRichTextInput;
 use Illuminate\Foundation\Http\FormRequest;
 
 class OrganizationRequestStoreRequest extends FormRequest
 {
+    use SanitizesRichTextInput;
+
     public function authorize(): bool
     {
         return true;
@@ -17,13 +20,54 @@ class OrganizationRequestStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'organization_name' => ['required', 'string', 'max:160'],
-            'organization_type' => ['required', 'string', 'max:80'],
-            'contact_name' => ['required', 'string', 'max:160'],
-            'contact_email' => ['required', 'email', 'max:255'],
-            'contact_phone' => ['nullable', 'string', 'max:50'],
-            'address' => ['nullable', 'string'],
-            'justification' => ['nullable', 'string'],
+            // Step 1: Organization & Institutional Profile
+            'organization_name'        => ['required', 'string', 'max:160'],
+            'organization_type'        => ['required', 'string', 'max:80'],
+            'contact_name'             => ['required', 'string', 'max:160'],
+            'contact_email'            => ['required', 'email', 'max:255'],
+            'contact_phone'            => ['nullable', 'string', 'max:50'],
+            'address'                  => ['nullable', 'string', 'max:1000'],
+            'website_url'              => ['nullable', 'url', 'max:500'],
+            'institutional_background' => ['nullable', 'string', 'max:20000'],
+
+            // Step 2: Survey Intent & Land Access
+            'justification'             => ['nullable', 'string', 'max:20000'],
+            'registration_reason'       => ['nullable', 'string', 'max:20000'],
+            'land_access_type'          => ['nullable', 'string', 'max:80'],
+            'target_site_area_hectares' => ['nullable', 'numeric', 'min:0.01', 'max:999999'],
+            'intended_survey_frequency' => ['nullable', 'string', 'max:80'],
+            'target_coastal_region'     => ['nullable', 'string', 'max:255'],
+
+            // Step 3: Personnel
+            'personnel'                    => ['nullable', 'array'],
+            'personnel.*.role'             => ['required_with:personnel', 'string', 'max:80'],
+            'personnel.*.name'             => ['required_with:personnel', 'string', 'max:160'],
+            'personnel.*.email'            => ['required_with:personnel', 'email', 'max:255'],
+
+            // Step 4: Compliance
+            'caap_compliance_acknowledged' => ['nullable', 'boolean'],
+            'data_sharing_agreed'          => ['nullable', 'boolean'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $normalized = [];
+
+        foreach (['institutional_background', 'justification', 'registration_reason'] as $field) {
+            if ($this->has($field)) {
+                $val = $this->input($field);
+                $normalized[$field] = is_string($val) ? $this->sanitizeRichText($val) : null;
+            }
+        }
+
+        if ($this->has('address') && is_string($this->input('address'))) {
+            $addr = trim($this->input('address'));
+            $normalized['address'] = $addr === '' ? null : $addr;
+        }
+
+        if (!empty($normalized)) {
+            $this->merge($normalized);
+        }
     }
 }

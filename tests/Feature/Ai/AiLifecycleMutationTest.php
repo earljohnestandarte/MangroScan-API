@@ -66,6 +66,88 @@ class AiLifecycleMutationTest extends TestCase
             ->assertConflict()->assertJsonPath('error.code', 'CONFLICT');
     }
 
+    public function test_it_updates_ai_model(): void
+    {
+        $identity = $this->apiIdentity(['ai_models.manage'], 'update-');
+        $modelId = (string) Str::uuid();
+        DB::table('ai_models')->insert([
+            'model_id' => $modelId,
+            'model_name' => 'Initial Detector',
+            'model_type' => 'tree_detector',
+            'framework' => 'PyTorch',
+            'description' => 'Original description',
+            'created_by' => $identity['actor_id'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->withToken($identity['token'])
+            ->putJson('/api/v1/ai-models/'.$modelId, [
+                'model_name' => 'Updated Canopy Detector',
+                'description' => 'New description with details',
+                'framework' => 'Ultralytics YOLO',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.model_id', $modelId)
+            ->assertJsonPath('data.model_name', 'Updated Canopy Detector')
+            ->assertJsonPath('data.framework', 'Ultralytics YOLO');
+
+        $this->assertDatabaseHas('ai_models', [
+            'model_id' => $modelId,
+            'model_name' => 'Updated Canopy Detector',
+            'framework' => 'Ultralytics YOLO',
+        ]);
+    }
+
+    public function test_it_deletes_ai_model_and_versions(): void
+    {
+        $identity = $this->apiIdentity(['ai_models.manage'], 'delete-');
+        $modelId = (string) Str::uuid();
+        DB::table('ai_models')->insert([
+            'model_id' => $modelId,
+            'model_name' => 'To Delete',
+            'model_type' => 'tree_detector',
+            'created_by' => $identity['actor_id'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $this->version($modelId, 'v1', false, '0.9000');
+
+        $this->withToken($identity['token'])
+            ->deleteJson('/api/v1/ai-models/'.$modelId)
+            ->assertOk()
+            ->assertJsonPath('data.deleted', true)
+            ->assertJsonPath('data.model_id', $modelId);
+
+        $this->assertSoftDeleted('ai_models', ['model_id' => $modelId]);
+    }
+
+    public function test_it_deletes_ai_service(): void
+    {
+        $identity = $this->apiIdentity(['ai_services.manage'], 'del-svc-');
+        $serviceId = (string) Str::uuid();
+        DB::table('ai_services')->insert([
+            'ai_service_id' => $serviceId,
+            'service_name' => 'Service to remove',
+            'base_url' => 'https://remove.example.test',
+            'encrypted_api_key' => Crypt::encryptString('secret'),
+            'environment' => 'development',
+            'enabled' => true,
+            'health_status' => 'healthy',
+            'created_by' => $identity['actor_id'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->withToken($identity['token'])
+            ->deleteJson('/api/v1/admin/ai-services/'.$serviceId)
+            ->assertOk()
+            ->assertJsonPath('data.deleted', true)
+            ->assertJsonPath('data.service_id', $serviceId);
+
+        $this->assertDatabaseMissing('ai_services', ['ai_service_id' => $serviceId]);
+    }
+
     public function test_ai_lifecycle_mutations_enforce_existing_permissions_and_narrow_dcl(): void
     {
         $this->postJson('/api/v1/admin/ai-services/'.Str::uuid().'/credentials', ['api_key' => 'secret'])->assertUnauthorized();

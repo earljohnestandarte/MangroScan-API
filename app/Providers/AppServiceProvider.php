@@ -17,6 +17,8 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
@@ -64,6 +66,33 @@ class AppServiceProvider extends ServiceProvider
                 (int) config('mangroscan.auth.authenticated_requests_per_minute'),
             ))
                 ->by(($request->user()?->getAuthIdentifier() ?? 'guest').'|'.$request->ip());
+        });
+
+        $this->app->booted(function () {
+            Route::options('storage/{path}', function () {
+                return response('', 200)
+                    ->header('Access-Control-Allow-Origin', '*')
+                    ->header('Access-Control-Allow-Methods', 'PUT, GET, OPTIONS')
+                    ->header('Access-Control-Allow-Headers', '*');
+            })->where('path', '.*');
+
+            Route::put('storage/{path}', function (Request $request, string $path) {
+                abort_unless($request->boolean('upload') && $request->hasValidRelativeSignature(), 403);
+
+                $stream = fopen('php://input', 'rb');
+                if ($stream) {
+                    $disk = config('mangroscan.media.disk', 'local');
+                    Storage::disk($disk)->put($path, $stream);
+                    if (is_resource($stream)) {
+                        fclose($stream);
+                    }
+                    return response()->noContent()
+                        ->header('Access-Control-Allow-Origin', '*')
+                        ->header('Access-Control-Allow-Methods', 'PUT, GET, OPTIONS')
+                        ->header('Access-Control-Allow-Headers', '*');
+                }
+                abort(400, 'Unable to open upload stream');
+            })->where('path', '.*')->name('storage.local.upload');
         });
     }
 }
