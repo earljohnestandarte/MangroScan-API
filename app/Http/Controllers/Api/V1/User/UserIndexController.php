@@ -55,6 +55,18 @@ class UserIndexController extends Controller
             });
         }
 
+        $include = array_filter(array_map('trim', explode(',', (string) ($validated['include'] ?? ''))));
+        if (in_array('roles', $include) || $request->has('include_roles')) {
+            $query->with(['roles' => function ($roleQuery) use ($organizationId): void {
+                $roleQuery->where(function ($subQuery) use ($organizationId): void {
+                    $subQuery->whereNull('roles.organization_id')->orWhere('roles.organization_id', $organizationId);
+                })->orderBy('role_name');
+            }]);
+        }
+        if (in_array('organization', $include)) {
+            $query->with('organization');
+        }
+
         $users = $query
             ->orderBy('last_name')
             ->orderBy('first_name')

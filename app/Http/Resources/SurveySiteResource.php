@@ -18,7 +18,7 @@ class SurveySiteResource extends JsonResource
             $centerPoint = json_decode($centerPoint, true, flags: JSON_THROW_ON_ERROR);
         }
 
-        return [
+        $payload = [
             'site_id' => $this->site_id,
             'organization_id' => $this->organization_id,
             'site_name' => $this->site_name,
@@ -36,5 +36,15 @@ class SurveySiteResource extends JsonResource
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+
+        if ($this->relationLoaded('boundaries')) {
+            $payload['boundaries'] = SiteBoundaryResource::collection($this->boundaries)->resolve($request);
+        }
+
+        if ($this->relationLoaded('monitoringPlots')) {
+            $payload['plots'] = MonitoringPlotResource::collection($this->monitoringPlots)->resolve($request);
+        }
+
+        return $payload;
     }
 }

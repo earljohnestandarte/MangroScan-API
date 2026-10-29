@@ -44,6 +44,14 @@ class SiteIndexController extends Controller
             $query->whereLike('province', $validated['province']);
         }
 
+        $include = array_filter(array_map('trim', explode(',', (string) ($validated['include'] ?? ''))));
+        if (in_array('boundaries', $include)) {
+            $query->with(['boundaries' => fn ($bQuery) => $bQuery->withBoundaryGeoJson()]);
+        }
+        if (in_array('plots', $include) || in_array('monitoring_plots', $include)) {
+            $query->with(['monitoringPlots' => fn ($pQuery) => $pQuery->withPlotGeoJson()]);
+        }
+
         $sites = $query
             ->orderBy('site_name')
             ->orderBy('site_id')

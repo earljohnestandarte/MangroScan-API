@@ -65,6 +65,14 @@ class MissionIndexController extends Controller
             });
         }
 
+        $include = array_filter(array_map('trim', explode(',', (string) ($validated['include'] ?? ''))));
+        if (in_array('site', $include)) {
+            $query->with('site');
+        }
+        if (in_array('flights_count', $include) || in_array('flights', $include)) {
+            $query->withCount('flightSessions as flights_count');
+        }
+
         $missions = $query
             ->orderByRaw('CASE WHEN planned_start_at IS NULL THEN 1 ELSE 0 END')
             ->orderBy('planned_start_at')

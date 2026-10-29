@@ -10,7 +10,7 @@ class SurveyMissionResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        return [
+        $payload = [
             'mission_id' => $this->mission_id,
             'site_id' => $this->site_id,
             'mission_code' => $this->mission_code,
@@ -28,5 +28,16 @@ class SurveyMissionResource extends JsonResource
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+
+        if ($this->relationLoaded('site')) {
+            $payload['site'] = (new SurveySiteResource($this->site))->resolve($request);
+            $payload['site_name'] = $this->site?->site_name;
+        }
+
+        if ($this->flights_count !== null) {
+            $payload['flights_count'] = (int) $this->flights_count;
+        }
+
+        return $payload;
     }
 }

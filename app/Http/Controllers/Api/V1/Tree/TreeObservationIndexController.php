@@ -57,6 +57,14 @@ class TreeObservationIndexController extends Controller
             $query->where('detection_confidence', '>=', $validated['min_confidence']);
         }
 
+        $include = array_filter(array_map('trim', explode(',', (string) ($validated['include'] ?? ''))));
+        if (in_array('species', $include) || in_array('species_predictions', $include)) {
+            $query->with('speciesPredictions');
+        }
+        if (in_array('final_species', $include)) {
+            $query->with('finalSpecies');
+        }
+
         $observations = $query->orderByDesc('created_at')
             ->orderByDesc('tree_observation_id')
             ->paginate((int) ($validated['per_page'] ?? 25));
