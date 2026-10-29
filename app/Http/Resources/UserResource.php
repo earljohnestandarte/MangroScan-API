@@ -30,6 +30,14 @@ class UserResource extends JsonResource
             $payload['avatar_url'] = \App\Services\Upload\ImageUploadService::resolveUrl($this->avatar_path);
         }
 
+        if ($this->relationLoaded('roles')) {
+            $payload['roles'] = RoleResource::collection($this->roles)->resolve($request);
+        }
+
+        if ($this->relationLoaded('organization')) {
+            $payload['organization'] = (new OrganizationResource($this->organization))->resolve($request);
+        }
+
         return $payload;
     }
 }

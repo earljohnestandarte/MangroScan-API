@@ -79,9 +79,18 @@ class AppServiceProvider extends ServiceProvider
             Route::put('storage/{path}', function (Request $request, string $path) {
                 abort_unless($request->boolean('upload') && $request->hasValidRelativeSignature(), 403);
 
+                $disk = config('mangroscan.media.disk', 'local');
+                $content = $request->getContent();
+                if ($content !== '') {
+                    Storage::disk($disk)->put($path, $content);
+                    return response()->noContent()
+                        ->header('Access-Control-Allow-Origin', '*')
+                        ->header('Access-Control-Allow-Methods', 'PUT, GET, OPTIONS')
+                        ->header('Access-Control-Allow-Headers', '*');
+                }
+
                 $stream = fopen('php://input', 'rb');
                 if ($stream) {
-                    $disk = config('mangroscan.media.disk', 'local');
                     Storage::disk($disk)->put($path, $stream);
                     if (is_resource($stream)) {
                         fclose($stream);

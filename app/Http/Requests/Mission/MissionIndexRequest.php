@@ -24,6 +24,7 @@ class MissionIndexRequest extends FormRequest
             'search' => ['sometimes', 'nullable', 'string', 'max:150'],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:'.max(1, (int) config('mangroscan.limits.pagination_per_page_max'))],
+            'include' => ['sometimes', 'nullable', 'string'],
         ];
     }
 

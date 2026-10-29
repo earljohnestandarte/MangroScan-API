@@ -28,6 +28,7 @@ class SiteIndexRequest extends FormRequest
                 'min:1',
                 'max:'.max(1, (int) config('mangroscan.limits.pagination_per_page_max')),
             ],
+            'include' => ['sometimes', 'nullable', 'string'],
         ];
     }
 

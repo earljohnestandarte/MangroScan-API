@@ -29,6 +29,12 @@ class TreeObservationResource extends JsonResource
             'created_at' => $this->created_at?->utc()->toIso8601String(),
             'updated_at' => $this->updated_at?->utc()->toIso8601String(),
         ];
+
+        if ($this->relationLoaded('speciesPredictions')) {
+            $payload['species_predictions'] = SpeciesClassificationResultResource::collection($this->speciesPredictions)->resolve($request);
+        }
+
+        return $payload;
     }
 
     /** @return array<string, mixed>|null */
