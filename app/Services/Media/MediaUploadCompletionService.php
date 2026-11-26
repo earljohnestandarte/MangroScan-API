@@ -9,6 +9,8 @@ use App\Models\MediaUploadSession;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class MediaUploadCompletionService
 {
@@ -84,6 +86,32 @@ class MediaUploadCompletionService
                 'The uploaded object checksum does not match.',
                 ['checksum_matches_object' => false],
             );
+        }
+
+        if (array_key_exists('valid_image', $inspection) && $current->file_type === 'image') {
+            $detectedMime = strtolower((string) ($inspection['detected_mime'] ?? ''));
+            $declaredMime = strtolower((string) $current->mime_type);
+            $mimeMatches = $detectedMime !== '' && (
+                $detectedMime === $declaredMime
+                || ($declaredMime === 'image/jpeg' && $detectedMime === 'image/jpg')
+            );
+            if (! $inspection['valid_image'] || ! $mimeMatches) {
+                Storage::disk($current->storage_disk)->delete($current->storage_key);
+                throw ValidationException::withMessages([
+                    'file' => ['The image could not be read.'],
+                ]);
+            }
+        }
+
+        if (array_key_exists('detected_mime', $inspection) && $current->file_type === 'video') {
+            $detectedMime = strtolower((string) ($inspection['detected_mime'] ?? ''));
+            $blocked = $detectedMime === '' || str_starts_with($detectedMime, 'text/') || str_contains($detectedMime, 'executable') || str_contains($detectedMime, 'dosexec');
+            if ($blocked) {
+                Storage::disk($current->storage_disk)->delete($current->storage_key);
+                throw ValidationException::withMessages([
+                    'file' => ['The video file could not be verified.'],
+                ]);
+            }
         }
 
         return DB::transaction(function () use ($current, $actor, $idempotencyKey, $fingerprint, $inspection, $ipAddress, $userAgent, $requestId): MediaAsset {

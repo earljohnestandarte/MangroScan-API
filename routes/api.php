@@ -164,6 +164,7 @@ use App\Http\Controllers\Api\V1\Upload\ImageUploadController;
 use App\Http\Controllers\Api\V1\User\UserActivationController;
 use App\Http\Controllers\Api\V1\User\UserActivationResendController;
 use App\Http\Controllers\Api\V1\User\UserAvatarUploadController;
+use App\Http\Controllers\Api\V1\User\UserDeleteController;
 use App\Http\Controllers\Api\V1\User\UserIndexController;
 use App\Http\Controllers\Api\V1\User\UserSettingShowController;
 use App\Http\Controllers\Api\V1\User\UserSettingUpdateController;
@@ -435,6 +436,16 @@ Route::prefix('v1')->group(function () {
         ->middleware([
             'auth:sanctum',
             EnsureActiveIdentity::class,
+            'throttle:auth.authenticated',
+        ]);
+
+    // [USR-07] DELETE /api/v1/users/{id}
+    Route::delete('/users/{user}', UserDeleteController::class)
+        ->whereUuid('user')
+        ->middleware([
+            'auth:sanctum',
+            EnsureActiveIdentity::class,
+            'permission:users.manage',
             'throttle:auth.authenticated',
         ]);
 

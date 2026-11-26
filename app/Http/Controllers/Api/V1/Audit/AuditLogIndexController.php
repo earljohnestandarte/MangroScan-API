@@ -53,6 +53,17 @@ class AuditLogIndexController extends Controller
             }
         }
 
+        if (! empty($validated['search'])) {
+            $term = '%'.trim((string) $validated['search']).'%';
+            $query->where(function (Builder $subQuery) use ($term): void {
+                $subQuery
+                    ->whereLike('action', $term)
+                    ->orWhereLike('table_name', $term)
+                    ->orWhereLike('record_id', $term)
+                    ->orWhereLike('user_id', $term);
+            });
+        }
+
         if (! empty($validated['from'])) {
             $query->where('created_at', '>=', CarbonImmutable::parse($validated['from'])->utc());
         }

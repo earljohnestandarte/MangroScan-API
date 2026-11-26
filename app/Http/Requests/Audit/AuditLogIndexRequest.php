@@ -20,6 +20,7 @@ class AuditLogIndexRequest extends FormRequest
             'action' => ['sometimes', 'nullable', 'string', 'max:150'],
             'table_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'record_id' => ['sometimes', 'nullable', 'uuid'],
+            'search' => ['sometimes', 'nullable', 'string', 'max:150'],
             'from' => ['sometimes', 'nullable', 'date_format:Y-m-d\TH:i:sP'],
             'to' => ['sometimes', 'nullable', 'date_format:Y-m-d\TH:i:sP', 'after_or_equal:from'],
             'page' => ['sometimes', 'integer', 'min:1'],

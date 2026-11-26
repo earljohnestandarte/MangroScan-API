@@ -76,10 +76,18 @@ class MediaUploadInitiationService
             }
 
             $uploadId = (string) Str::uuid();
-            $extension = strtolower(pathinfo($data['file_name'], PATHINFO_EXTENSION));
+            $canonicalExtension = match (strtolower((string) $data['mime_type'])) {
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/tiff' => 'tiff',
+                'image/webp' => 'webp',
+                'video/mp4' => 'mp4',
+                'video/quicktime' => 'mov',
+                default => strtolower(pathinfo($data['file_name'], PATHINFO_EXTENSION)),
+            };
             $storageKey = 'missions/'.$currentFlight->mission_id
                 .'/flights/'.$currentFlight->flight_session_id
-                .'/media/'.$uploadId.($extension === '' ? '' : '.'.$extension);
+                .'/media/'.$uploadId.($canonicalExtension === '' ? '' : '.'.$canonicalExtension);
             $expiresAt = CarbonImmutable::now('UTC')->addMinutes($ttlMinutes);
 
             $createdAt = CarbonImmutable::now('UTC');

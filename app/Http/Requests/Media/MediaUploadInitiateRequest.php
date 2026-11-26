@@ -13,17 +13,56 @@ class MediaUploadInitiateRequest extends FormRequest
         return true;
     }
 
+    private const MIME_EXTENSIONS = [
+        'image/jpeg' => ['jpg', 'jpeg'],
+        'image/png' => ['png'],
+        'image/tiff' => ['tif', 'tiff'],
+        'image/webp' => ['webp'],
+        'video/mp4' => ['mp4'],
+        'video/quicktime' => ['mov', 'qt'],
+    ];
+
+    private const DANGEROUS_EXTENSIONS = [
+        'exe', 'dll', 'bat', 'cmd', 'com', 'msi', 'ps1', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'wsh', 'sh', 'php', 'phtml', 'phar',
+    ];
+
     /** @return array<string, list<mixed>> */
     public function rules(): array
     {
         $imageMimes = ['image/jpeg', 'image/png', 'image/tiff', 'image/webp'];
         $videoMimes = ['video/mp4', 'video/quicktime'];
         $fileType = $this->input('file_type');
+        $mimeType = is_string($this->input('mime_type')) ? Str::lower(trim($this->input('mime_type'))) : '';
 
         return [
-            'file_name' => ['required', 'string', 'max:255', function ($attribute, $value, $fail): void {
-                if (is_string($value) && (str_contains($value, '/') || str_contains($value, '\\') || $value === '.' || $value === '..')) {
+            'file_name' => ['required', 'string', 'max:255', function ($attribute, $value, $fail) use ($mimeType): void {
+                if (! is_string($value)) {
+                    return;
+                }
+                if (str_contains($value, '/') || str_contains($value, '\\') || $value === '.' || $value === '..') {
                     $fail('The '.$attribute.' must be a base file name.');
+
+                    return;
+                }
+                $segments = array_map('strtolower', explode('.', $value));
+                if (count($segments) > 2) {
+                    foreach (array_slice($segments, 1) as $segmentExt) {
+                        if (in_array($segmentExt, self::DANGEROUS_EXTENSIONS, true)) {
+                            $fail('Unsupported file type or dangerous extension.');
+
+                            return;
+                        }
+                    }
+                }
+                $extension = strtolower(pathinfo($value, PATHINFO_EXTENSION));
+                if (in_array($extension, self::DANGEROUS_EXTENSIONS, true)) {
+                    $fail('Unsupported file type or dangerous extension.');
+
+                    return;
+                }
+                $allowedForMime = self::MIME_EXTENSIONS[$mimeType] ?? null;
+                if ($allowedForMime !== null && ($extension === '' || ! in_array($extension, $allowedForMime, true))) {
+                    $fail('The '.$attribute.' extension must match the declared media type.');
                 }
             }],
             'file_type' => ['required', 'string', Rule::in(['image', 'video'])],

@@ -21,7 +21,7 @@ class MediaUploadCompleteTest extends TestCase
     public function test_it_finalizes_a_verified_private_object(): void
     {
         Storage::fake('local');
-        $bytes = 'verified-media-bytes';
+        $bytes = base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=');
         $graph = $this->createGraph(size: strlen($bytes), checksum: hash('sha256', $bytes));
         Storage::disk('local')->put($graph['storage_key'], $bytes);
         $response = $this->withToken($graph['token'])
@@ -122,6 +122,26 @@ class MediaUploadCompleteTest extends TestCase
 
         $this->assertDatabaseCount('media_assets', 0);
         $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    // [MEDIA-03] Disguised text or truncated image bytes matching expected length still fail verification.
+    public function test_it_rejects_disguised_and_corrupted_image_payloads(): void
+    {
+        Storage::fake('local');
+        $textBytes = 'plain text!';
+        $fakeJpg = $this->createGraph(size: strlen($textBytes), checksum: hash('sha256', $textBytes), prefix: 'fake-');
+        Storage::disk('local')->put($fakeJpg['storage_key'], $textBytes);
+        $this->complete($fakeJpg, 'fake-jpg')->assertUnprocessable()
+            ->assertJsonPath('error.details.file.0', 'The image could not be read.');
+        $this->assertFalse(Storage::disk('local')->exists($fakeJpg['storage_key']));
+
+        $corruptBytes = "\xFF\xD8\xFF\xE0\x00\x10JFIF";
+        $corruptJpg = $this->createGraph(size: strlen($corruptBytes), checksum: hash('sha256', $corruptBytes), prefix: 'corrupt-');
+        $this->app['auth']->forgetGuards();
+        Storage::disk('local')->put($corruptJpg['storage_key'], $corruptBytes);
+        $this->complete($corruptJpg, 'corrupt-jpg')->assertUnprocessable()
+            ->assertJsonPath('error.details.file.0', 'The image could not be read.');
+        $this->assertDatabaseCount('media_assets', 0);
     }
 
     // [MEDIA-03] Completion checksum cannot contradict initiation evidence.
