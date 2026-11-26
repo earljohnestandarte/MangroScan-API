@@ -4,6 +4,8 @@ namespace App\Http\Requests\Organization;
 
 use App\Http\Requests\Concerns\SanitizesRichTextInput;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class OrganizationRequestStoreRequest extends FormRequest
 {
@@ -40,9 +42,15 @@ class OrganizationRequestStoreRequest extends FormRequest
 
             // Step 3: Personnel
             'personnel'                    => ['nullable', 'array'],
-            'personnel.*.role'             => ['required_with:personnel', 'string', 'max:80'],
+            'personnel.*.role'             => ['required_with:personnel', 'string', Rule::in(['environmental_specialist', 'researcher', 'drone_operator'])],
             'personnel.*.name'             => ['required_with:personnel', 'string', 'max:160'],
-            'personnel.*.email'            => ['required_with:personnel', 'email', 'max:255'],
+            'personnel.*.email'            => [
+                'required_with:personnel',
+                'email',
+                'max:150',
+                'distinct',
+                Rule::unique('users', 'email'),
+            ],
 
             // Step 4: Compliance
             'caap_compliance_acknowledged' => ['nullable', 'boolean'],
@@ -64,6 +72,25 @@ class OrganizationRequestStoreRequest extends FormRequest
         if ($this->has('address') && is_string($this->input('address'))) {
             $addr = trim($this->input('address'));
             $normalized['address'] = $addr === '' ? null : $addr;
+        }
+
+        if (is_array($this->input('personnel'))) {
+            $normalized['personnel'] = array_map(static function ($entry) {
+                if (! is_array($entry)) {
+                    return $entry;
+                }
+                if (isset($entry['role']) && is_string($entry['role'])) {
+                    $entry['role'] = trim($entry['role']);
+                }
+                if (isset($entry['name']) && is_string($entry['name'])) {
+                    $entry['name'] = trim($entry['name']);
+                }
+                if (isset($entry['email']) && is_string($entry['email'])) {
+                    $entry['email'] = Str::lower(trim($entry['email']));
+                }
+
+                return $entry;
+            }, $this->input('personnel'));
         }
 
         if (!empty($normalized)) {

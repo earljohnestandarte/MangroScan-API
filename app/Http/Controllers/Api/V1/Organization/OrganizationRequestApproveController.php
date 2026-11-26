@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Api\V1\Organization;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrganizationRequestResource;
-use App\Models\Organization;
 use App\Models\OrganizationRequest;
+use App\Services\Organization\OrganizationRequestApprovalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class OrganizationRequestApproveController extends Controller
 {
-    public function __invoke(Request $request, string $id): JsonResponse
-    {
+    public function __invoke(
+        Request $request,
+        string $id,
+        OrganizationRequestApprovalService $approval,
+    ): JsonResponse {
         /** @var OrganizationRequest $organizationRequest */
         $organizationRequest = OrganizationRequest::findOrFail($id);
 
@@ -25,26 +28,19 @@ class OrganizationRequestApproveController extends Controller
             ], 422);
         }
 
-        $organization = Organization::create([
-            'organization_name' => $organizationRequest->organization_name,
-            'organization_type' => $organizationRequest->organization_type,
-            'contact_email' => $organizationRequest->contact_email,
-            'contact_number' => $organizationRequest->contact_phone,
-            'address' => $organizationRequest->address,
-            'status' => 'active',
-        ]);
-
-        $organizationRequest->update([
-            'status' => 'approved',
-            'reviewed_by' => $request->user()?->user_id,
-            'reviewed_at' => now(),
-            'created_organization_id' => $organization->organization_id,
-        ]);
+        $result = $approval->approve(
+            organizationRequest: $organizationRequest,
+            actor: $request->user(),
+            ipAddress: $request->ip(),
+            userAgent: $request->userAgent(),
+            requestId: $request->attributes->get('request_id'),
+        );
 
         return response()->json([
-            'data' => (new OrganizationRequestResource($organizationRequest))->resolve($request),
+            'data' => (new OrganizationRequestResource($result['request']))->resolve($request),
             'meta' => [
                 'request_id' => $request->attributes->get('request_id'),
+                'provisioned_users' => $result['provisioned_users'],
             ],
         ]);
     }
