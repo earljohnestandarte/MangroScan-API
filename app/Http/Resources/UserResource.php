@@ -25,6 +25,11 @@ class UserResource extends JsonResource
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
 
+        if ($request->boolean('include_activation')) {
+            $payload['email_verified_at'] = $this->email_verified_at?->toIso8601String();
+            $payload['activation_pending'] = $this->status === 'inactive' && $this->email_verified_at === null;
+        }
+
         if ($this->avatar_path !== null || $request->has('include_avatar')) {
             $payload['avatar_path'] = $this->avatar_path;
             $payload['avatar_url'] = \App\Services\Upload\ImageUploadService::resolveUrl($this->avatar_path);

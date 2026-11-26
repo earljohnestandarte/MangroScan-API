@@ -70,6 +70,23 @@ class OrganizationUpdateTest extends TestCase
         $this->assertSame('inactive', $audit->new_values['status']);
     }
 
+    // [ORG-04] Onboarding organization types can be updated and deactivated cleanly.
+    public function test_it_updates_onboarding_organization_types_to_inactive(): void
+    {
+        $identity = $this->createIdentityGraph();
+
+        foreach (['academic', 'government_denr', 'private_research', 'community_cooperative'] as $type) {
+            $this->withToken($identity['token'])
+                ->patchJson('/api/v1/organizations/'.$identity['target_organization_id'], [
+                    'organization_type' => $type,
+                    'status' => 'inactive',
+                ])
+                ->assertOk()
+                ->assertJsonPath('data.organization_type', $type)
+                ->assertJsonPath('data.status', 'inactive');
+        }
+    }
+
     // [ORG-04] A true partial update preserves omitted metadata and may clear nullable fields.
     public function test_it_preserves_omitted_fields_and_clears_nullable_fields(): void
     {

@@ -23,7 +23,17 @@ class OrganizationStoreRequest extends FormRequest
             'organization_type' => [
                 'required',
                 'string',
-                Rule::in(['school', 'lgu', 'denr', 'ngo', 'research_group']),
+                Rule::in([
+                    'school',
+                    'lgu',
+                    'denr',
+                    'ngo',
+                    'research_group',
+                    'academic',
+                    'government_denr',
+                    'private_research',
+                    'community_cooperative',
+                ]),
             ],
             'contact_email' => ['sometimes', 'nullable', 'email:rfc', 'max:150'],
             'contact_number' => ['sometimes', 'nullable', 'string', 'max:50'],
