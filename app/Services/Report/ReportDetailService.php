@@ -3,8 +3,11 @@
 namespace App\Services\Report;
 
 use App\Models\Report;
+use App\Models\ReportGenerationJob;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ReportDetailService
 {
@@ -21,6 +24,226 @@ class ReportDetailService
             ->firstOrFail();
 
         return ['report' => $report, 'source_summary' => $this->summary($source)];
+    }
+
+    /**
+     * Build complete RP-001..RP-004 report preview evidence without altering the strict RPT-03 contract.
+     *
+     * @return array<string, mixed>
+     */
+    public function preview(User $actor, string $id): array
+    {
+        $base = $this->get($actor, $id);
+        /** @var Report $report */
+        $report = $base['report'];
+
+        $mission = DB::table('survey_missions')
+            ->where('mission_id', $report->mission_id)
+            ->first();
+        $site = DB::table('survey_sites')
+            ->where('site_id', $report->site_id)
+            ->first();
+
+        $treeQuery = DB::table('tree_observations as tree')
+            ->leftJoin('mangrove_species as sp', 'sp.species_id', '=', 'tree.final_species_id')
+            ->leftJoin('media_assets as media', 'media.media_asset_id', '=', 'tree.source_media_id')
+            ->where('tree.mission_id', $report->mission_id)
+            ->whereNull('tree.deleted_at')
+            ->select([
+                'tree.tree_observation_id',
+                'tree.tree_code',
+                'tree.detection_confidence',
+                'tree.final_species_id',
+                'tree.final_height_meters',
+                'tree.final_estimated_age_years',
+                'tree.validation_status',
+                'sp.scientific_name as species_name',
+                'media.file_name as source_file_name',
+            ]);
+
+        if (DB::getDriverName() === 'pgsql') {
+            $treeQuery->selectRaw('ST_X(tree.tree_location) AS longitude, ST_Y(tree.tree_location) AS latitude');
+        } else {
+            $treeQuery->addSelect('tree.tree_location');
+        }
+
+        $treeRows = $treeQuery->orderBy('tree.tree_code')->orderBy('tree.tree_observation_id')->get();
+
+        $matchNotes = DB::table('validation_matches as m')
+            ->join('validation_sessions as s', 's.validation_session_id', '=', 'm.validation_session_id')
+            ->where('s.mission_id', $report->mission_id)
+            ->whereNotNull('m.notes')
+            ->select(['m.tree_observation_id', 'm.notes', 'm.validated_at'])
+            ->orderBy('m.validated_at')
+            ->get()
+            ->groupBy('tree_observation_id');
+
+        $sessionNotes = DB::table('validation_sessions')
+            ->where('mission_id', $report->mission_id)
+            ->whereNotNull('notes')
+            ->pluck('notes')
+            ->filter(fn ($n): bool => is_string($n) && trim($n) !== '')
+            ->values()
+            ->all();
+
+        $groundNotes = DB::table('ground_truth_tree_records as gt')
+            ->join('validation_sessions as s', 's.validation_session_id', '=', 'gt.validation_session_id')
+            ->where('s.mission_id', $report->mission_id)
+            ->whereNotNull('gt.remarks')
+            ->pluck('gt.remarks')
+            ->filter(fn ($n): bool => is_string($n) && trim($n) !== '')
+            ->values()
+            ->all();
+
+        $detections = [];
+        $speciesCounts = [];
+        $allFieldNotes = array_values(array_unique(array_merge($sessionNotes, $groundNotes)));
+        $mapFeatures = [];
+        $verifiedCount = 0;
+        $aiOnlyCount = 0;
+
+        foreach ($treeRows as $row) {
+            $lat = null;
+            $lng = null;
+            if (isset($row->latitude, $row->longitude) && is_numeric($row->latitude) && is_numeric($row->longitude)) {
+                $lat = (float) $row->latitude;
+                $lng = (float) $row->longitude;
+            } elseif (isset($row->tree_location) && is_string($row->tree_location)) {
+                $decoded = json_decode($row->tree_location, true);
+                if (is_array($decoded) && isset($decoded['coordinates'][0], $decoded['coordinates'][1])) {
+                    $lng = (float) $decoded['coordinates'][0];
+                    $lat = (float) $decoded['coordinates'][1];
+                }
+            }
+
+            if ($lat !== null && $lng !== null && abs($lat) < 0.0001 && abs($lng) < 0.0001) {
+                $lat = null;
+                $lng = null;
+            }
+
+            $category = is_string($row->species_name) && trim($row->species_name) !== ''
+                ? $row->species_name
+                : 'Unclassified';
+            $speciesCounts[$category] = ($speciesCounts[$category] ?? 0) + 1;
+
+            $isVerified = in_array($row->validation_status, ['validated', 'corrected'], true);
+            $verificationLabel = $isVerified ? 'Manually verified' : 'AI-generated';
+            if ($isVerified) {
+                $verifiedCount++;
+            } else {
+                $aiOnlyCount++;
+            }
+
+            $treeNotesList = collect($matchNotes->get($row->tree_observation_id, []))
+                ->pluck('notes')
+                ->filter(fn ($n): bool => is_string($n) && trim($n) !== '')
+                ->values()
+                ->all();
+            foreach ($treeNotesList as $tn) {
+                if (! in_array($tn, $allFieldNotes, true)) {
+                    $allFieldNotes[] = $tn;
+                }
+            }
+            $joinedNotes = $treeNotesList ? implode(' | ', $treeNotesList) : null;
+
+            $conf = $row->detection_confidence !== null ? round((float) $row->detection_confidence, 4) : null;
+            $age = $row->final_estimated_age_years !== null ? round((float) $row->final_estimated_age_years, 2) : null;
+            $height = $row->final_height_meters !== null ? round((float) $row->final_height_meters, 2) : null;
+
+            $detections[] = [
+                'tree_observation_id' => $row->tree_observation_id,
+                'tree_code' => $row->tree_code,
+                'mission_code' => $mission->mission_code ?? $base['source_summary']['mission']['mission_code'],
+                'image_name' => $row->source_file_name ?: null,
+                'category' => $category,
+                'confidence' => $conf,
+                'verification_status' => $verificationLabel,
+                'validation_status_raw' => $row->validation_status,
+                'latitude' => $lat,
+                'longitude' => $lng,
+                'height_meters' => $height,
+                'age_estimate_years' => $age,
+                'notes' => $joinedNotes,
+            ];
+
+            if ($lat !== null && $lng !== null) {
+                $mapFeatures[] = [
+                    'type' => 'Feature',
+                    'id' => $row->tree_observation_id,
+                    'geometry' => ['type' => 'Point', 'coordinates' => [$lng, $lat]],
+                    'properties' => [
+                        'tree_observation_id' => $row->tree_observation_id,
+                        'tree_code' => $row->tree_code,
+                        'mission_id' => $report->mission_id,
+                        'mission_code' => $mission->mission_code ?? null,
+                        'species_name' => $category,
+                        'detection_confidence' => $conf,
+                        'final_height_meters' => $height,
+                        'final_estimated_age_years' => $age,
+                        'validation_status' => $row->validation_status,
+                    ],
+                ];
+            }
+        }
+
+        $speciesBreakdown = [];
+        foreach ($speciesCounts as $speciesName => $count) {
+            $speciesBreakdown[] = ['species' => $speciesName, 'count' => $count];
+        }
+
+        $locationParts = array_filter([
+            $site->city_municipality ?? null,
+            $site->province ?? null,
+        ], fn ($p): bool => is_string($p) && trim($p) !== '');
+        $locationLabel = implode(', ', $locationParts) ?: ($site->site_name ?? 'Not available');
+        $surveyDate = $mission?->actual_start_at ?? $mission?->planned_start_at ?? null;
+
+        $latestPdfJob = ReportGenerationJob::query()
+            ->where('report_id', $report->report_id)
+            ->where('job_status', 'completed')
+            ->orderByDesc('completed_at')
+            ->first();
+        $disk = (string) config('mangroscan.media.disk', 'local');
+        $hasGeneratedPdf = $latestPdfJob !== null
+            && is_string($latestPdfJob->storage_key)
+            && Storage::disk($disk)->exists($latestPdfJob->storage_key);
+
+        $defaultLimitations = 'AI detections and canopy-height/age estimates include model confidence bounds and allometric approximation variance. Unverified results are labeled AI-generated pending specialist validation; missing GPS coordinates, source imagery, or age records are reported as Not available.';
+
+        return [
+            'report_id' => $report->report_id,
+            'report_title' => $report->report_title,
+            'report_status' => $report->report_status,
+            'generated_at' => CarbonImmutable::now('UTC')->toIso8601String(),
+            'has_generated_pdf' => $hasGeneratedPdf,
+            'pdf_file_name' => $latestPdfJob?->file_name,
+            'mission' => [
+                'mission_id' => $report->mission_id,
+                'mission_code' => $mission->mission_code ?? $base['source_summary']['mission']['mission_code'],
+                'mission_title' => $mission->mission_title ?? $base['source_summary']['mission']['mission_title'],
+                'mission_status' => $mission->mission_status ?? $base['source_summary']['mission']['mission_status'],
+                'survey_date' => $surveyDate,
+                'site_name' => $site->site_name ?? $base['source_summary']['site']['site_name'],
+                'site_code' => $site->site_code ?? $base['source_summary']['site']['site_code'],
+                'location' => $locationLabel,
+            ],
+            'totals' => [
+                'total_detections' => count($detections),
+                'manually_verified' => $verifiedCount,
+                'ai_generated' => $aiOnlyCount,
+                'georeferenced_count' => count($mapFeatures),
+                'species_breakdown' => $speciesBreakdown,
+            ],
+            'field_notes' => $allFieldNotes,
+            'detections' => $detections,
+            'map_geojson' => [
+                'type' => 'FeatureCollection',
+                'features' => $mapFeatures,
+            ],
+            'limitations' => (is_string($report->limitations) && trim($report->limitations) !== '')
+                ? trim($report->limitations)
+                : $defaultLimitations,
+        ];
     }
 
     /** @return array<string, mixed> */

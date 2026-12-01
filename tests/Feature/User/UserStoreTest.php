@@ -33,6 +33,7 @@ class UserStoreTest extends TestCase
                 'first_name' => '  New ',
                 'last_name' => ' Researcher  ',
                 'email' => '  NEW.RESEARCHER@EXAMPLE.TEST ',
+                'department' => ' Marine Ecology ',
                 'position_title' => ' Environmental Scientist ',
                 'roles' => [$identity['tenant_role_id'], $identity['global_role_id']],
             ]);
@@ -205,6 +206,7 @@ class UserStoreTest extends TestCase
             'first_name' => 'New',
             'last_name' => 'Researcher',
             'email' => 'new.researcher@example.test',
+            'department' => 'Marine Ecology',
             'position_title' => 'Researcher',
             'roles' => [
                 $foreign ? $identity['foreign_role_id'] : $identity['tenant_role_id'],

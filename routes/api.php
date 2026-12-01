@@ -26,6 +26,8 @@ use App\Http\Controllers\Api\V1\Auth\PasswordChangeController;
 use App\Http\Controllers\Api\V1\Auth\PasswordForgotController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\Auth\RefreshTokenController;
+use App\Http\Controllers\Api\V1\Auth\RegisterUserController;
+use App\Http\Controllers\Api\V1\Auth\RegistrationOptionsController;
 use App\Http\Controllers\Api\V1\Battery\BatteryDeleteController;
 use App\Http\Controllers\Api\V1\Battery\BatteryIndexController;
 use App\Http\Controllers\Api\V1\Battery\BatteryShowController;
@@ -119,8 +121,11 @@ use App\Http\Controllers\Api\V1\Rbac\RolePermissionReplaceController;
 use App\Http\Controllers\Api\V1\Rbac\RolePermissionShowController;
 use App\Http\Controllers\Api\V1\Rbac\UserRoleReplaceController;
 use App\Http\Controllers\Api\V1\Report\ReportApprovalController;
+use App\Http\Controllers\Api\V1\Report\ReportCsvExportController;
+use App\Http\Controllers\Api\V1\Report\ReportDownloadController;
 use App\Http\Controllers\Api\V1\Report\ReportGenerateController;
 use App\Http\Controllers\Api\V1\Report\ReportIndexController;
+use App\Http\Controllers\Api\V1\Report\ReportPreviewController;
 use App\Http\Controllers\Api\V1\Report\ReportShowController;
 use App\Http\Controllers\Api\V1\Report\ReportStoreController;
 use App\Http\Controllers\Api\V1\Report\ReportUpdateController;
@@ -170,6 +175,9 @@ use App\Http\Controllers\Api\V1\User\UserActivationResendController;
 use App\Http\Controllers\Api\V1\User\UserAvatarUploadController;
 use App\Http\Controllers\Api\V1\User\UserDeleteController;
 use App\Http\Controllers\Api\V1\User\UserIndexController;
+use App\Http\Controllers\Api\V1\User\UserRegistrationApproveController;
+use App\Http\Controllers\Api\V1\User\UserRegistrationIndexController;
+use App\Http\Controllers\Api\V1\User\UserRegistrationRejectController;
 use App\Http\Controllers\Api\V1\User\UserSettingShowController;
 use App\Http\Controllers\Api\V1\User\UserSettingUpdateController;
 use App\Http\Controllers\Api\V1\User\UserShowController;
@@ -203,6 +211,11 @@ Route::prefix('v1')->group(function () {
     Route::post('/organization-requests', OrganizationRequestStoreController::class)
         ->middleware('throttle:auth.login');
     Route::post('/organizations/register', OrganizationRequestStoreController::class)
+        ->middleware('throttle:auth.login');
+
+    // [USER-REG-01] Public registration options & self-registration queue
+    Route::get('/registration/options', RegistrationOptionsController::class);
+    Route::post('/auth/register', RegisterUserController::class)
         ->middleware('throttle:auth.login');
 
     // [AUTH-01] POST /api/v1/auth/login
@@ -343,6 +356,30 @@ Route::prefix('v1')->group(function () {
             'auth:sanctum',
             EnsureActiveIdentity::class,
             'permission:organizations.manage',
+            'throttle:auth.authenticated',
+        ]);
+
+    // [USER-REG-02] Administrator queue for self-registered users
+    Route::get('/user-registrations', UserRegistrationIndexController::class)->middleware([
+        'auth:sanctum',
+        EnsureActiveIdentity::class,
+        'permission:users.manage',
+        'throttle:auth.authenticated',
+    ]);
+    Route::post('/user-registrations/{registration}/approve', UserRegistrationApproveController::class)
+        ->whereUuid('registration')
+        ->middleware([
+            'auth:sanctum',
+            EnsureActiveIdentity::class,
+            'permission:users.manage',
+            'throttle:auth.authenticated',
+        ]);
+    Route::post('/user-registrations/{registration}/reject', UserRegistrationRejectController::class)
+        ->whereUuid('registration')
+        ->middleware([
+            'auth:sanctum',
+            EnsureActiveIdentity::class,
+            'permission:users.manage',
             'throttle:auth.authenticated',
         ]);
 
@@ -1274,6 +1311,31 @@ Route::prefix('v1')->group(function () {
         ->middleware([
             'auth:sanctum', EnsureActiveIdentity::class,
             'permission:reports.read', 'throttle:auth.authenticated',
+        ]);
+
+    // [RPT-03b] GET /api/v1/reports/{report}/preview
+    Route::get('/reports/{report}/preview', ReportPreviewController::class)
+        ->whereUuid('report')
+        ->middleware([
+            'auth:sanctum', EnsureActiveIdentity::class,
+            'permission:reports.read', 'throttle:auth.authenticated',
+        ]);
+
+    // [RPT-05b] GET /api/v1/reports/{report}/download
+    Route::get('/reports/{report}/download', ReportDownloadController::class)
+        ->whereUuid('report')
+        ->middleware([
+            'auth:sanctum', EnsureActiveIdentity::class,
+            'permission:reports.read', 'throttle:auth.authenticated',
+        ]);
+
+    // [EXP-01b] GET /api/v1/reports/{report}/export-csv
+    Route::get('/reports/{report}/export-csv', ReportCsvExportController::class)
+        ->whereUuid('report')
+        ->middleware([
+            'auth:sanctum', EnsureActiveIdentity::class,
+            'permission:results.export', 'permission:reports.generate',
+            'throttle:auth.authenticated',
         ]);
 
     // [RPT-04] PATCH /api/v1/reports/{report}

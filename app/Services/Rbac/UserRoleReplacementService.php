@@ -2,6 +2,7 @@
 
 namespace App\Services\Rbac;
 
+use App\Models\RefreshToken;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
@@ -59,6 +60,14 @@ class UserRoleReplacementService
             $newRoleIds = $roles->pluck('role_id')->sort()->values()->all();
 
             $target->roles()->sync($newRoleIds);
+
+            if ($oldRoleIds !== $newRoleIds) {
+                $target->tokens()->delete();
+                RefreshToken::query()
+                    ->where('user_id', $target->user_id)
+                    ->whereNull('revoked_at')
+                    ->update(['revoked_at' => now('UTC')]);
+            }
 
             $this->auditLogger->record(
                 action: 'role.assign',

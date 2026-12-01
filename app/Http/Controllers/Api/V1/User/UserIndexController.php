@@ -38,6 +38,8 @@ class UserIndexController extends Controller
                     ->whereLike('first_name', $search)
                     ->orWhereLike('middle_name', $search)
                     ->orWhereLike('last_name', $search)
+                    ->orWhereLike('username', $search)
+                    ->orWhereLike('department', $search)
                     ->orWhereLike('email', $search);
             });
         }

@@ -197,34 +197,52 @@ final class RbacSeedData
         ],
     ];
 
-    /** @var array<string, array{id: string, first_name: string, last_name: string, position_title: string, role: string}> */
+    /** @var list<string> */
+    public const DEPARTMENTS = [
+        'Coastal Resource Management',
+        'Marine Ecology & Forestry',
+        'Drone Operations & Photogrammetry',
+        'GIS & Spatial Analytics',
+        'Environmental Compliance & Monitoring',
+        'Information Systems & Administration',
+    ];
+
+    /** @var array<string, array{id: string, first_name: string, last_name: string, username: string, position_title: string, department: string, role: string}> */
     public const USERS = [
         'admin@mangroscan.test' => [
             'id' => '30000000-0000-4000-8000-000000000001',
             'first_name' => 'System',
             'last_name' => 'Administrator',
+            'username' => 'sysadmin',
             'position_title' => 'System Administrator',
+            'department' => 'Information Systems & Administration',
             'role' => 'system_administrator',
         ],
         'researcher@mangroscan.test' => [
             'id' => '30000000-0000-4000-8000-000000000002',
             'first_name' => 'Test',
             'last_name' => 'Researcher',
+            'username' => 'researcher1',
             'position_title' => 'Researcher',
+            'department' => 'Marine Ecology & Forestry',
             'role' => 'researcher',
         ],
         'specialist@mangroscan.test' => [
             'id' => '30000000-0000-4000-8000-000000000003',
             'first_name' => 'Test',
             'last_name' => 'Environmental Specialist',
+            'username' => 'specialist1',
             'position_title' => 'Environmental Specialist',
+            'department' => 'Environmental Compliance & Monitoring',
             'role' => 'environmental_specialist',
         ],
         'operator@mangroscan.test' => [
             'id' => '30000000-0000-4000-8000-000000000004',
             'first_name' => 'Test',
             'last_name' => 'Drone Operator',
+            'username' => 'operator1',
             'position_title' => 'Drone Operator',
+            'department' => 'Drone Operations & Photogrammetry',
             'role' => 'drone_operator',
         ],
     ];

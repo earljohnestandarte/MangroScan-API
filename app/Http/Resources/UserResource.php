@@ -25,6 +25,11 @@ class UserResource extends JsonResource
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
 
+        if ($this->username !== null || $this->department !== null || $request->boolean('include_profile')) {
+            $payload['username'] = $this->username;
+            $payload['department'] = $this->department;
+        }
+
         if ($request->boolean('include_activation')) {
             $payload['email_verified_at'] = $this->email_verified_at?->toIso8601String();
             $payload['activation_pending'] = $this->status === 'inactive' && $this->email_verified_at === null;

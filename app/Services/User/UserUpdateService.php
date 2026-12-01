@@ -3,11 +3,15 @@
 namespace App\Services\User;
 
 use App\Exceptions\WorkflowConflictException;
+use App\Models\RefreshToken;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class UserUpdateService
 {
@@ -16,7 +20,9 @@ class UserUpdateService
         'first_name',
         'middle_name',
         'last_name',
+        'username',
         'position_title',
+        'department',
         'avatar_path',
         'email',
     ];
@@ -27,7 +33,9 @@ class UserUpdateService
         'first_name',
         'middle_name',
         'last_name',
+        'username',
         'position_title',
+        'department',
         'avatar_path',
         'email',
         'status',
@@ -48,11 +56,42 @@ class UserUpdateService
             $target = User::query()->lockForUpdate()->findOrFail($authorizedTarget->user_id);
 
             if (array_key_exists('email', $data)) {
-                $this->reserveEmail($target->user_id, $data['email']);
+                $this->reserveEmail($target->user_id, (string) $data['email']);
+            }
+
+            if (array_key_exists('username', $data) && $data['username'] !== null) {
+                $this->reserveUsername($target->user_id, (string) $data['username']);
+            }
+
+            $rolesToSync = null;
+            if (array_key_exists('roles', $data)) {
+                $requestedRoleIds = array_values($data['roles']);
+                $rolesToSync = Role::query()
+                    ->whereIn('role_id', $requestedRoleIds)
+                    ->where(function ($query) use ($target): void {
+                        $query
+                            ->whereNull('organization_id')
+                            ->orWhere('organization_id', $target->organization_id);
+                    })
+                    ->orderBy('role_name')
+                    ->get();
+
+                if ($rolesToSync->count() !== count($requestedRoleIds)) {
+                    throw ValidationException::withMessages([
+                        'roles' => ['Invalid role.'],
+                    ]);
+                }
             }
 
             $oldValues = $target->only(self::AUDIT_FIELDS);
             $target->fill(Arr::only($data, self::EDITABLE_FIELDS));
+
+            $passwordChanged = false;
+            if (! empty($data['password']) && is_string($data['password'])) {
+                $target->password = Hash::make($data['password']);
+                $passwordChanged = true;
+            }
+
             $target->save();
             $target->refresh();
 
@@ -68,7 +107,35 @@ class UserUpdateService
                 requestId: $requestId,
             );
 
-            return $target;
+            if ($rolesToSync !== null) {
+                $oldRoleIds = $target->roles()->orderBy('roles.role_id')->pluck('roles.role_id')->all();
+                $newRoleIds = $rolesToSync->pluck('role_id')->sort()->values()->all();
+                $target->roles()->sync($newRoleIds);
+
+                if ($oldRoleIds !== $newRoleIds) {
+                    $target->tokens()->delete();
+                    RefreshToken::query()
+                        ->where('user_id', $target->user_id)
+                        ->whereNull('revoked_at')
+                        ->update(['revoked_at' => now('UTC')]);
+                }
+
+                $this->auditLogger->record(
+                    action: 'role.assign',
+                    tableName: 'user_roles',
+                    recordId: $target->user_id,
+                    userId: $actor->user_id,
+                    oldValues: ['role_ids' => $oldRoleIds],
+                    newValues: ['role_ids' => $newRoleIds],
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                    requestId: $requestId,
+                );
+            } elseif ($passwordChanged) {
+                $target->tokens()->where('id', '!=', $actor->currentAccessToken()?->getKey())->delete();
+            }
+
+            return $rolesToSync !== null ? $target->load('roles') : $target;
         });
     }
 
@@ -88,8 +155,23 @@ class UserUpdateService
             ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
             ->exists()) {
             throw new WorkflowConflictException(
-                'A user with this email already exists.',
+                'Email already registered.',
                 ['email' => $email],
+            );
+        }
+    }
+
+    private function reserveUsername(string $userId, string $username): void
+    {
+        $normalizedUsername = Str::lower($username);
+
+        if (User::withTrashed()
+            ->where('user_id', '!=', $userId)
+            ->whereRaw('LOWER(username) = ?', [$normalizedUsername])
+            ->exists()) {
+            throw new WorkflowConflictException(
+                'Username already exists.',
+                ['username' => $username],
             );
         }
     }
