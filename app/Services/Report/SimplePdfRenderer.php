@@ -105,15 +105,34 @@ class SimplePdfRenderer
                     ? 'Estimated '.number_format((float) $det['age_estimate_years'], 2).' yr'
                     : 'Not available';
                 $imgLabel = $det['image_name'] ?: 'Not available';
+                $aiInfo = isset($det['ai_category']) || isset($det['ai_confidence'])
+                    ? sprintf(
+                        ' | AI: %s (%s)',
+                        (string) ($det['ai_category'] ?? 'Not available'),
+                        isset($det['ai_confidence']) && $det['ai_confidence'] !== null
+                            ? number_format((float) $det['ai_confidence'] * 100, 1).'%'
+                            : 'N/A',
+                    )
+                    : '';
+                $manualInfo = isset($det['verified_category']) && $det['verified_category'] !== null
+                    ? sprintf(
+                        ' | Verified: %s by %s on %s',
+                        (string) $det['verified_category'],
+                        (string) ($det['verified_by_name'] ?? 'Specialist'),
+                        (string) ($det['verified_at'] ?? 'Not available'),
+                    )
+                    : '';
                 $rowStr = sprintf(
-                    '%s | %s | Conf: %s | %s | GPS: %s | Age: %s | Img: %s',
+                    '%s | %s | Conf: %s | %s | GPS: %s | Age: %s | Img: %s%s%s',
                     (string) $det['tree_code'],
                     (string) ($det['category'] ?? 'Unclassified'),
                     $confLabel,
-                    (string) ($det['verification_status'] ?? 'AI-generated'),
+                    (string) ($det['verification_status'] ?? 'AI-generated - Unverified'),
                     $gpsLabel,
                     $ageLabel,
                     $imgLabel,
+                    $aiInfo,
+                    $manualInfo,
                 );
                 foreach ($this->wrap($rowStr, 92) as $wrapped) {
                     $lines[] = [$wrapped, 8, 'normal'];

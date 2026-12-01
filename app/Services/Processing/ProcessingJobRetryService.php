@@ -9,11 +9,15 @@ use App\Models\MediaAsset;
 use App\Models\ProcessingJob;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Setting\RuntimeConfigService;
 use Illuminate\Support\Facades\DB;
 
 class ProcessingJobRetryService
 {
-    public function __construct(private readonly AuditLogger $auditLogger) {}
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+        private readonly RuntimeConfigService $runtimeConfig,
+    ) {}
 
     public function retry(ProcessingJob $source, User $actor, string $key, ?string $reason, ?string $ipAddress, ?string $userAgent, ?string $requestId): ProcessingJob
     {
@@ -38,6 +42,20 @@ class ProcessingJobRetryService
             if ($failed->modelRuns->isEmpty()) {
                 throw new WorkflowConflictException('The failed job has no execution plan to retry.');
             }
+
+            if (ProcessingJobCreationService::hasActiveVisionRun($failed->mission_id)) {
+                throw new WorkflowConflictException('Another processing run is already active for this mission.', ['mission_id' => $failed->mission_id]);
+            }
+
+            $retriesSoFar = $this->countRetryChain($failed);
+            $retryLimit = $this->runtimeConfig->retryLimit();
+            if ($retriesSoFar >= $retryLimit) {
+                throw new WorkflowConflictException(
+                    "Maximum retry limit ({$retryLimit}) reached for this failed analysis.",
+                    ['retry_limit' => $retryLimit, 'attempts' => $retriesSoFar],
+                );
+            }
+            $attemptNumber = $retriesSoFar + 2;
 
             $versionIds = $failed->modelRuns->pluck('model_version_id')->unique()->values();
             $availableVersionCount = AiModelVersion::query()
@@ -79,7 +97,7 @@ class ProcessingJobRetryService
                 'job_status' => 'queued', 'input_summary' => json_encode($failed->input_summary, JSON_THROW_ON_ERROR),
                 'created_by' => $actor->user_id, 'idempotency_key' => $key,
                 'request_fingerprint' => $fingerprint, 'retry_of_job_id' => $failed->processing_job_id,
-                'retry_reason' => $reason, 'created_at' => $timestamp, 'updated_at' => $timestamp,
+                'retry_reason' => $reason, 'attempt_number' => $attemptNumber, 'created_at' => $timestamp, 'updated_at' => $timestamp,
             ]);
             $runs = $failed->modelRuns->sortBy(fn ($run) => $run->created_at?->getTimestamp().$run->model_run_id)
                 ->map(fn ($run): array => [
@@ -100,12 +118,29 @@ class ProcessingJobRetryService
 
             if (config('queue.default') !== 'sync') {
                 \App\Jobs\ExecuteProcessingJob::dispatch($jobId)->afterCommit();
-            } else {
-                ProcessingJobExecutionService::dispatchBackground($jobId);
+            } elseif (! app()->runningUnitTests()) {
+                DB::afterCommit(static fn () => ProcessingJobExecutionService::dispatchBackground($jobId));
             }
 
             return ProcessingJob::query()->findOrFail($jobId);
         });
+    }
+
+    private function countRetryChain(ProcessingJob $job): int
+    {
+        $retries = 0;
+        $cursor = $job;
+        $visited = [$job->processing_job_id => true];
+        while ($cursor->retry_of_job_id !== null && ! isset($visited[$cursor->retry_of_job_id])) {
+            $retries++;
+            $visited[$cursor->retry_of_job_id] = true;
+            $cursor = ProcessingJob::query()->find($cursor->retry_of_job_id);
+            if (! $cursor instanceof ProcessingJob) {
+                break;
+            }
+        }
+
+        return max($retries, max(0, ((int) ($job->attempt_number ?? 1)) - 1));
     }
 
     private function lockIdempotency(string $userId, string $key): void

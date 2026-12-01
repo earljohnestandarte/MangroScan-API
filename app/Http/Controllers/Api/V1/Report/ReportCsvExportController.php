@@ -29,7 +29,8 @@ class ReportCsvExportController extends Controller
             abort(500, 'Unable to allocate CSV export stream.');
         }
 
-        fputcsv($stream, [
+        $includeComparison = $request->boolean('include_comparison', false) || $request->boolean('include_audit', false);
+        $headers = [
             'Mission ID',
             'Image',
             'Detection ID',
@@ -40,7 +41,20 @@ class ReportCsvExportController extends Controller
             'Longitude',
             'Age Estimate',
             'Notes',
-        ], ',', '"', '');
+        ];
+        if ($includeComparison) {
+            array_push(
+                $headers,
+                'AI Category',
+                'AI Confidence',
+                'Verified Category',
+                'Verified By',
+                'Verified Date',
+                'Rejection Reason',
+            );
+        }
+
+        fputcsv($stream, $headers, ',', '"', '');
 
         foreach ($detections as $det) {
             $confidence = $det['confidence'] !== null ? (string) $det['confidence'] : '';
@@ -48,7 +62,7 @@ class ReportCsvExportController extends Controller
             $lng = $det['longitude'] !== null ? number_format((float) $det['longitude'], 6, '.', '') : '';
             $age = $det['age_estimate_years'] !== null ? (string) $det['age_estimate_years'] : '';
 
-            fputcsv($stream, [
+            $row = [
                 (string) ($det['mission_code'] ?? $missionCode),
                 (string) ($det['image_name'] ?? ''),
                 (string) ($det['tree_code'] ?: $det['tree_observation_id']),
@@ -59,7 +73,21 @@ class ReportCsvExportController extends Controller
                 $lng,
                 $age,
                 (string) ($det['notes'] ?? ''),
-            ], ',', '"', '');
+            ];
+            if ($includeComparison) {
+                $aiConf = isset($det['ai_confidence']) && $det['ai_confidence'] !== null ? (string) $det['ai_confidence'] : '';
+                array_push(
+                    $row,
+                    (string) ($det['ai_category'] ?? ''),
+                    $aiConf,
+                    (string) ($det['verified_category'] ?? ''),
+                    (string) ($det['verified_by_name'] ?? ''),
+                    (string) ($det['verified_at'] ?? ''),
+                    (string) ($det['rejection_reason'] ?? ''),
+                );
+            }
+
+            fputcsv($stream, $row, ',', '"', '');
         }
 
         rewind($stream);

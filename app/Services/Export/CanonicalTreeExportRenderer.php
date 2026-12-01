@@ -9,7 +9,8 @@ class CanonicalTreeExportRenderer
 {
     private const HEADERS = [
         'tree_observation_id', 'tree_code', 'mission_id', 'flight_session_id', 'validation_status',
-        'species_id', 'scientific_name', 'common_name', 'detection_confidence',
+        'verification_label', 'species_id', 'scientific_name', 'common_name', 'detection_confidence',
+        'ai_category', 'ai_confidence', 'verified_category', 'verified_by', 'verified_at', 'rejection_reason',
         'final_height_meters', 'final_estimated_age_years', 'longitude', 'latitude',
     ];
 
@@ -39,18 +40,23 @@ class CanonicalTreeExportRenderer
     {
         $query = DB::table('tree_observations as tree')
             ->leftJoin('mangrove_species as species', 'species.species_id', '=', 'tree.final_species_id')
+            ->leftJoin('users as verifier', 'verifier.user_id', '=', 'tree.verified_by')
             ->where('tree.mission_id', $missionId)->whereNull('tree.deleted_at')
             ->select([
                 'tree.tree_observation_id', 'tree.tree_code', 'tree.mission_id', 'tree.flight_session_id',
                 'tree.validation_status', 'tree.final_species_id as species_id', 'species.scientific_name',
-                'species.common_name', 'tree.detection_confidence', 'tree.final_height_meters',
-                'tree.final_estimated_age_years',
+                'species.common_name', 'tree.detection_confidence', 'tree.ai_category', 'tree.ai_confidence',
+                'tree.requires_manual_verification', 'tree.verified_by', 'tree.verified_at', 'tree.rejection_reason',
+                'verifier.first_name as verifier_first_name', 'verifier.last_name as verifier_last_name',
+                'tree.final_height_meters', 'tree.final_estimated_age_years',
             ]);
         if (($filters['species_id'] ?? null) !== null) {
             $query->where('tree.final_species_id', $filters['species_id']);
         }
         if (($filters['validation_status'] ?? null) !== null) {
             $query->where('tree.validation_status', $filters['validation_status']);
+        } else {
+            $query->where('tree.validation_status', '!=', 'rejected');
         }
         if (DB::getDriverName() === 'pgsql') {
             $query->selectRaw('ST_X(tree.tree_location) AS longitude, ST_Y(tree.tree_location) AS latitude');
@@ -61,6 +67,12 @@ class CanonicalTreeExportRenderer
         return $query->orderBy('tree.tree_code')->orderBy('tree.tree_observation_id')->get()
             ->map(function (object $row): array {
                 $location = isset($row->tree_location) ? json_decode((string) $row->tree_location, true) : null;
+                $isVerified = in_array($row->validation_status, ['validated', 'corrected'], true);
+                $isRejected = $row->validation_status === 'rejected';
+                $verifierName = trim((string) ($row->verifier_first_name ?? '').' '.(string) ($row->verifier_last_name ?? ''));
+                $verificationLabel = $isRejected
+                    ? 'Rejected'
+                    : ($isVerified ? 'Manually verified' : 'AI-generated - Unverified');
 
                 return [
                     'tree_observation_id' => $row->tree_observation_id,
@@ -68,10 +80,17 @@ class CanonicalTreeExportRenderer
                     'mission_id' => $row->mission_id,
                     'flight_session_id' => $row->flight_session_id,
                     'validation_status' => $row->validation_status,
+                    'verification_label' => $verificationLabel,
                     'species_id' => $row->species_id,
                     'scientific_name' => $row->scientific_name,
                     'common_name' => $row->common_name,
                     'detection_confidence' => $this->decimal($row->detection_confidence, 4),
+                    'ai_category' => $row->ai_category ?? $row->scientific_name,
+                    'ai_confidence' => $this->decimal($row->ai_confidence ?? $row->detection_confidence, 4),
+                    'verified_category' => $isVerified ? ($row->scientific_name ?? 'Unclassified') : null,
+                    'verified_by' => $verifierName !== '' ? $verifierName : $row->verified_by,
+                    'verified_at' => $row->verified_at ? (string) $row->verified_at : null,
+                    'rejection_reason' => $row->rejection_reason,
                     'final_height_meters' => $this->decimal($row->final_height_meters, 2),
                     'final_estimated_age_years' => $this->decimal($row->final_estimated_age_years, 2),
                     'longitude' => isset($row->longitude) ? (float) $row->longitude : ($location['coordinates'][0] ?? null),

@@ -40,6 +40,7 @@ class ValidationDecisionStoreRequest extends FormRequest
             'corrected_geometry.coordinates.0' => ['required_with:corrected_geometry', 'numeric', 'between:-180,180'],
             'corrected_geometry.coordinates.1' => ['required_with:corrected_geometry', 'numeric', 'between:-90,90'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'rejection_reason' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'validation_evidence' => ['sometimes', 'nullable', 'array', 'max:100'],
         ];
     }
@@ -61,6 +62,12 @@ class ValidationDecisionStoreRequest extends FormRequest
                 $validator->errors()->add('decision', 'A corrected decision requires at least one accepted or corrected value.');
             }
 
+            if ($this->input('decision') === 'false_positive'
+                && ! $this->filled('rejection_reason')
+                && ! $this->filled('notes')) {
+                $validator->errors()->add('rejection_reason', 'A rejection reason is required when marking a detection as Rejected.');
+            }
+
             $evidence = $this->input('validation_evidence');
             if (is_array($evidence) && array_is_list($evidence) && $evidence !== []) {
                 $validator->errors()->add('validation_evidence', 'The validation evidence must be a JSON object.');
@@ -80,6 +87,9 @@ class ValidationDecisionStoreRequest extends FormRequest
 
         if (is_string($this->input('notes'))) {
             $normalized['notes'] = $this->sanitizeRichText($this->input('notes'));
+        }
+        if (is_string($this->input('rejection_reason'))) {
+            $normalized['rejection_reason'] = $this->sanitizeRichText($this->input('rejection_reason'));
         }
 
         if (is_string($this->input('corrected_geometry.type'))) {

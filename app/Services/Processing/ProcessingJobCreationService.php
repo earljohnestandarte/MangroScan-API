@@ -52,6 +52,13 @@ class ProcessingJobCreationService
 
             $currentMission = SurveyMission::query()->lockForUpdate()->findOrFail($mission->mission_id);
 
+            if (self::hasActiveVisionRun($currentMission->mission_id)) {
+                throw new WorkflowConflictException(
+                    'An active processing run is already queued or running for this mission.',
+                    ['mission_id' => $currentMission->mission_id],
+                );
+            }
+
             if ($flight instanceof FlightSession) {
                 $currentFlight = FlightSession::query()->lockForUpdate()->findOrFail($flight->flight_session_id);
                 if ($currentFlight->mission_id !== $currentMission->mission_id) {
@@ -97,9 +104,9 @@ class ProcessingJobCreationService
                         ['media_asset_id' => $asset->media_asset_id, 'quality_status' => $asset->quality_status],
                     );
                 }
-                if (! in_array($asset->processing_status, ['pending', 'failed'], true)) {
+                if (! in_array($asset->processing_status, ['pending', 'failed', 'completed'], true)) {
                     throw new WorkflowConflictException(
-                        'Media is already assigned to an active or completed processing workflow.',
+                        'Media is already assigned to an active processing workflow.',
                         ['media_asset_id' => $asset->media_asset_id, 'processing_status' => $asset->processing_status],
                     );
                 }
@@ -120,6 +127,7 @@ class ProcessingJobCreationService
                     'parameters' => $payload['parameters'] ?? null,
                     'model_version_ids' => array_values($versions),
                 ], JSON_THROW_ON_ERROR),
+                'attempt_number' => 1,
                 'created_by' => $actor->user_id,
                 'idempotency_key' => $idempotencyKey,
                 'request_fingerprint' => $fingerprint,
@@ -173,8 +181,8 @@ class ProcessingJobCreationService
 
             if (config('queue.default') !== 'sync') {
                 \App\Jobs\ExecuteProcessingJob::dispatch($jobId)->afterCommit();
-            } else {
-                ProcessingJobExecutionService::dispatchBackground($jobId);
+            } elseif (! app()->runningUnitTests()) {
+                DB::afterCommit(static fn () => ProcessingJobExecutionService::dispatchBackground($jobId));
             }
 
             return ProcessingJob::query()->findOrFail($jobId);
@@ -245,6 +253,72 @@ class ProcessingJobCreationService
         }
 
         return $value;
+    }
+
+    /**
+     * Checks whether a fresh AI vision job (detection/classification/full_pipeline) is active on the mission,
+     * automatically reclaiming orphaned jobs stuck in queued/running for over 30 minutes so a mission
+     * cannot be permanently deadlocked by a prior crashed worker or interrupted session.
+     */
+    public static function hasActiveVisionRun(string $missionId): bool
+    {
+        $cutoff = now('UTC')->subMinutes(30);
+        $now = now('UTC');
+
+        $activeRuns = ProcessingJob::query()
+            ->where('mission_id', $missionId)
+            ->whereIn('job_type', ['detection', 'classification', 'full_pipeline'])
+            ->whereIn('job_status', ['queued', 'running'])
+            ->lockForUpdate()
+            ->get();
+
+        $stillActive = false;
+        foreach ($activeRuns as $run) {
+            if ($run->updated_at !== null && $run->updated_at->lt($cutoff)) {
+                $startedAt = $run->started_at ?? $now;
+                DB::table('processing_jobs')
+                    ->where('processing_job_id', $run->processing_job_id)
+                    ->update([
+                        'job_status' => 'failed',
+                        'started_at' => $startedAt,
+                        'error_message' => 'Analysis timed out or was interrupted before completion. Please retry.',
+                        'completed_at' => $now,
+                        'failed_at' => $now,
+                        'updated_at' => $now,
+                    ]);
+
+                DB::table('model_runs')
+                    ->where('processing_job_id', $run->processing_job_id)
+                    ->whereIn('run_status', ['queued', 'running'])
+                    ->whereNull('started_at')
+                    ->update(['started_at' => $now]);
+
+                DB::table('model_runs')
+                    ->where('processing_job_id', $run->processing_job_id)
+                    ->whereIn('run_status', ['queued', 'running'])
+                    ->update([
+                        'run_status' => 'failed',
+                        'completed_at' => $now,
+                    ]);
+
+                $orphanedMedia = collect($run->input_summary['media_ids'] ?? [])->filter()->values();
+                if ($orphanedMedia->isNotEmpty()) {
+                    DB::table('media_assets')
+                        ->whereIn('media_asset_id', $orphanedMedia)
+                        ->whereIn('processing_status', ['queued', 'processing'])
+                        ->update([
+                            'processing_status' => 'failed',
+                            'updated_at' => $now,
+                        ]);
+                }
+
+                continue;
+            }
+
+            $stillActive = true;
+        }
+
+        return $stillActive;
     }
 
     private function lockIdempotency(string $userId, string $key): void
