@@ -30,6 +30,12 @@ class UserResource extends JsonResource
             $payload['department'] = $this->department;
         }
 
+        if ($request->boolean('include_login')
+            || $request->boolean('include_profile')
+            || in_array('last_login', explode(',', (string) $request->query('include', '')), true)) {
+            $payload['last_login_at'] = $this->last_login_at?->utc()->toIso8601String();
+        }
+
         if ($request->boolean('include_activation')) {
             $payload['email_verified_at'] = $this->email_verified_at?->toIso8601String();
             $payload['activation_pending'] = $this->status === 'inactive' && $this->email_verified_at === null;
