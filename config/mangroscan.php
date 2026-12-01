@@ -27,6 +27,13 @@ return [
     'ai_services' => [
         'connect_timeout_seconds' => (int) env('AI_SERVICE_CONNECT_TIMEOUT_SECONDS', 3),
         'timeout_seconds' => (int) env('AI_SERVICE_TIMEOUT_SECONDS', 10),
+        'default_key' => env('AI_SERVICE_DEFAULT_KEY', '0310a5c58be36379f315b497959e1871e0a2af9ebf710aac5f5a0f2f1fa3d134'),
+    ],
+
+    'ai_processing' => [
+        'conf_threshold' => (float) env('AI_CONF_THRESHOLD', 0.65),
+        'retry_limit' => (int) env('PROCESSING_RETRY_LIMIT', 3),
+        'tolerance' => (float) env('AI_CONFIDENCE_TOLERANCE', 0.05),
     ],
 
     'media' => [

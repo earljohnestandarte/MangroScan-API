@@ -131,6 +131,7 @@ use App\Http\Controllers\Api\V1\Report\ReportStoreController;
 use App\Http\Controllers\Api\V1\Report\ReportUpdateController;
 use App\Http\Controllers\Api\V1\Sensor\SensorDatasetUploadCompleteController;
 use App\Http\Controllers\Api\V1\Sensor\SensorDatasetUploadInitiateController;
+use App\Http\Controllers\Api\V1\Setting\RuntimeSettingController;
 use App\Http\Controllers\Api\V1\Setting\SystemSettingIndexController;
 use App\Http\Controllers\Api\V1\Setting\SystemSettingUpdateController;
 use App\Http\Controllers\Api\V1\Share\PublicShareShowController;
@@ -1442,6 +1443,10 @@ Route::prefix('v1')->group(function () {
     ]);
 
     // [SET-01] GET /api/v1/settings
+    Route::get('/settings/runtime', RuntimeSettingController::class)->middleware([
+        'auth:sanctum', EnsureActiveIdentity::class, 'throttle:auth.authenticated',
+    ]);
+
     Route::get('/settings', SystemSettingIndexController::class)->middleware([
         'auth:sanctum', EnsureActiveIdentity::class,
         'permission:settings.manage', 'throttle:auth.authenticated',
