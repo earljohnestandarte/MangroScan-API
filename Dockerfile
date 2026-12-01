@@ -18,13 +18,17 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /app
 
+# Install PHP dependencies first for clean Docker layer caching
+COPY composer.json composer.lock ./
+RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
+
 # Copy application files
 COPY . .
 
-# Install dependencies and prepare Laravel storage
-RUN composer install --no-interaction --prefer-dist --optimize-autoloader || true \
+# Finish Composer autoloading and prepare Laravel storage
+RUN composer dump-autoload --optimize --no-interaction \
     && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
-    && chmod -R 777 storage bootstrap/cache
+    && chmod -R 775 storage bootstrap/cache
 
 EXPOSE 8000
 
