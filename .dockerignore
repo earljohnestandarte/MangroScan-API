@@ -3,6 +3,7 @@
 .idea
 .vscode
 node_modules
+vendor
 tests
 .env
 .env.*
