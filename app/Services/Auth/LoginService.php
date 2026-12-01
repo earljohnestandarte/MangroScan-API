@@ -151,7 +151,8 @@ class LoginService
         }
 
         $data = DB::transaction(function () use ($user, $deviceName, $ipAddress, $userAgent, $requestId): array {
-            $expiresAt = Carbon::now('UTC')->addMinutes(max(
+            $nowUtc = Carbon::now('UTC');
+            $expiresAt = $nowUtc->copy()->addMinutes(max(
                 1,
                 (int) config('mangroscan.auth.access_token_ttl_minutes'),
             ));
@@ -161,6 +162,10 @@ class LoginService
                 $expiresAt,
             );
             $refreshToken = $this->refreshTokens->issue($user->user_id);
+
+            DB::table('users')
+                ->where('user_id', $user->user_id)
+                ->update(['last_login_at' => $nowUtc->toIso8601String()]);
 
             $this->auditLogger->record(
                 action: 'auth.login',
