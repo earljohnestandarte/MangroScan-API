@@ -47,9 +47,18 @@ class AuditLogIndexController extends Controller
             $query->where('user_id', $user->user_id);
         }
 
-        foreach (['action', 'table_name', 'record_id'] as $filter) {
+        foreach (['table_name', 'record_id'] as $filter) {
             if (! empty($validated[$filter])) {
                 $query->where($filter, $validated[$filter]);
+            }
+        }
+
+        if (! empty($validated['action'])) {
+            $actions = array_values(array_filter(array_map('trim', explode(',', (string) $validated['action']))));
+            if (count($actions) === 1) {
+                $query->where('action', $actions[0]);
+            } elseif (count($actions) > 1) {
+                $query->whereIn('action', $actions);
             }
         }
 
@@ -60,8 +69,23 @@ class AuditLogIndexController extends Controller
                     ->whereLike('action', $term)
                     ->orWhereLike('table_name', $term)
                     ->orWhereLike('record_id', $term)
-                    ->orWhereLike('user_id', $term);
+                    ->orWhereLike('user_id', $term)
+                    ->orWhereRaw('CAST(created_at AS TEXT) LIKE ?', [$term])
+                    ->orWhereHas('user', function (Builder $userQuery) use ($term): void {
+                        $userQuery
+                            ->withTrashed()
+                            ->where(function (Builder $uq) use ($term): void {
+                                $uq->whereLike('username', $term)
+                                    ->orWhereLike('first_name', $term)
+                                    ->orWhereLike('last_name', $term)
+                                    ->orWhereLike('email', $term);
+                            });
+                    });
             });
+        }
+
+        if ($request->boolean('include_actors')) {
+            $query->with(['user' => fn ($uq) => $uq->withTrashed()]);
         }
 
         if (! empty($validated['from'])) {
