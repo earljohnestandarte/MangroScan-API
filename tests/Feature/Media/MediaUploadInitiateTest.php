@@ -147,6 +147,15 @@ class MediaUploadInitiateTest extends TestCase
         $this->withToken($graph['token'])->withHeader('Idempotency-Key', 'planned-flight')
             ->postJson('/api/v1/flights/'.$graph['flight_id'].'/media/uploads', $this->payload())
             ->assertConflict()->assertJsonPath('error.details.current_status', 'planned');
+
+        DB::table('flight_sessions')->where('flight_session_id', $graph['flight_id'])->update(['flight_status' => 'completed']);
+        $missionId = DB::table('flight_sessions')->where('flight_session_id', $graph['flight_id'])->value('mission_id');
+        DB::table('survey_missions')->where('mission_id', $missionId)->update(['mission_status' => 'failed']);
+        $this->withToken($graph['token'])->withHeader('Idempotency-Key', 'failed-mission')
+            ->postJson('/api/v1/flights/'.$graph['flight_id'].'/media/uploads', $this->payload())
+            ->assertConflict()
+            ->assertJsonPath('error.message', 'Images cannot be added to a mission with status failed.')
+            ->assertJsonPath('error.details.mission_status', 'failed');
         $this->assertDatabaseCount('media_upload_sessions', 0);
     }
 
