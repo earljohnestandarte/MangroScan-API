@@ -217,21 +217,34 @@ class BlackBoxQaSeeder extends Seeder
             ],
         );
 
-        // 5. Tree observations on QA-MSN-02 (low confidence, cluster pair, null GPS/age).
+        // 5. Tree observations on QA-MSN-02 (low confidence, cluster pair, null GPS/age, detection boxes & video frame metadata).
         if ($modelRunId !== null && $sourceMediaId !== null) {
             $trees = [
-                ['aa800000-0000-4000-8000-000000000001', 'QA-TREE-001', '0.9200', self::QA_SPECIES_1_ID, '5.20', '6.40', 'unvalidated', [123.8801, 9.8901]],
-                ['aa800000-0000-4000-8000-000000000002', 'QA-TREE-002', '0.5800', self::QA_SPECIES_2_ID, '3.10', null, 'unvalidated', [123.8801, 9.8901]], // cluster + low confidence + no age
-                ['aa800000-0000-4000-8000-000000000003', 'QA-TREE-003', '0.8600', self::QA_SPECIES_1_ID, '4.80', '5.90', 'validated', [123.8803, 9.8903]],
-                ['aa800000-0000-4000-8000-000000000004', 'QA-TREE-004', '0.7900', null, null, null, 'unvalidated', [123.8805, 9.8905]], // missing species/height/age
+                [
+                    'aa800000-0000-4000-8000-000000000001', 'QA-TREE-001', '0.9200', self::QA_SPECIES_1_ID, '5.20', '6.40', 'unvalidated', [123.8801, 9.8901],
+                    ['x1' => 310, 'y1' => 180, 'x2' => 590, 'y2' => 470, 'x' => 310, 'y' => 180, 'width' => 280, 'height' => 290, 'frame_width' => 1920, 'frame_height' => 1080, 'frame_number' => 45, 'timestamp_seconds' => 1.5, 'source_frames' => 400, 'video_segment' => '00:01 - 00:03 (Frame 45 / 400)', 'segmentation_polygon' => [[340, 195], [470, 180], [575, 250], [588, 380], [510, 465], [355, 455], [312, 330]]],
+                ],
+                [
+                    'aa800000-0000-4000-8000-000000000002', 'QA-TREE-002', '0.5800', self::QA_SPECIES_2_ID, '3.10', null, 'unvalidated', [123.8801, 9.8901], // cluster + low confidence + no age
+                    ['x1' => 640, 'y1' => 240, 'x2' => 910, 'y2' => 520, 'x' => 640, 'y' => 240, 'width' => 270, 'height' => 280, 'frame_width' => 1920, 'frame_height' => 1080, 'frame_number' => 120, 'timestamp_seconds' => 4.0, 'source_frames' => 400, 'video_segment' => '00:03 - 00:05 (Frame 120 / 400)', 'segmentation_polygon' => [[665, 252], [790, 240], [895, 315], [908, 435], [820, 515], [680, 505], [642, 370]]],
+                ],
+                [
+                    'aa800000-0000-4000-8000-000000000003', 'QA-TREE-003', '0.8600', self::QA_SPECIES_1_ID, '4.80', '5.90', 'validated', [123.8803, 9.8903],
+                    ['x1' => 980, 'y1' => 310, 'x2' => 1280, 'y2' => 620, 'x' => 980, 'y' => 310, 'width' => 300, 'height' => 310, 'frame_width' => 1920, 'frame_height' => 1080, 'frame_number' => 210, 'timestamp_seconds' => 7.0, 'source_frames' => 400, 'video_segment' => '00:06 - 00:08 (Frame 210 / 400)', 'segmentation_polygon' => [[1010, 325], [1160, 310], [1268, 395], [1278, 530], [1190, 616], [1030, 602], [982, 465]]],
+                ],
+                [
+                    'aa800000-0000-4000-8000-000000000004', 'QA-TREE-004', '0.7900', null, null, null, 'unvalidated', [123.8805, 9.8905], // missing species/height/age
+                    ['x1' => 1320, 'y1' => 210, 'x2' => 1590, 'y2' => 490, 'x' => 1320, 'y' => 210, 'width' => 270, 'height' => 280, 'frame_width' => 1920, 'frame_height' => 1080, 'frame_number' => 315, 'timestamp_seconds' => 10.5, 'source_frames' => 400, 'video_segment' => '00:09 - 00:11 (Frame 315 / 400)', 'segmentation_polygon' => [[1345, 224], [1475, 210], [1575, 285], [1588, 410], [1500, 486], [1360, 474], [1322, 345]]],
+                ],
             ];
-            foreach ($trees as [$treeId, $code, $conf, $spId, $ht, $age, $vStatus, $coords]) {
+            foreach ($trees as [$treeId, $code, $conf, $spId, $ht, $age, $vStatus, $coords, $bbox]) {
                 $row = [
                     'mission_id' => self::QA_MISSION_DONE_ID,
                     'flight_session_id' => self::QA_FLIGHT_DONE_ID,
                     'model_run_id' => $modelRunId,
                     'source_media_id' => $sourceMediaId,
                     'tree_code' => $code,
+                    'bounding_box' => json_encode($bbox, JSON_THROW_ON_ERROR),
                     'detection_confidence' => $conf,
                     'final_species_id' => $spId,
                     'final_height_meters' => $ht,
@@ -243,6 +256,11 @@ class BlackBoxQaSeeder extends Seeder
                 ];
                 if (DB::getDriverName() === 'pgsql') {
                     $row['tree_location'] = DB::raw("ST_SetSRID(ST_MakePoint({$coords[0]}, {$coords[1]}), 4326)");
+                    $lng = $coords[0];
+                    $lat = $coords[1];
+                    $d = 0.000045;
+                    $wkt = sprintf('POLYGON((%F %F, %F %F, %F %F, %F %F, %F %F))', $lng - $d, $lat - $d, $lng + $d, $lat - $d, $lng + $d, $lat + $d, $lng - $d, $lat + $d, $lng - $d, $lat - $d);
+                    $row['crown_polygon'] = DB::raw("ST_GeomFromText('{$wkt}', 4326)");
                 }
                 DB::table('tree_observations')->updateOrInsert(
                     ['tree_observation_id' => $treeId],

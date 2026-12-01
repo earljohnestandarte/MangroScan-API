@@ -69,6 +69,16 @@ class TreeObservation extends Model
         return $this->belongsTo(FlightSession::class, 'flight_session_id', 'flight_session_id');
     }
 
+    public function sourceMedia(): BelongsTo
+    {
+        return $this->belongsTo(MediaAsset::class, 'source_media_id', 'media_asset_id');
+    }
+
+    public function modelRun(): BelongsTo
+    {
+        return $this->belongsTo(ModelRun::class, 'model_run_id', 'model_run_id');
+    }
+
     public function finalSpecies(): BelongsTo
     {
         return $this->belongsTo(MangroveSpecies::class, 'final_species_id', 'species_id');

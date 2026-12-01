@@ -43,7 +43,9 @@ class MediaAssetResource extends JsonResource
         }
 
         if (is_string($value)) {
-            $value = json_decode($value, true, flags: JSON_THROW_ON_ERROR);
+            $decoded = json_decode($value, true);
+
+            return (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) ? $decoded : null;
         }
 
         return is_array($value) ? $value : null;

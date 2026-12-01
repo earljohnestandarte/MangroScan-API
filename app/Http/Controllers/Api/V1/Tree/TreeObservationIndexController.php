@@ -64,6 +64,12 @@ class TreeObservationIndexController extends Controller
         if (in_array('final_species', $include)) {
             $query->with('finalSpecies');
         }
+        if (in_array('source_media', $include)) {
+            $query->with(['sourceMedia' => fn ($mediaQuery) => $mediaQuery->withCaptureLocationGeoJson()]);
+        }
+        if (in_array('model_run', $include)) {
+            $query->with('modelRun');
+        }
 
         $observations = $query->orderByDesc('created_at')
             ->orderByDesc('tree_observation_id')
