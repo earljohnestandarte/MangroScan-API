@@ -6,6 +6,7 @@ use App\Contracts\Media\PrivateUploadUrlIssuer;
 use App\Exceptions\WorkflowConflictException;
 use App\Models\FlightSession;
 use App\Models\MediaUploadSession;
+use App\Models\SurveyMission;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Carbon\CarbonImmutable;
@@ -68,6 +69,13 @@ class MediaUploadInitiationService
             }
 
             $currentFlight = FlightSession::query()->lockForUpdate()->findOrFail($flight->flight_session_id);
+            $mission = SurveyMission::query()->findOrFail($currentFlight->mission_id);
+            if (in_array($mission->mission_status, ['failed', 'cancelled'], true)) {
+                throw new WorkflowConflictException(
+                    "Images cannot be added to a mission with status {$mission->mission_status}.",
+                    ['mission_status' => $mission->mission_status],
+                );
+            }
             if (! in_array($currentFlight->flight_status, ['flying', 'completed'], true)) {
                 throw new WorkflowConflictException(
                     'Media uploads require a started or completed flight.',

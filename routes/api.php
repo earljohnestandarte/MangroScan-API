@@ -69,6 +69,7 @@ use App\Http\Controllers\Api\V1\Lookup\LookupIndexController;
 use App\Http\Controllers\Api\V1\Media\FlightMediaIndexController;
 use App\Http\Controllers\Api\V1\Media\MediaDeleteController;
 use App\Http\Controllers\Api\V1\Media\MediaDownloadController;
+use App\Http\Controllers\Api\V1\Media\MediaLocationUpdateController;
 use App\Http\Controllers\Api\V1\Media\MediaQualityUpdateController;
 use App\Http\Controllers\Api\V1\Media\MediaShowController;
 use App\Http\Controllers\Api\V1\Media\MediaUploadCompleteController;
@@ -953,6 +954,14 @@ Route::prefix('v1')->group(function () {
         ->middleware([
             'auth:sanctum', EnsureActiveIdentity::class,
             'permission:media.read', 'throttle:auth.authenticated',
+        ]);
+
+    // PATCH /api/v1/media/{id}
+    Route::patch('/media/{media}', MediaLocationUpdateController::class)
+        ->whereUuid('media')
+        ->middleware([
+            'auth:sanctum', EnsureActiveIdentity::class,
+            'permission:media.upload', 'throttle:auth.authenticated',
         ]);
 
     // [MEDIA-06] PATCH /api/v1/media/{id}/quality
