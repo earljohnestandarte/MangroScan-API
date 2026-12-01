@@ -40,7 +40,9 @@ class DeveloperUserSeeder extends Seeder
                 'first_name' => $definition['first_name'],
                 'middle_name' => null,
                 'last_name' => $definition['last_name'],
+                'username' => $definition['username'],
                 'position_title' => $definition['position_title'],
+                'department' => $definition['department'],
                 'email' => $email,
                 'status' => 'active',
             ]);

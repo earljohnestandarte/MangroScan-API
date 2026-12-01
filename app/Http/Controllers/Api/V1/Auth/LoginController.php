@@ -12,7 +12,7 @@ class LoginController extends Controller
     // [AUTH-01] Authenticate a web or mobile user and issue a Bearer token.
     public function __invoke(LoginRequest $request, LoginService $login): JsonResponse
     {
-        $result = $login->attempt(
+        $result = $login->attemptDetailed(
             email: $request->string('email')->toString(),
             password: $request->string('password')->toString(),
             deviceName: $request->input('device_name'),
@@ -21,11 +21,11 @@ class LoginController extends Controller
             requestId: $request->attributes->get('request_id'),
         );
 
-        if ($result === null) {
+        if ($result['status'] !== 'ok') {
             return response()->json([
                 'error' => [
-                    'code' => 'INVALID_CREDENTIALS',
-                    'message' => 'The provided credentials are invalid.',
+                    'code' => $result['code'] ?? 'INVALID_CREDENTIALS',
+                    'message' => $result['message'] ?? 'The provided credentials are invalid.',
                     'details' => (object) [],
                     'request_id' => $request->attributes->get('request_id'),
                 ],
@@ -33,7 +33,7 @@ class LoginController extends Controller
         }
 
         return response()->json([
-            'data' => $result,
+            'data' => $result['data'],
             'meta' => [
                 'request_id' => $request->attributes->get('request_id'),
             ],

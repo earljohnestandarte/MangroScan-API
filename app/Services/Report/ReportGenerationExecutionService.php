@@ -43,12 +43,13 @@ class ReportGenerationExecutionService
                 'organization_id' => $job->organization_id,
             ]);
             $detail = $this->details->get($actor, $job->report_id);
+            $preview = $this->details->preview($actor, $job->report_id);
             /** @var Report $report */
             $report = $detail['report'];
             if ($report->report_status !== 'draft') {
                 throw new WorkflowConflictException('The report is no longer eligible for generation.');
             }
-            $bytes = $this->renderer->render($report, $detail['source_summary'], $job->options ?? []);
+            $bytes = $this->renderer->render($report, $detail['source_summary'], $job->options ?? [], $preview);
             $fileName = (Str::slug($report->report_title) ?: 'report').'-'.$job->report_generation_job_id.'.pdf';
             $storageKey = 'report-artifacts/'.$actor->organization_id.'/'.$report->report_id.'/'.$fileName;
             $disk = Storage::disk(config('mangroscan.media.disk', 'local'));

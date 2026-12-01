@@ -3,6 +3,7 @@
 namespace App\Services\User;
 
 use App\Exceptions\WorkflowConflictException;
+use App\Models\RefreshToken;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Database\Eloquent\Builder;
@@ -80,6 +81,10 @@ class UserDeleteService
             ];
 
             $target->tokens()->delete();
+            RefreshToken::query()
+                ->where('user_id', $target->user_id)
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => now('UTC')]);
             $target->delete();
 
             $this->auditLogger->record(

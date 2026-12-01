@@ -28,7 +28,9 @@ class ShareLinkResource extends JsonResource
             'access_count' => $this->access_count,
             'last_accessed_at' => $this->last_accessed_at?->toISOString(),
             'created_by' => $this->created_by,
-            'creator_name' => $this->creator ? trim("{$this->creator->first_name} {$this->creator->last_name}") : null,
+            'creator_name' => $this->creator
+                ? ($this->creator->trashed() ? 'Deleted user' : trim("{$this->creator->first_name} {$this->creator->last_name}"))
+                : ($this->created_by ? 'Deleted user' : null),
             'share_url' => url("/share/{$this->token}"),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),

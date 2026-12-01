@@ -3,10 +3,12 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use App\Models\UserRegistrationRequest;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class LoginService
 {
@@ -17,7 +19,7 @@ class LoginService
     ) {}
 
     /**
-    * @return array{user: array<string, string>, access_token: string, expires_at: string, refresh_token: string, roles: list<string>, permissions: list<string>}|null
+     * @return array{user: array<string, string>, access_token: string, expires_at: string, refresh_token: string, roles: list<string>, permissions: list<string>}|null
      */
     public function attempt(
         string $email,
@@ -27,13 +29,102 @@ class LoginService
         ?string $userAgent,
         ?string $requestId,
     ): ?array {
+        $result = $this->attemptDetailed($email, $password, $deviceName, $ipAddress, $userAgent, $requestId);
+
+        return $result['status'] === 'ok' ? $result['data'] : null;
+    }
+
+    /**
+     * @return array{
+     *     status: 'ok'|'invalid'|'deactivated'|'pending_approval'|'rejected',
+     *     data?: array{user: array<string, string>, access_token: string, expires_at: string, refresh_token: string, roles: list<string>, permissions: list<string>},
+     *     code?: string,
+     *     message?: string
+     * }
+     */
+    public function attemptDetailed(
+        string $email,
+        string $password,
+        ?string $deviceName,
+        ?string $ipAddress,
+        ?string $userAgent,
+        ?string $requestId,
+    ): array {
+        $normalizedEmail = Str::lower(trim($email));
+
         $user = User::query()
             ->with(['organization', 'roles.permissions'])
-            ->where('email', $email)
+            ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
             ->first();
 
         if ($user === null) {
             Hash::make($password);
+
+            $registration = UserRegistrationRequest::query()
+                ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
+                ->orderByDesc('created_at')
+                ->first();
+
+            if ($registration !== null && Hash::check($password, (string) $registration->password)) {
+                $this->auditLogger->record(
+                    action: 'auth.failed',
+                    tableName: 'user_registration_requests',
+                    recordId: $registration->registration_id,
+                    userId: null,
+                    oldValues: null,
+                    newValues: [
+                        'email_hash' => hash('sha256', $normalizedEmail),
+                        'registration_status' => $registration->status,
+                    ],
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                    requestId: $requestId,
+                );
+
+                if ($registration->status === 'pending') {
+                    return [
+                        'status' => 'pending_approval',
+                        'code' => 'REGISTRATION_PENDING',
+                        'message' => 'Your registration request is awaiting administrator approval.',
+                    ];
+                }
+
+                if ($registration->status === 'rejected') {
+                    return [
+                        'status' => 'rejected',
+                        'code' => 'REGISTRATION_REJECTED',
+                        'message' => $registration->rejection_reason
+                            ? 'Your registration request was declined: '.$registration->rejection_reason
+                            : 'Your registration request was declined by an administrator.',
+                    ];
+                }
+            }
+        }
+
+        if ($user !== null
+            && ! $user->isActive()
+            && $user->organization?->status === 'active'
+            && Hash::check($password, $user->password)) {
+            $this->auditLogger->record(
+                action: 'auth.failed',
+                tableName: 'users',
+                recordId: $user->user_id,
+                userId: null,
+                oldValues: null,
+                newValues: [
+                    'email_hash' => hash('sha256', $normalizedEmail),
+                    'reason' => 'deactivated',
+                ],
+                ipAddress: $ipAddress,
+                userAgent: $userAgent,
+                requestId: $requestId,
+            );
+
+            return [
+                'status' => 'deactivated',
+                'code' => 'INVALID_CREDENTIALS',
+                'message' => 'Account is deactivated.',
+            ];
         }
 
         if ($user === null
@@ -46,16 +137,20 @@ class LoginService
                 recordId: $user?->user_id,
                 userId: null,
                 oldValues: null,
-                newValues: ['email_hash' => hash('sha256', $email)],
+                newValues: ['email_hash' => hash('sha256', $normalizedEmail)],
                 ipAddress: $ipAddress,
                 userAgent: $userAgent,
                 requestId: $requestId,
             );
 
-            return null;
+            return [
+                'status' => 'invalid',
+                'code' => 'INVALID_CREDENTIALS',
+                'message' => 'The provided credentials are invalid.',
+            ];
         }
 
-        return DB::transaction(function () use ($user, $deviceName, $ipAddress, $userAgent, $requestId): array {
+        $data = DB::transaction(function () use ($user, $deviceName, $ipAddress, $userAgent, $requestId): array {
             $expiresAt = Carbon::now('UTC')->addMinutes(max(
                 1,
                 (int) config('mangroscan.auth.access_token_ttl_minutes'),
@@ -95,5 +190,10 @@ class LoginService
                 ...$access,
             ];
         });
+
+        return [
+            'status' => 'ok',
+            'data' => $data,
+        ];
     }
 }
