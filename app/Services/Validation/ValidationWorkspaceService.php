@@ -39,6 +39,7 @@ class ValidationWorkspaceService
             'session' => $session,
             'observations' => TreeObservation::query()
                 ->withGeometryGeoJson()
+                ->with(['sourceMedia' => fn ($mediaQuery) => $mediaQuery->withCaptureLocationGeoJson()])
                 ->where('mission_id', $session->mission_id)
                 ->orderBy('tree_code')
                 ->orderBy('tree_observation_id')

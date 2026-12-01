@@ -70,8 +70,10 @@ use App\Http\Controllers\Api\V1\Media\FlightMediaIndexController;
 use App\Http\Controllers\Api\V1\Media\MediaDeleteController;
 use App\Http\Controllers\Api\V1\Media\MediaDownloadController;
 use App\Http\Controllers\Api\V1\Media\MediaLocationUpdateController;
+use App\Http\Controllers\Api\V1\Media\MediaPreviewController;
 use App\Http\Controllers\Api\V1\Media\MediaQualityUpdateController;
 use App\Http\Controllers\Api\V1\Media\MediaShowController;
+use App\Http\Controllers\Api\V1\Media\MediaStreamController;
 use App\Http\Controllers\Api\V1\Media\MediaUploadCompleteController;
 use App\Http\Controllers\Api\V1\Media\MediaUploadInitiateController;
 use App\Http\Controllers\Api\V1\Mission\MissionApprovalController;
@@ -104,6 +106,7 @@ use App\Http\Controllers\Api\V1\Organization\OrganizationStoreController;
 use App\Http\Controllers\Api\V1\Organization\OrganizationUpdateController;
 use App\Http\Controllers\Api\V1\Platform\HealthController;
 use App\Http\Controllers\Api\V1\Platform\MetaCapabilitiesController;
+use App\Http\Controllers\Api\V1\Processing\ProcessingJobAnnotatedStreamController;
 use App\Http\Controllers\Api\V1\Processing\ProcessingJobCancelController;
 use App\Http\Controllers\Api\V1\Processing\ProcessingJobDownloadAnnotatedController;
 use App\Http\Controllers\Api\V1\Processing\ProcessingJobIndexController;
@@ -948,6 +951,19 @@ Route::prefix('v1')->group(function () {
             'permission:media.read', 'throttle:auth.authenticated',
         ]);
 
+    // [MEDIA-05B] GET /api/v1/media/{id}/preview
+    Route::get('/media/{media}/preview', MediaPreviewController::class)
+        ->whereUuid('media')
+        ->middleware([
+            'auth:sanctum', EnsureActiveIdentity::class,
+            'permission:media.read', 'throttle:auth.authenticated',
+        ]);
+
+    // [MEDIA-05C] GET /api/v1/media/{id}/stream (HMAC relative-signed preview stream)
+    Route::get('/media/{media}/stream', MediaStreamController::class)
+        ->whereUuid('media')
+        ->name('v1.media.stream');
+
     // [MEDIA-04] GET /api/v1/media/{id}
     Route::get('/media/{media}', MediaShowController::class)
         ->whereUuid('media')
@@ -1003,6 +1019,11 @@ Route::prefix('v1')->group(function () {
     // [JOB-03B] GET /api/v1/processing-jobs/{id}/download-annotated
     Route::get('/processing-jobs/{job}/download-annotated', ProcessingJobDownloadAnnotatedController::class)
         ->whereUuid('job');
+
+    // [JOB-03C] GET /api/v1/processing-jobs/{id}/annotated-stream (HMAC relative-signed inline stream)
+    Route::get('/processing-jobs/{job}/annotated-stream', ProcessingJobAnnotatedStreamController::class)
+        ->whereUuid('job')
+        ->name('v1.processing.annotated-stream');
 
     // [JOB-04] POST /api/v1/processing-jobs/{id}/retry
     Route::post('/processing-jobs/{job}/retry', ProcessingJobRetryController::class)

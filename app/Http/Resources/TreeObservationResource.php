@@ -10,7 +10,7 @@ class TreeObservationResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        return [
+        $payload = [
             'tree_observation_id' => $this->tree_observation_id,
             'tree_entity_id' => $this->tree_entity_id,
             'mission_id' => $this->mission_id,
@@ -32,6 +32,14 @@ class TreeObservationResource extends JsonResource
 
         if ($this->relationLoaded('speciesPredictions')) {
             $payload['species_predictions'] = SpeciesClassificationResultResource::collection($this->speciesPredictions)->resolve($request);
+        }
+
+        if ($this->relationLoaded('sourceMedia') && $this->sourceMedia) {
+            $payload['source_media'] = (new MediaAssetResource($this->sourceMedia))->resolve($request);
+        }
+
+        if ($this->relationLoaded('modelRun') && $this->modelRun) {
+            $payload['processing_job_id'] = $this->modelRun->processing_job_id;
         }
 
         return $payload;

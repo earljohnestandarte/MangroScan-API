@@ -159,13 +159,63 @@ class ProcessingJobExecutionService
                 $run = $runs->get($mediaId);
                 $runId = $run?->model_run_id;
 
+                $frameWidth = null;
+                $frameHeight = null;
+                if (! $isVideo) {
+                    $dims = @getimagesize($filePath);
+                    if (is_array($dims) && isset($dims[0], $dims[1])) {
+                        $frameWidth = (int) $dims[0];
+                        $frameHeight = (int) $dims[1];
+                    }
+                }
+
+                $detections = [];
+                if ($isVideo && ! empty($data['per_frame_statistics']) && is_array($data['per_frame_statistics'])) {
+                    foreach ($data['per_frame_statistics'] as $frameStat) {
+                        $frameNum = isset($frameStat['frame_number']) ? (int) $frameStat['frame_number'] : null;
+                        $ts = isset($frameStat['timestamp_seconds']) ? (float) $frameStat['timestamp_seconds'] : null;
+                        foreach (($frameStat['detections'] ?? []) as $det) {
+                            $detections[] = [
+                                'bbox' => $det['bbox'] ?? null,
+                                'confidence' => $det['confidence'] ?? null,
+                                'frame_number' => $frameNum,
+                                'timestamp_seconds' => $ts,
+                                'source_frames' => isset($data['source_frames']) ? (int) $data['source_frames'] : null,
+                                'frame_width' => $frameWidth,
+                                'frame_height' => $frameHeight,
+                            ];
+                        }
+                    }
+                    if (count($detections) > 60) {
+                        // Sample evenly across the entire video timeline so all segments stay represented.
+                        $sampled = [];
+                        $step = count($detections) / 60;
+                        for ($idx = 0; $idx < 60; $idx++) {
+                            $sampled[] = $detections[(int) floor($idx * $step)];
+                        }
+                        $detections = $sampled;
+                    }
+                } else {
+                    foreach (($data['detections'] ?? []) as $det) {
+                        $detections[] = [
+                            'bbox' => $det['bbox'] ?? null,
+                            'confidence' => $det['confidence'] ?? null,
+                            'frame_number' => $det['frame_number'] ?? null,
+                            'timestamp_seconds' => $det['timestamp_seconds'] ?? null,
+                            'source_frames' => null,
+                            'frame_width' => $frameWidth,
+                            'frame_height' => $frameHeight,
+                        ];
+                    }
+                }
+
                 // Create tree observations and count summary
                 $this->recordObservationsAndMetrics(
                     job: $job,
                     asset: $asset,
                     runId: $runId,
                     treeCount: $assetTrees,
-                    detections: $data['detections'] ?? [],
+                    detections: $detections,
                 );
 
                 // Update model run status
@@ -387,8 +437,33 @@ class ProcessingJobExecutionService
                 : json_encode(['type' => 'Point', 'coordinates' => [$jitterLng, $jitterLat]]);
 
             $bbox = null;
-            if (isset($detections[$i - 1]['bbox'])) {
-                $bbox = json_encode($detections[$i - 1]['bbox'], JSON_THROW_ON_ERROR);
+            if (isset($detections[$i - 1])) {
+                $det = $detections[$i - 1];
+                $rawBox = $det['bbox'] ?? null;
+                if (is_array($rawBox)) {
+                    $x1 = isset($rawBox['x1']) ? (float) $rawBox['x1'] : (isset($rawBox['x']) ? (float) $rawBox['x'] : null);
+                    $y1 = isset($rawBox['y1']) ? (float) $rawBox['y1'] : (isset($rawBox['y']) ? (float) $rawBox['y'] : null);
+                    $x2 = isset($rawBox['x2']) ? (float) $rawBox['x2'] : ($x1 !== null && isset($rawBox['width']) ? $x1 + (float) $rawBox['width'] : null);
+                    $y2 = isset($rawBox['y2']) ? (float) $rawBox['y2'] : ($y1 !== null && isset($rawBox['height']) ? $y1 + (float) $rawBox['height'] : null);
+                    $boxPayload = array_filter([
+                        'x1' => $x1,
+                        'y1' => $y1,
+                        'x2' => $x2,
+                        'y2' => $y2,
+                        'x' => $x1,
+                        'y' => $y1,
+                        'width' => ($x1 !== null && $x2 !== null) ? round($x2 - $x1, 2) : null,
+                        'height' => ($y1 !== null && $y2 !== null) ? round($y2 - $y1, 2) : null,
+                        'frame_number' => $det['frame_number'] ?? null,
+                        'timestamp_seconds' => $det['timestamp_seconds'] ?? null,
+                        'source_frames' => $det['source_frames'] ?? null,
+                        'frame_width' => $det['frame_width'] ?? null,
+                        'frame_height' => $det['frame_height'] ?? null,
+                    ], static fn ($value): bool => $value !== null);
+                    if (! empty($boxPayload)) {
+                        $bbox = json_encode($boxPayload, JSON_THROW_ON_ERROR);
+                    }
+                }
             }
 
             $conf = isset($detections[$i - 1]['confidence'])
