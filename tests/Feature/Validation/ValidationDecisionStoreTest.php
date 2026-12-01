@@ -98,6 +98,44 @@ class ValidationDecisionStoreTest extends TestCase
         $storedGeometry = $this->treeGeometry($graph['tree']);
         $this->assertSame($corrected, $storedGeometry);
         $this->assertGreaterThan(0, (float) $response->json('data.distance_error_meters'));
+        $this->assertSame($graph['species'], $response->json('data.validation_evidence.original_prediction.species_id'));
+        $this->assertSame('0.8000', $response->json('data.validation_evidence.original_prediction.detection_confidence'));
+    }
+
+    public function test_it_audits_concurrent_conflict_and_rejects_invalid_category_string(): void
+    {
+        $graph = $this->graph(prefix: 'conc-');
+
+        $invalid = $this->withToken($graph['token'])->postJson($this->uri($graph['session']), [
+            'tree_observation_id' => $graph['tree'],
+            'ground_truth_id' => $graph['truth'],
+            'decision' => 'corrected',
+            'accepted_species_id' => 'invalid-category',
+        ])->assertUnprocessable();
+        $this->assertSame('Invalid category.', $invalid->json('error.details.accepted_species_id.0'));
+
+        $this->withToken($graph['token'])->postJson($this->uri($graph['session']), [
+            'tree_observation_id' => $graph['tree'],
+            'ground_truth_id' => $graph['truth'],
+            'decision' => 'corrected',
+            'accepted_species_id' => $graph['other_species'],
+            'notes' => 'First save.',
+        ])->assertCreated();
+
+        $this->withToken($graph['token'])->postJson($this->uri($graph['session']), [
+            'tree_observation_id' => $graph['tree'],
+            'ground_truth_id' => $graph['other_truth'],
+            'decision' => 'corrected',
+            'accepted_species_id' => $graph['species'],
+            'notes' => 'Stale second save.',
+        ])->assertConflict()
+            ->assertJsonPath('error.message', 'This detection was modified by another user. Reload.');
+
+        $this->assertDatabaseHas('audit_logs', ['action' => 'validation.decision.create']);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'validation.decision.conflict',
+            'record_id' => $graph['tree'],
+        ]);
     }
 
     // [MATCH-01] False decisions use the approved asymmetric references and feed accuracy directly by session.

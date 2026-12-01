@@ -44,6 +44,14 @@ class ValidationDecisionStoreRequest extends FormRequest
         ];
     }
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'accepted_species_id.uuid' => 'Invalid category.',
+        ];
+    }
+
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {

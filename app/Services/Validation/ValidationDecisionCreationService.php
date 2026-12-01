@@ -26,62 +26,96 @@ class ValidationDecisionCreationService
         ?string $userAgent,
         ?string $requestId,
     ): ValidationMatch {
-        return DB::transaction(function () use ($session, $actor, $data, $ipAddress, $userAgent, $requestId): ValidationMatch {
-            $current = ValidationSession::query()->lockForUpdate()->findOrFail($session->validation_session_id);
-            if ($current->status !== 'open') {
-                throw new WorkflowConflictException(
-                    'Validation decisions can only be added to an open validation session.',
-                    ['status' => $current->status],
+        try {
+            return DB::transaction(function () use ($session, $actor, $data, $ipAddress, $userAgent, $requestId): ValidationMatch {
+                $current = ValidationSession::query()->lockForUpdate()->findOrFail($session->validation_session_id);
+                if ($current->status !== 'open') {
+                    throw new WorkflowConflictException(
+                        'Validation decisions can only be added to an open validation session.',
+                        ['status' => $current->status],
+                    );
+                }
+
+                $truth = $this->truth($current, $data['ground_truth_id'] ?? null);
+                $tree = $this->tree($current, $data['tree_observation_id'] ?? null);
+                $acceptedSpeciesId = $this->speciesId($data['accepted_species_id'] ?? null);
+                $this->rejectDuplicate($current, $truth, $tree);
+
+                $metrics = $this->metrics($truth, $tree, $data, $acceptedSpeciesId);
+                $evidence = is_array($data['validation_evidence'] ?? null) ? $data['validation_evidence'] : [];
+                if ($tree !== null && ! array_key_exists('original_prediction', $evidence)) {
+                    $evidence['original_prediction'] = [
+                        'tree_observation_id' => $tree->tree_observation_id,
+                        'species_id' => $tree->final_species_id,
+                        'detection_confidence' => $tree->detection_confidence,
+                        'height_m' => $tree->final_height_meters,
+                        'estimated_age_years' => $tree->final_estimated_age_years,
+                    ];
+                }
+
+                $id = (string) Str::uuid();
+                $validatedAt = now('UTC');
+                $values = [
+                    'validation_match_id' => $id,
+                    'validation_session_id' => $current->validation_session_id,
+                    'ground_truth_id' => $truth?->ground_truth_id,
+                    'tree_observation_id' => $tree?->tree_observation_id,
+                    'match_status' => $data['decision'],
+                    'accepted_species_id' => $acceptedSpeciesId,
+                    'accepted_height_m' => $data['accepted_height_m'] ?? null,
+                    'accepted_age_years' => $data['accepted_age_years'] ?? null,
+                    'notes' => $data['notes'] ?? null,
+                    'validation_evidence' => $evidence !== []
+                        ? json_encode($evidence, JSON_THROW_ON_ERROR)
+                        : null,
+                    ...$metrics,
+                    'validated_by' => $actor->user_id,
+                    'validated_at' => $validatedAt,
+                ];
+
+                $this->insert($values, $data['corrected_geometry'] ?? null);
+                $this->applyTreeOutcome($tree, $data, $acceptedSpeciesId);
+
+                $this->auditLogger->record(
+                    action: 'validation.decision.create',
+                    tableName: 'validation_matches',
+                    recordId: $id,
+                    userId: $actor->user_id,
+                    oldValues: null,
+                    newValues: [
+                        ...$values,
+                        'corrected_geometry' => $data['corrected_geometry'] ?? null,
+                        'validation_evidence' => $evidence !== [] ? $evidence : null,
+                    ],
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                    requestId: $requestId,
                 );
-            }
 
-            $truth = $this->truth($current, $data['ground_truth_id'] ?? null);
-            $tree = $this->tree($current, $data['tree_observation_id'] ?? null);
-            $acceptedSpeciesId = $this->speciesId($data['accepted_species_id'] ?? null);
-            $this->rejectDuplicate($current, $truth, $tree);
-
-            $metrics = $this->metrics($truth, $tree, $data, $acceptedSpeciesId);
-            $id = (string) Str::uuid();
-            $validatedAt = now('UTC');
-            $values = [
-                'validation_match_id' => $id,
-                'validation_session_id' => $current->validation_session_id,
-                'ground_truth_id' => $truth?->ground_truth_id,
-                'tree_observation_id' => $tree?->tree_observation_id,
-                'match_status' => $data['decision'],
-                'accepted_species_id' => $acceptedSpeciesId,
-                'accepted_height_m' => $data['accepted_height_m'] ?? null,
-                'accepted_age_years' => $data['accepted_age_years'] ?? null,
-                'notes' => $data['notes'] ?? null,
-                'validation_evidence' => isset($data['validation_evidence'])
-                    ? json_encode($data['validation_evidence'], JSON_THROW_ON_ERROR)
-                    : null,
-                ...$metrics,
-                'validated_by' => $actor->user_id,
-                'validated_at' => $validatedAt,
-            ];
-
-            $this->insert($values, $data['corrected_geometry'] ?? null);
-            $this->applyTreeOutcome($tree, $data, $acceptedSpeciesId);
-
+                return ValidationMatch::query()->withCorrectedGeometryGeoJson()->findOrFail($id);
+            });
+        } catch (WorkflowConflictException $conflict) {
             $this->auditLogger->record(
-                action: 'validation.decision.create',
+                action: 'validation.decision.conflict',
                 tableName: 'validation_matches',
-                recordId: $id,
+                recordId: (string) ($data['tree_observation_id'] ?? $data['ground_truth_id'] ?? $session->validation_session_id),
                 userId: $actor->user_id,
                 oldValues: null,
                 newValues: [
-                    ...$values,
-                    'corrected_geometry' => $data['corrected_geometry'] ?? null,
-                    'validation_evidence' => $data['validation_evidence'] ?? null,
+                    'outcome' => 'rejected_conflict',
+                    'reason' => $conflict->getMessage(),
+                    'validation_session_id' => $session->validation_session_id,
+                    'tree_observation_id' => $data['tree_observation_id'] ?? null,
+                    'ground_truth_id' => $data['ground_truth_id'] ?? null,
+                    'decision' => $data['decision'] ?? null,
                 ],
                 ipAddress: $ipAddress,
                 userAgent: $userAgent,
                 requestId: $requestId,
             );
 
-            return ValidationMatch::query()->withCorrectedGeometryGeoJson()->findOrFail($id);
-        });
+            throw $conflict;
+        }
     }
 
     private function truth(ValidationSession $session, ?string $id): ?GroundTruthTreeRecord
@@ -122,20 +156,18 @@ class ValidationDecisionCreationService
         ?GroundTruthTreeRecord $truth,
         ?TreeObservation $tree,
     ): void {
-        $duplicate = ValidationMatch::query()
+        if ($tree !== null && ValidationMatch::query()
             ->where('validation_session_id', $session->validation_session_id)
-            ->where(function ($query) use ($truth, $tree): void {
-                if ($truth !== null) {
-                    $query->orWhere('ground_truth_id', $truth->ground_truth_id);
-                }
-                if ($tree !== null) {
-                    $query->orWhere('tree_observation_id', $tree->tree_observation_id);
-                }
-            })
-            ->exists();
+            ->where('tree_observation_id', $tree->tree_observation_id)
+            ->exists()) {
+            throw new WorkflowConflictException('This detection was modified by another user. Reload.');
+        }
 
-        if ($duplicate) {
-            throw new WorkflowConflictException('This ground-truth record or tree observation already has a decision in the session.');
+        if ($truth !== null && ValidationMatch::query()
+            ->where('validation_session_id', $session->validation_session_id)
+            ->where('ground_truth_id', $truth->ground_truth_id)
+            ->exists()) {
+            throw new WorkflowConflictException('This ground-truth record already has a decision in the session.');
         }
     }
 
