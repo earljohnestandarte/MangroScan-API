@@ -33,6 +33,7 @@ class TreeObservationShowController extends Controller
             ->findOrFail($tree);
 
         $predictions = $observation->speciesPredictions()
+            ->with('predictedSpecies')
             ->orderByDesc('is_final')->orderBy('rank_no')->orderByDesc('created_at')
             ->orderBy('classification_result_id')->get();
         $heights = $observation->heightEstimations()

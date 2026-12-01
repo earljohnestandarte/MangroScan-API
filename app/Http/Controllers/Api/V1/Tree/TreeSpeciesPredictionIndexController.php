@@ -21,9 +21,14 @@ class TreeSpeciesPredictionIndexController extends Controller
             ->whereHas('mission.site', function (Builder $query) use ($actor): void {
                 $query->where('organization_id', $actor->organization_id);
             })->findOrFail($tree);
-        $predictions = $observation->speciesPredictions()
+        $include = array_filter(array_map('trim', explode(',', (string) $request->query('include', ''))));
+        $query = $observation->speciesPredictions()
             ->orderByDesc('is_final')->orderBy('rank_no')->orderByDesc('created_at')
-            ->orderBy('classification_result_id')->get();
+            ->orderBy('classification_result_id');
+        if (in_array('predicted_species', $include, true)) {
+            $query->with('predictedSpecies');
+        }
+        $predictions = $query->get();
 
         return response()->json([
             'data' => SpeciesClassificationResultResource::collection($predictions)->resolve($request),

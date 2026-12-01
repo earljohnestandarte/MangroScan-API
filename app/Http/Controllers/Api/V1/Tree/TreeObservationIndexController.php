@@ -59,7 +59,7 @@ class TreeObservationIndexController extends Controller
 
         $include = array_filter(array_map('trim', explode(',', (string) ($validated['include'] ?? ''))));
         if (in_array('species', $include) || in_array('species_predictions', $include)) {
-            $query->with('speciesPredictions');
+            $query->with('speciesPredictions.predictedSpecies');
         }
         if (in_array('heights', $include) || in_array('height_estimations', $include)) {
             $query->with('heightEstimations');
