@@ -26,6 +26,7 @@ class TreeObservationShowController extends Controller
         $actor = $request->user();
         $observation = TreeObservation::query()
             ->withGeometryGeoJson()
+            ->with(['finalSpecies', 'verifier'])
             ->whereHas('mission.site', function (Builder $query) use ($actor): void {
                 $query->where('organization_id', $actor->organization_id);
             })

@@ -44,9 +44,13 @@ class ValidationDecisionCreationService
                 $metrics = $this->metrics($truth, $tree, $data, $acceptedSpeciesId);
                 $evidence = is_array($data['validation_evidence'] ?? null) ? $data['validation_evidence'] : [];
                 if ($tree !== null && ! array_key_exists('original_prediction', $evidence)) {
+                    $aiSpeciesName = $tree->ai_category
+                        ?: ($tree->final_species_id ? MangroveSpecies::query()->where('species_id', $tree->final_species_id)->value('scientific_name') : null);
                     $evidence['original_prediction'] = [
                         'tree_observation_id' => $tree->tree_observation_id,
                         'species_id' => $tree->final_species_id,
+                        'ai_category' => $aiSpeciesName,
+                        'ai_confidence' => $tree->ai_confidence ?? $tree->detection_confidence,
                         'detection_confidence' => $tree->detection_confidence,
                         'height_m' => $tree->final_height_meters,
                         'estimated_age_years' => $tree->final_estimated_age_years,
@@ -55,6 +59,10 @@ class ValidationDecisionCreationService
 
                 $id = (string) Str::uuid();
                 $validatedAt = now('UTC');
+                $notesValue = $data['notes'] ?? null;
+                $rejectionReasonValue = $data['decision'] === 'false_positive'
+                    ? ($data['rejection_reason'] ?? $notesValue)
+                    : null;
                 $values = [
                     'validation_match_id' => $id,
                     'validation_session_id' => $current->validation_session_id,
@@ -64,7 +72,7 @@ class ValidationDecisionCreationService
                     'accepted_species_id' => $acceptedSpeciesId,
                     'accepted_height_m' => $data['accepted_height_m'] ?? null,
                     'accepted_age_years' => $data['accepted_age_years'] ?? null,
-                    'notes' => $data['notes'] ?? null,
+                    'notes' => $notesValue ?? $rejectionReasonValue,
                     'validation_evidence' => $evidence !== []
                         ? json_encode($evidence, JSON_THROW_ON_ERROR)
                         : null,
@@ -74,7 +82,7 @@ class ValidationDecisionCreationService
                 ];
 
                 $this->insert($values, $data['corrected_geometry'] ?? null);
-                $this->applyTreeOutcome($tree, $data, $acceptedSpeciesId);
+                $this->applyTreeOutcome($tree, $actor, $validatedAt, $data, $acceptedSpeciesId, $rejectionReasonValue);
 
                 $this->auditLogger->record(
                     action: 'validation.decision.create',
@@ -208,18 +216,36 @@ class ValidationDecisionCreationService
         ];
     }
 
-    /** @param array<string, mixed>|null $geometry */
-    private function applyTreeOutcome(?TreeObservation $tree, array $data, ?string $acceptedSpeciesId): void
-    {
+    /** @param array<string, mixed> $data */
+    private function applyTreeOutcome(
+        ?TreeObservation $tree,
+        User $actor,
+        mixed $validatedAt,
+        array $data,
+        ?string $acceptedSpeciesId,
+        ?string $rejectionReason,
+    ): void {
         if ($tree === null) {
             return;
         }
 
-        $updates = ['validation_status' => match ($data['decision']) {
-            'matched' => 'validated',
-            'corrected' => 'corrected',
-            'false_positive' => 'rejected',
-        }, 'updated_at' => now('UTC')];
+        $aiCategorySnapshot = $tree->ai_category
+            ?: ($tree->final_species_id ? MangroveSpecies::query()->where('species_id', $tree->final_species_id)->value('scientific_name') : null);
+
+        $updates = [
+            'validation_status' => match ($data['decision']) {
+                'matched' => 'validated',
+                'corrected' => 'corrected',
+                'false_positive' => 'rejected',
+            },
+            'ai_category' => $aiCategorySnapshot,
+            'ai_confidence' => $tree->ai_confidence ?? $tree->detection_confidence,
+            'requires_manual_verification' => false,
+            'verified_by' => $actor->user_id,
+            'verified_at' => $validatedAt,
+            'rejection_reason' => $data['decision'] === 'false_positive' ? $rejectionReason : null,
+            'updated_at' => $validatedAt,
+        ];
 
         if ($data['decision'] === 'corrected') {
             foreach ([
@@ -236,6 +262,15 @@ class ValidationDecisionCreationService
         }
 
         DB::table('tree_observations')->where('tree_observation_id', $tree->tree_observation_id)->update($updates);
+
+        DB::table('confidence_flags')
+            ->where('result_type', 'detection')
+            ->where('result_id', $tree->tree_observation_id)
+            ->update([
+                'status' => $data['decision'] === 'false_positive' ? 'dismissed' : 'resolved',
+                'resolution_notes' => $data['decision'] === 'false_positive' ? $rejectionReason : ($data['notes'] ?? 'Verified during specialist review.'),
+                'updated_at' => $validatedAt,
+            ]);
         if ($data['decision'] === 'corrected' && isset($data['corrected_geometry'])) {
             $geoJson = json_encode($data['corrected_geometry'], JSON_THROW_ON_ERROR);
             if (DB::getDriverName() === 'pgsql') {

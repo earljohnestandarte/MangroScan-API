@@ -3,11 +3,16 @@
 namespace App\Services\Validation;
 
 use App\Models\SurveyMission;
+use App\Services\Setting\RuntimeConfigService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class ConfidenceReviewService
 {
+    public function __construct(
+        private readonly RuntimeConfigService $runtimeConfig,
+    ) {}
+
     /** @param array<string, mixed> $filters */
     public function list(SurveyMission $mission, array $filters): array
     {
@@ -94,9 +99,11 @@ class ConfidenceReviewService
             'height' => ['canopy_height_estimations', 'height_estimation_id', 'height_confidence_score'],
             'age' => ['age_estimations', 'age_estimation_id', 'confidence_score'],
         };
+        $threshold = $this->runtimeConfig->confidenceThreshold();
         $query = DB::table($table.' as result');
         if ($type === 'detection') {
             $query->where('result.mission_id', $missionId)
+                ->where('result.validation_status', '!=', 'rejected')
                 ->whereNull('result.deleted_at');
             $treeId = 'result.tree_observation_id';
             $missionColumn = 'result.mission_id';
@@ -105,6 +112,7 @@ class ConfidenceReviewService
         } else {
             $query->join('tree_observations as tree', 'tree.tree_observation_id', '=', 'result.tree_observation_id')
                 ->where('tree.mission_id', $missionId)
+                ->where('tree.validation_status', '!=', 'rejected')
                 ->whereNull('tree.deleted_at');
             $treeId = 'tree.tree_observation_id';
             $missionColumn = 'tree.mission_id';
@@ -113,7 +121,7 @@ class ConfidenceReviewService
         }
         $query->leftJoin('confidence_flags as flag', function ($join) use ($type, $id): void {
             $join->on('flag.result_id', '=', 'result.'.$id)->where('flag.result_type', '=', $type);
-        })->whereNotNull('result.'.$score)->where('result.'.$score, '<', 0.8);
+        })->whereNotNull('result.'.$score)->where('result.'.$score, '<', $threshold);
         if ($flightId !== null) {
             $query->where($flightColumn, $flightId);
         }

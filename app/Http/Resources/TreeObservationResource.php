@@ -34,12 +34,47 @@ class TreeObservationResource extends JsonResource
             $payload['species_predictions'] = SpeciesClassificationResultResource::collection($this->speciesPredictions)->resolve($request);
         }
 
+        if ($this->relationLoaded('heightEstimations')) {
+            $payload['height_estimations'] = CanopyHeightEstimationResource::collection($this->heightEstimations)->resolve($request);
+        }
+
+        if ($this->relationLoaded('ageEstimations')) {
+            $payload['age_estimations'] = AgeEstimationResource::collection($this->ageEstimations)->resolve($request);
+        }
+
         if ($this->relationLoaded('sourceMedia') && $this->sourceMedia) {
             $payload['source_media'] = (new MediaAssetResource($this->sourceMedia))->resolve($request);
         }
 
         if ($this->relationLoaded('modelRun') && $this->modelRun) {
             $payload['processing_job_id'] = $this->modelRun->processing_job_id;
+        }
+
+        if ($this->relationLoaded('verifier')
+            || $this->relationLoaded('finalSpecies')
+            || $this->relationLoaded('sourceMedia')
+            || $request->boolean('include_audit')) {
+            $verified = in_array($this->validation_status, ['validated', 'corrected'], true);
+            $rejected = $this->validation_status === 'rejected';
+            $payload['ai_category'] = $this->ai_category;
+            $payload['ai_confidence'] = $this->ai_confidence;
+            $payload['requires_manual_verification'] = (bool) $this->requires_manual_verification;
+            $payload['verification_label'] = $rejected
+                ? 'Rejected'
+                : ($verified ? 'Manually verified' : 'AI-generated - Unverified');
+            $payload['verified_by'] = $this->verified_by;
+            $payload['verified_by_name'] = $this->relationLoaded('verifier') && $this->verifier
+                ? trim($this->verifier->first_name.' '.$this->verifier->last_name)
+                : null;
+            $payload['verified_at'] = $this->verified_at?->utc()->toIso8601String();
+            $payload['rejection_reason'] = $this->rejection_reason;
+            $payload['final_species_name'] = $this->relationLoaded('finalSpecies') && $this->finalSpecies
+                ? $this->finalSpecies->scientific_name
+                : null;
+            $payload['source_image_filename'] = $this->relationLoaded('sourceMedia') && $this->sourceMedia
+                ? $this->sourceMedia->file_name
+                : null;
+            $payload['region_coordinates'] = $this->bounding_box;
         }
 
         return $payload;

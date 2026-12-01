@@ -28,7 +28,9 @@ class MissionTreeCountController extends Controller
             MangroveSpecies::query()->findOrFail($speciesId);
         }
 
-        $base = TreeObservation::query()->where('mission_id', $missionRecord->mission_id);
+        $base = TreeObservation::query()
+            ->where('mission_id', $missionRecord->mission_id)
+            ->where('validation_status', '!=', 'rejected');
         if ($speciesId) {
             $base->where('final_species_id', $speciesId);
         }

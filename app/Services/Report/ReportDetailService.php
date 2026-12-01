@@ -5,13 +5,17 @@ namespace App\Services\Report;
 use App\Models\Report;
 use App\Models\ReportGenerationJob;
 use App\Models\User;
+use App\Services\Setting\RuntimeConfigService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ReportDetailService
 {
-    public function __construct(private readonly ScopedReportService $reports) {}
+    public function __construct(
+        private readonly ScopedReportService $reports,
+        private readonly RuntimeConfigService $runtimeConfig,
+    ) {}
 
     /** @return array{report: Report, source_summary: array<string, mixed>} */
     public function get(User $actor, string $id): array
@@ -47,16 +51,25 @@ class ReportDetailService
         $treeQuery = DB::table('tree_observations as tree')
             ->leftJoin('mangrove_species as sp', 'sp.species_id', '=', 'tree.final_species_id')
             ->leftJoin('media_assets as media', 'media.media_asset_id', '=', 'tree.source_media_id')
+            ->leftJoin('users as verifier', 'verifier.user_id', '=', 'tree.verified_by')
             ->where('tree.mission_id', $report->mission_id)
             ->whereNull('tree.deleted_at')
             ->select([
                 'tree.tree_observation_id',
                 'tree.tree_code',
                 'tree.detection_confidence',
+                'tree.ai_category',
+                'tree.ai_confidence',
+                'tree.requires_manual_verification',
                 'tree.final_species_id',
                 'tree.final_height_meters',
                 'tree.final_estimated_age_years',
                 'tree.validation_status',
+                'tree.verified_by',
+                'tree.verified_at',
+                'tree.rejection_reason',
+                'verifier.first_name as verifier_first_name',
+                'verifier.last_name as verifier_last_name',
                 'sp.scientific_name as species_name',
                 'media.file_name as source_file_name',
             ]);
@@ -68,6 +81,7 @@ class ReportDetailService
         }
 
         $treeRows = $treeQuery->orderBy('tree.tree_code')->orderBy('tree.tree_observation_id')->get();
+        $confThreshold = $this->runtimeConfig->confidenceThreshold();
 
         $matchNotes = DB::table('validation_matches as m')
             ->join('validation_sessions as s', 's.validation_session_id', '=', 'm.validation_session_id')
@@ -96,6 +110,7 @@ class ReportDetailService
             ->all();
 
         $detections = [];
+        $rejectedDetections = [];
         $speciesCounts = [];
         $allFieldNotes = array_values(array_unique(array_merge($sessionNotes, $groundNotes)));
         $mapFeatures = [];
@@ -124,15 +139,22 @@ class ReportDetailService
             $category = is_string($row->species_name) && trim($row->species_name) !== ''
                 ? $row->species_name
                 : 'Unclassified';
-            $speciesCounts[$category] = ($speciesCounts[$category] ?? 0) + 1;
+            $conf = $row->detection_confidence !== null ? round((float) $row->detection_confidence, 4) : null;
+            $aiCategory = $row->ai_category ?: $category;
+            $aiConfidence = $row->ai_confidence !== null ? round((float) $row->ai_confidence, 4) : $conf;
+            $requiresManual = (bool) ($row->requires_manual_verification ?? false)
+                || ($conf !== null && $conf < $confThreshold);
 
+            $isRejected = $row->validation_status === 'rejected';
             $isVerified = in_array($row->validation_status, ['validated', 'corrected'], true);
-            $verificationLabel = $isVerified ? 'Manually verified' : 'AI-generated';
-            if ($isVerified) {
-                $verifiedCount++;
-            } else {
-                $aiOnlyCount++;
-            }
+            $verifierName = trim((string) ($row->verifier_first_name ?? '').' '.(string) ($row->verifier_last_name ?? ''));
+
+            // Flagged or manually flagged unverified records render "AI-generated - Unverified" everywhere (IP-005b).
+            $verificationLabel = $isRejected
+                ? 'Rejected'
+                : ($isVerified
+                    ? 'Manually verified'
+                    : ($requiresManual ? 'AI-generated - Unverified' : 'AI-generated'));
 
             $treeNotesList = collect($matchNotes->get($row->tree_observation_id, []))
                 ->pluck('notes')
@@ -146,18 +168,26 @@ class ReportDetailService
             }
             $joinedNotes = $treeNotesList ? implode(' | ', $treeNotesList) : null;
 
-            $conf = $row->detection_confidence !== null ? round((float) $row->detection_confidence, 4) : null;
             $age = $row->final_estimated_age_years !== null ? round((float) $row->final_estimated_age_years, 2) : null;
             $height = $row->final_height_meters !== null ? round((float) $row->final_height_meters, 2) : null;
 
-            $detections[] = [
+            $item = [
                 'tree_observation_id' => $row->tree_observation_id,
                 'tree_code' => $row->tree_code,
                 'mission_code' => $mission->mission_code ?? $base['source_summary']['mission']['mission_code'],
                 'image_name' => $row->source_file_name ?: null,
                 'category' => $category,
                 'confidence' => $conf,
+                'ai_category' => $aiCategory,
+                'ai_confidence' => $aiConfidence,
+                'verified_category' => $isVerified ? $category : null,
+                'verified_by' => $row->verified_by,
+                'verified_by_name' => $verifierName !== '' ? $verifierName : null,
+                'verified_at' => $row->verified_at ? (string) $row->verified_at : null,
+                'rejection_reason' => $row->rejection_reason,
+                'requires_manual_verification' => $requiresManual && ! $isVerified && ! $isRejected,
                 'verification_status' => $verificationLabel,
+                'verification_status_detailed' => $isRejected ? 'Rejected' : ($isVerified ? 'Manually verified' : 'AI-generated - Unverified'),
                 'validation_status_raw' => $row->validation_status,
                 'latitude' => $lat,
                 'longitude' => $lng,
@@ -165,6 +195,20 @@ class ReportDetailService
                 'age_estimate_years' => $age,
                 'notes' => $joinedNotes,
             ];
+
+            if ($isRejected) {
+                $rejectedDetections[] = $item;
+                continue;
+            }
+
+            $speciesCounts[$category] = ($speciesCounts[$category] ?? 0) + 1;
+            if ($isVerified) {
+                $verifiedCount++;
+            } else {
+                $aiOnlyCount++;
+            }
+
+            $detections[] = $item;
 
             if ($lat !== null && $lng !== null) {
                 $mapFeatures[] = [
@@ -208,7 +252,12 @@ class ReportDetailService
             && is_string($latestPdfJob->storage_key)
             && Storage::disk($disk)->exists($latestPdfJob->storage_key);
 
-        $defaultLimitations = 'AI detections and canopy-height/age estimates include model confidence bounds and allometric approximation variance. Unverified results are labeled AI-generated pending specialist validation; missing GPS coordinates, source imagery, or age records are reported as Not available.';
+        $defaultLimitations = sprintf(
+            'AI detections below the %.0f%% confidence threshold (< %.2f) are labeled AI-generated - Unverified and require manual verification; detections >= %.2f pass without low-confidence flags. Rejected false positives are excluded from active totals while retained in audit history. Missing GPS, source imagery, or age records are reported as Not available.',
+            $confThreshold * 100,
+            $confThreshold,
+            $confThreshold,
+        );
 
         return [
             'report_id' => $report->report_id,
@@ -217,6 +266,7 @@ class ReportDetailService
             'generated_at' => CarbonImmutable::now('UTC')->toIso8601String(),
             'has_generated_pdf' => $hasGeneratedPdf,
             'pdf_file_name' => $latestPdfJob?->file_name,
+            'conf_threshold' => $confThreshold,
             'mission' => [
                 'mission_id' => $report->mission_id,
                 'mission_code' => $mission->mission_code ?? $base['source_summary']['mission']['mission_code'],
@@ -231,11 +281,13 @@ class ReportDetailService
                 'total_detections' => count($detections),
                 'manually_verified' => $verifiedCount,
                 'ai_generated' => $aiOnlyCount,
+                'rejected_count' => count($rejectedDetections),
                 'georeferenced_count' => count($mapFeatures),
                 'species_breakdown' => $speciesBreakdown,
             ],
             'field_notes' => $allFieldNotes,
             'detections' => $detections,
+            'rejected_detections' => $rejectedDetections,
             'map_geojson' => [
                 'type' => 'FeatureCollection',
                 'features' => $mapFeatures,

@@ -61,8 +61,17 @@ class TreeObservationIndexController extends Controller
         if (in_array('species', $include) || in_array('species_predictions', $include)) {
             $query->with('speciesPredictions');
         }
+        if (in_array('heights', $include) || in_array('height_estimations', $include)) {
+            $query->with('heightEstimations');
+        }
+        if (in_array('ages', $include) || in_array('age_estimations', $include)) {
+            $query->with('ageEstimations');
+        }
         if (in_array('final_species', $include)) {
             $query->with('finalSpecies');
+        }
+        if (in_array('verifier', $include)) {
+            $query->with('verifier');
         }
         if (in_array('source_media', $include)) {
             $query->with(['sourceMedia' => fn ($mediaQuery) => $mediaQuery->withCaptureLocationGeoJson()]);
