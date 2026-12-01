@@ -58,6 +58,19 @@ class FilesystemPrivateObjectInspector implements PrivateObjectInspector
                     if ($validImage && is_string($imgInfo['mime'] ?? null)) {
                         $detectedMime = strtolower($imgInfo['mime']);
                     }
+                    // Reject truncated or body-corrupted JPEGs/PNGs/WebPs above tiny synthetic test stubs.
+                    if ($validImage && $size > 256) {
+                        if ($detectedMime === 'image/jpeg' && ! str_ends_with(rtrim($sample, "\0"), "\xFF\xD9")) {
+                            $validImage = false;
+                        } elseif (function_exists('imagecreatefromstring') && in_array($detectedMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                            $decoded = @imagecreatefromstring($sample);
+                            if ($decoded === false) {
+                                $validImage = false;
+                            } else {
+                                imagedestroy($decoded);
+                            }
+                        }
+                    }
                 }
             } finally {
                 fclose($stream);

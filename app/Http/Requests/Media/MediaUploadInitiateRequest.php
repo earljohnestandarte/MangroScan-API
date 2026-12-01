@@ -2,9 +2,13 @@
 
 namespace App\Http\Requests\Media;
 
+use App\Models\User;
+use App\Services\Audit\AuditLogger;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class MediaUploadInitiateRequest extends FormRequest
 {
@@ -99,5 +103,42 @@ class MediaUploadInitiateRequest extends FormRequest
             }
         }
         $this->merge($normalized);
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'file_size_bytes.min' => 'The selected file is empty.',
+            'file_size_bytes.max' => 'File exceeds the maximum size limit.',
+            'mime_type.in' => 'Unsupported file type.',
+        ];
+    }
+
+    protected function failedValidation(Validator $validator): void
+    {
+        try {
+            $user = $this->user();
+            app(AuditLogger::class)->record(
+                action: 'media.upload.failed',
+                tableName: 'media_assets',
+                recordId: is_string($this->route('flight')) ? $this->route('flight') : null,
+                userId: $user instanceof User ? $user->user_id : null,
+                oldValues: null,
+                newValues: [
+                    'outcome' => 'failed',
+                    'file_name' => is_string($this->input('file_name')) ? Str::limit($this->input('file_name'), 200, '') : null,
+                    'mime_type' => is_string($this->input('mime_type')) ? Str::limit($this->input('mime_type'), 100, '') : null,
+                    'reason' => $validator->errors()->first() ?: 'Upload rejected.',
+                ],
+                ipAddress: $this->ip(),
+                userAgent: $this->userAgent(),
+                requestId: $this->attributes->get('request_id'),
+            );
+        } catch (Throwable) {
+            // Do not mask validation response if audit persistence fails.
+        }
+
+        parent::failedValidation($validator);
     }
 }

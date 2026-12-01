@@ -97,6 +97,23 @@ class MediaUploadCompletionService
             );
             if (! $inspection['valid_image'] || ! $mimeMatches) {
                 Storage::disk($current->storage_disk)->delete($current->storage_key);
+                $this->auditLogger->record(
+                    action: 'media.upload.failed',
+                    tableName: 'media_assets',
+                    recordId: $current->upload_id,
+                    userId: $actor->user_id,
+                    oldValues: null,
+                    newValues: [
+                        'outcome' => 'failed',
+                        'file_name' => $current->file_name,
+                        'mime_type' => $current->mime_type,
+                        'detected_mime' => $inspection['detected_mime'] ?? null,
+                        'reason' => 'The image could not be read.',
+                    ],
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                    requestId: $requestId,
+                );
                 throw ValidationException::withMessages([
                     'file' => ['The image could not be read.'],
                 ]);
@@ -108,6 +125,23 @@ class MediaUploadCompletionService
             $blocked = $detectedMime === '' || str_starts_with($detectedMime, 'text/') || str_contains($detectedMime, 'executable') || str_contains($detectedMime, 'dosexec');
             if ($blocked) {
                 Storage::disk($current->storage_disk)->delete($current->storage_key);
+                $this->auditLogger->record(
+                    action: 'media.upload.failed',
+                    tableName: 'media_assets',
+                    recordId: $current->upload_id,
+                    userId: $actor->user_id,
+                    oldValues: null,
+                    newValues: [
+                        'outcome' => 'failed',
+                        'file_name' => $current->file_name,
+                        'mime_type' => $current->mime_type,
+                        'detected_mime' => $inspection['detected_mime'] ?? null,
+                        'reason' => 'The video file could not be verified.',
+                    ],
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                    requestId: $requestId,
+                );
                 throw ValidationException::withMessages([
                     'file' => ['The video file could not be verified.'],
                 ]);

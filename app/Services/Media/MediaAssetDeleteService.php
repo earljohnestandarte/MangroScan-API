@@ -4,6 +4,7 @@ namespace App\Services\Media;
 
 use App\Exceptions\WorkflowConflictException;
 use App\Models\MediaAsset;
+use App\Models\TreeObservation;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,12 @@ class MediaAssetDeleteService
                 'processing_status' => $media->processing_status,
             ];
 
+            // DI-002: cascade soft-deletion to detections sourced from this media so no orphans remain.
+            $deletedDetectionsCount = TreeObservation::query()
+                ->where('source_media_id', $media->media_asset_id)
+                ->whereNull('deleted_at')
+                ->delete();
+
             $media->delete();
 
             $this->auditLogger->record(
@@ -49,6 +56,7 @@ class MediaAssetDeleteService
                 newValues: [
                     'is_deleted' => true,
                     'deleted_at' => (string) $media->deleted_at,
+                    'deleted_detections_count' => $deletedDetectionsCount,
                 ],
                 ipAddress: $ip,
                 userAgent: $agent,
