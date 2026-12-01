@@ -26,10 +26,14 @@ class ProcessingJob extends Model
         'output_summary',
         'started_at',
         'completed_at',
+        'failed_at',
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
         'error_message',
+        'retry_of_job_id',
+        'retry_reason',
+        'attempt_number',
         'created_by',
         'idempotency_key',
         'request_fingerprint',
@@ -43,7 +47,9 @@ class ProcessingJob extends Model
             'output_summary' => 'array',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
+            'failed_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'attempt_number' => 'integer',
         ];
     }
 

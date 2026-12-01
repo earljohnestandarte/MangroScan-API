@@ -31,10 +31,16 @@ class TreeObservation extends Model
         'crown_polygon',
         'bounding_box',
         'detection_confidence',
+        'ai_category',
+        'ai_confidence',
+        'requires_manual_verification',
         'final_species_id',
         'final_height_meters',
         'final_estimated_age_years',
         'validation_status',
+        'verified_by',
+        'verified_at',
+        'rejection_reason',
     ];
 
     /** @return array<string, string> */
@@ -43,8 +49,11 @@ class TreeObservation extends Model
         return [
             'bounding_box' => 'array',
             'detection_confidence' => 'decimal:4',
+            'ai_confidence' => 'decimal:4',
+            'requires_manual_verification' => 'boolean',
             'final_height_meters' => 'decimal:2',
             'final_estimated_age_years' => 'decimal:2',
+            'verified_at' => 'datetime',
         ];
     }
 
@@ -82,6 +91,11 @@ class TreeObservation extends Model
     public function finalSpecies(): BelongsTo
     {
         return $this->belongsTo(MangroveSpecies::class, 'final_species_id', 'species_id');
+    }
+
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by', 'user_id');
     }
 
     public function speciesPredictions(): HasMany
