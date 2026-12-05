@@ -110,6 +110,32 @@ class UserUpdateService
             if ($rolesToSync !== null) {
                 $oldRoleIds = $target->roles()->orderBy('roles.role_id')->pluck('roles.role_id')->all();
                 $newRoleIds = $rolesToSync->pluck('role_id')->sort()->values()->all();
+                $oldRoles = $target->roles()->get();
+                $oldRoleCodes = $oldRoles->pluck('role_code')->sort()->values()->all();
+                $newRoleCodes = $rolesToSync->pluck('role_code')->sort()->values()->all();
+                $oldRoleNames = $oldRoles->pluck('role_name')->sort()->values()->all();
+                $newRoleNames = $rolesToSync->pluck('role_name')->sort()->values()->all();
+
+                $removesLastAdmin = in_array('system_administrator', $oldRoleCodes, true)
+                    && ! in_array('system_administrator', $newRoleCodes, true)
+                    && $target->status === 'active';
+                if ($removesLastAdmin) {
+                    if (DB::getDriverName() === 'pgsql') {
+                        DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['last-administrator']);
+                    }
+                    $otherAdminExists = User::query()
+                        ->whereNull('deleted_at')
+                        ->where('status', 'active')
+                        ->where('user_id', '<>', $target->user_id)
+                        ->whereHas('roles', fn ($query) => $query->where('role_code', 'system_administrator'))
+                        ->exists();
+                    if (! $otherAdminExists) {
+                        throw ValidationException::withMessages([
+                            'roles' => ['At least one administrator is required.'],
+                        ]);
+                    }
+                }
+
                 $target->roles()->sync($newRoleIds);
 
                 if ($oldRoleIds !== $newRoleIds) {
@@ -125,8 +151,16 @@ class UserUpdateService
                     tableName: 'user_roles',
                     recordId: $target->user_id,
                     userId: $actor->user_id,
-                    oldValues: ['role_ids' => $oldRoleIds],
-                    newValues: ['role_ids' => $newRoleIds],
+                    oldValues: [
+                        'role_ids' => $oldRoleIds,
+                        'role_codes' => $oldRoleCodes,
+                        'role_names' => $oldRoleNames,
+                    ],
+                    newValues: [
+                        'role_ids' => $newRoleIds,
+                        'role_codes' => $newRoleCodes,
+                        'role_names' => $newRoleNames,
+                    ],
                     ipAddress: $ipAddress,
                     userAgent: $userAgent,
                     requestId: $requestId,

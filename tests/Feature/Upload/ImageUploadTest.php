@@ -51,20 +51,31 @@ class ImageUploadTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        DB::table('permissions')->insert([
+        DB::table('permissions')->insert([[
             'permission_id' => $permission,
             'permission_code' => 'users.manage',
             'permission_name' => 'users.manage',
             'created_at' => now(),
             'updated_at' => now(),
-        ]);
+        ], [
+            'permission_id' => $mediaPermission = (string) Str::uuid(),
+            'permission_code' => 'media.upload',
+            'permission_name' => 'media.upload',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]]);
 
-        DB::table('role_permissions')->insert([
+        DB::table('role_permissions')->insert([[
             'role_id' => $role,
             'permission_id' => $permission,
             'created_at' => now(),
             'updated_at' => now(),
-        ]);
+        ], [
+            'role_id' => $role,
+            'permission_id' => $mediaPermission,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]]);
 
         DB::table('user_roles')->insert([
             'user_id' => $actor,

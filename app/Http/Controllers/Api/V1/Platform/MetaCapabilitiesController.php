@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Services\Media\ImageUploadPolicy;
 use App\Services\Platform\HealthCheckService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,7 +35,10 @@ class MetaCapabilitiesController extends Controller
             'data' => [
                 'api_version' => config('mangroscan.api_version'),
                 'features' => config('mangroscan.features'),
-                'limits' => config('mangroscan.limits'),
+                'limits' => [
+                    ...config('mangroscan.limits'),
+                    'image_upload_max_bytes' => ImageUploadPolicy::maxBytes(),
+                ],
             ],
             'meta' => [
                 'request_id' => $requestId,

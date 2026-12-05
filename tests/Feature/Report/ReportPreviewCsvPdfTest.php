@@ -99,7 +99,7 @@ class ReportPreviewCsvPdfTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $specialNote = "Heavy prop roots, \"tidal\" edge\nZone José";
+        $specialNote = "=SUM(1,2), \"tidal\" edge\nZone José";
 
         $tree1 = (string) Str::uuid();
         $tree2 = (string) Str::uuid();
@@ -227,7 +227,7 @@ class ReportPreviewCsvPdfTest extends TestCase
         $this->assertSame('10.412345', $rows[1][6]);
         $this->assertSame('122.523456', $rows[1][7]);
         $this->assertSame('11.5', $rows[1][8]);
-        $this->assertSame($specialNote, $rows[1][9]);
+        $this->assertSame("'".$specialNote, $rows[1][9]);
 
         // Missing values in row 2 appear as empty strings "", never "null" or "0"
         $this->assertSame('AI-generated', $rows[2][5]);

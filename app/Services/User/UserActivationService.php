@@ -6,6 +6,7 @@ use App\Exceptions\WorkflowConflictException;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Builder;
 
 class UserActivationService
 {
@@ -29,6 +30,27 @@ class UserActivationService
                     'You cannot deactivate your own account.',
                     ['user_id' => $target->user_id],
                 );
+            }
+
+            $isAdministrator = $target->roles()
+                ->where('role_code', 'system_administrator')
+                ->exists();
+            if (! $isActive && $isAdministrator) {
+                if (DB::getDriverName() === 'pgsql') {
+                    DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['last-administrator']);
+                }
+                $otherAdminExists = User::query()
+                    ->whereNull('deleted_at')
+                    ->where('status', 'active')
+                    ->where('user_id', '<>', $target->user_id)
+                    ->whereHas('roles', fn (Builder $query) => $query->where('role_code', 'system_administrator'))
+                    ->exists();
+                if (! $otherAdminExists) {
+                    throw new WorkflowConflictException(
+                        'At least one administrator is required.',
+                        ['user_id' => $target->user_id],
+                    );
+                }
             }
 
             if ($target->status === $newStatus) {

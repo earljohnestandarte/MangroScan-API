@@ -25,6 +25,9 @@ return [
     ],
 
     'ai_services' => [
+        // Set in containers so database records containing localhost cannot
+        // accidentally route inference back into the API container itself.
+        'base_url' => env('AI_SERVICE_URL'),
         'connect_timeout_seconds' => (int) env('AI_SERVICE_CONNECT_TIMEOUT_SECONDS', 3),
         'timeout_seconds' => (int) env('AI_SERVICE_TIMEOUT_SECONDS', 10),
         'default_key' => env('AI_SERVICE_DEFAULT_KEY', '0310a5c58be36379f315b497959e1871e0a2af9ebf710aac5f5a0f2f1fa3d134'),
@@ -40,6 +43,7 @@ return [
         'disk' => env('MEDIA_UPLOAD_DISK', env('FILESYSTEM_DISK', 'local')),
         'upload_url_ttl_minutes' => (int) env('MEDIA_UPLOAD_URL_TTL_MINUTES', 30),
         'max_upload_bytes' => (int) env('MEDIA_MAX_UPLOAD_BYTES', 5_368_709_120),
+        'max_image_upload_bytes' => (int) env('MEDIA_MAX_IMAGE_UPLOAD_BYTES', 16_777_216),
     ],
 
     'exports' => [

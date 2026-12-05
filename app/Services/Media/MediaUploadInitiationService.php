@@ -68,20 +68,9 @@ class MediaUploadInitiationService
                 return $existing;
             }
 
+            $mission = SurveyMission::query()->lockForUpdate()->findOrFail($flight->mission_id);
             $currentFlight = FlightSession::query()->lockForUpdate()->findOrFail($flight->flight_session_id);
-            $mission = SurveyMission::query()->findOrFail($currentFlight->mission_id);
-            if (in_array($mission->mission_status, ['failed', 'cancelled'], true)) {
-                throw new WorkflowConflictException(
-                    "Images cannot be added to a mission with status {$mission->mission_status}.",
-                    ['mission_status' => $mission->mission_status],
-                );
-            }
-            if (! in_array($currentFlight->flight_status, ['flying', 'completed'], true)) {
-                throw new WorkflowConflictException(
-                    'Media uploads require a started or completed flight.',
-                    ['current_status' => $currentFlight->flight_status],
-                );
-            }
+            ImageUploadPolicy::assertEligible($mission, $currentFlight, $data['file_type'] === 'image');
 
             $uploadId = (string) Str::uuid();
             $canonicalExtension = match (strtolower((string) $data['mime_type'])) {

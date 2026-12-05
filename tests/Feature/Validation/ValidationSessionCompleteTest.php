@@ -119,7 +119,10 @@ class ValidationSessionCompleteTest extends TestCase
         $this->postJson($this->uri($graph['session']), ['notes' => 'Complete.'])->assertUnauthorized();
         $this->withToken($graph['token'])->postJson($this->uri($graph['session']), ['notes' => 'Complete.'])
             ->assertForbidden()->assertJsonPath('error.details.required_permission', 'validation.complete');
-        $this->assertOpen($graph['session']);
+        $this->assertOpen($graph['session'], auditCount: 1);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'access.denied', 'user_id' => $graph['actor'],
+        ]);
     }
 
     // [VAL-05] Inactive identities cannot complete sessions.
@@ -176,12 +179,12 @@ class ValidationSessionCompleteTest extends TestCase
         }
     }
 
-    private function assertOpen(string $session): void
+    private function assertOpen(string $session, int $auditCount = 0): void
     {
         $this->assertDatabaseHas('validation_sessions', [
             'validation_session_id' => $session, 'status' => 'open', 'completed_at' => null, 'completed_by' => null,
         ]);
-        $this->assertDatabaseCount('audit_logs', 0);
+        $this->assertDatabaseCount('audit_logs', $auditCount);
     }
 
     private function uri(string $session): string

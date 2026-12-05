@@ -32,6 +32,10 @@ class UserDeleteService
                 ->lockForUpdate()
                 ->findOrFail($authorizedTarget->user_id);
 
+            if (DB::getDriverName() === 'pgsql') {
+                DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['last-administrator']);
+            }
+
             if ($target->user_id === $actor->user_id) {
                 $isAdmin = $target->roles->contains(fn ($role): bool => $role->role_code === 'system_administrator');
                 if ($isAdmin) {

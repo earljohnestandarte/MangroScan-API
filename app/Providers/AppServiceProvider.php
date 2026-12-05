@@ -68,39 +68,25 @@ class AppServiceProvider extends ServiceProvider
                 ->by(($request->user()?->getAuthIdentifier() ?? 'guest').'|'.$request->ip());
         });
 
-        $this->app->booted(function () {
-            Route::options('storage/{path}', function () {
-                return response('', 200)
-                    ->header('Access-Control-Allow-Origin', '*')
-                    ->header('Access-Control-Allow-Methods', 'PUT, GET, OPTIONS')
-                    ->header('Access-Control-Allow-Headers', '*');
-            })->where('path', '.*');
+        // Override Laravel's local receiver to stream the body instead of reading it into a string.
+        $this->app->booted(function (): void {
+            if ($this->app->routesAreCached()) {
+                return;
+            }
 
             Route::put('storage/{path}', function (Request $request, string $path) {
                 abort_unless($request->boolean('upload') && $request->hasValidRelativeSignature(), 403);
 
-                $disk = config('mangroscan.media.disk', 'local');
-                $content = $request->getContent();
-                if ($content !== '') {
-                    Storage::disk($disk)->put($path, $content);
-                    return response()->noContent()
-                        ->header('Access-Control-Allow-Origin', '*')
-                        ->header('Access-Control-Allow-Methods', 'PUT, GET, OPTIONS')
-                        ->header('Access-Control-Allow-Headers', '*');
+                $stream = $request->getContent(true);
+                abort_unless(is_resource($stream), 400, 'Unable to open upload stream.');
+                try {
+                    $stored = Storage::disk('local')->put($path, $stream);
+                    abort_unless($stored, 503, 'Private storage could not store the file.');
+                } finally {
+                    fclose($stream);
                 }
 
-                $stream = fopen('php://input', 'rb');
-                if ($stream) {
-                    Storage::disk($disk)->put($path, $stream);
-                    if (is_resource($stream)) {
-                        fclose($stream);
-                    }
-                    return response()->noContent()
-                        ->header('Access-Control-Allow-Origin', '*')
-                        ->header('Access-Control-Allow-Methods', 'PUT, GET, OPTIONS')
-                        ->header('Access-Control-Allow-Headers', '*');
-                }
-                abort(400, 'Unable to open upload stream');
+                return response()->noContent()->header('Access-Control-Allow-Origin', '*');
             })->where('path', '.*')->name('storage.local.upload');
         });
     }

@@ -120,6 +120,46 @@ class Yolo26BlackBoxReliabilityTest extends TestCase
         $this->assertArrayHasKey('segmentation_polygon', $firstItem['region_coordinates']);
     }
 
+    public function test_existing_duplicate_image_assets_do_not_create_duplicate_detections(): void
+    {
+        Storage::fake('local');
+        $graph = $this->createGraph(withSecondMedia: true);
+        $assets = DB::table('media_assets')->where('flight_session_id', $graph['flight_id'])->get();
+        $bytes = 'identical-image-fixture-bytes';
+        foreach ($assets as $asset) {
+            Storage::disk('local')->put($asset->storage_key, $bytes);
+            DB::table('media_assets')->where('media_asset_id', $asset->media_asset_id)->update([
+                'checksum_sha256' => hash('sha256', $bytes),
+                'file_size_bytes' => strlen($bytes),
+            ]);
+        }
+        Http::fake([
+            '*/api/v1/analyze/image*' => Http::response([
+                'status' => 'ok',
+                'trees_detected' => 1,
+                'detections' => [[
+                    'bbox' => ['x1' => 10, 'y1' => 20, 'x2' => 110, 'y2' => 140],
+                    'confidence' => 0.88,
+                    'species_name' => 'Rhizophora',
+                ]],
+            ]),
+        ]);
+
+        $queued = $this->withToken($graph['token'])->withHeader('Idempotency-Key', 'duplicate-image-job')->postJson('/api/v1/processing-jobs', [
+            'mission_id' => $graph['mission_id'],
+            'flight_session_id' => $graph['flight_id'],
+            'job_type' => 'detection',
+            'media_ids' => $assets->pluck('media_asset_id')->all(),
+        ])->assertAccepted();
+        $job = $queued->json('data.processing_job_id');
+        app(ProcessingJobExecutionService::class)->execute($job);
+
+        $this->assertDatabaseHas('processing_jobs', ['processing_job_id' => $job, 'job_status' => 'completed']);
+        $this->assertSame(1, DB::table('tree_observations')->where('mission_id', $graph['mission_id'])->whereNull('deleted_at')->count());
+        $summary = DB::table('processing_jobs')->where('processing_job_id', $job)->value('output_summary');
+        $this->assertSame(1, json_decode($summary, true, flags: JSON_THROW_ON_ERROR)['trees_detected']);
+    }
+
     public function test_ip004a_rejects_out_of_range_confidence_without_corrupting_db(): void
     {
         Storage::fake('local');
