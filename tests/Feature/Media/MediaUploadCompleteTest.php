@@ -5,6 +5,7 @@ namespace Tests\Feature\Media;
 use App\Contracts\Media\PrivateObjectInspector;
 use App\Exceptions\DownstreamServiceException;
 use App\Models\User;
+use App\Services\Media\ImageUploadPolicy;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ class MediaUploadCompleteTest extends TestCase
     public function test_it_finalizes_a_verified_private_object(): void
     {
         Storage::fake('local');
-        $bytes = base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=');
+        $bytes = $this->validJpeg();
         $graph = $this->createGraph(size: strlen($bytes), checksum: hash('sha256', $bytes));
         Storage::disk('local')->put($graph['storage_key'], $bytes);
         $response = $this->withToken($graph['token'])
@@ -142,6 +143,57 @@ class MediaUploadCompleteTest extends TestCase
         $this->complete($corruptJpg, 'corrupt-jpg')->assertUnprocessable()
             ->assertJsonPath('error.details.file.0', 'The image could not be read.');
         $this->assertDatabaseCount('media_assets', 0);
+    }
+
+    public function test_image_at_the_configured_byte_limit_finalizes_without_changing_its_size(): void
+    {
+        Storage::fake('local');
+        $jpeg = $this->validJpeg();
+        $bytes = str_pad($jpeg, ImageUploadPolicy::maxBytes(), "\0");
+        $graph = $this->createGraph(size: strlen($bytes), checksum: hash('sha256', $bytes));
+        Storage::disk('local')->put($graph['storage_key'], $bytes);
+
+        $this->complete($graph, 'full-size')->assertCreated()
+            ->assertJsonPath('data.file_size_bytes', ImageUploadPolicy::maxBytes());
+        $this->assertSame(ImageUploadPolicy::maxBytes(), Storage::disk('local')->size($graph['storage_key']));
+    }
+
+    public function test_exif_zero_is_distinct_from_missing_gps_and_duplicates_are_rejected(): void
+    {
+        if (! function_exists('exif_read_data')) {
+            $this->markTestSkipped('The EXIF extension is required for embedded GPS extraction.');
+        }
+        Storage::fake('local');
+        $jpeg = $this->validJpeg();
+        $tag = fn (int $id, int $type, int $count, int $value): string => pack('vvVV', $id, $type, $count, $value);
+        $gps = 'II'.pack('vV', 42, 8).pack('v', 1).$tag(0x8825, 4, 1, 26).pack('V', 0)
+            .pack('v', 4).$tag(1, 2, 2, ord('N')).$tag(2, 5, 3, 80).$tag(3, 2, 2, ord('E')).$tag(4, 5, 3, 104)
+            .pack('V', 0).str_repeat(pack('VV', 0, 1), 6);
+        $exif = "Exif\0\0".$gps;
+        $withGps = substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2);
+        $graph = $this->createGraph(size: strlen($withGps), checksum: hash('sha256', $withGps));
+        DB::table('media_upload_sessions')->where('flight_session_id', $graph['flight_id'])->update(['capture_location' => null]);
+        Storage::disk('local')->put($graph['storage_key'], $withGps);
+        $zero = $this->complete($graph, 'exif-zero')->assertCreated()->assertJsonPath('data.metadata.location_source', 'exif');
+        $this->assertEquals([0, 0], $zero->json('data.capture_location.coordinates'));
+
+        $duplicateKey = DB::table('media_upload_sessions')->where('upload_id', $graph['sibling_upload_id'])->value('storage_key');
+        Storage::disk('local')->put($duplicateKey, $withGps);
+        $this->complete([...$graph, 'upload_id' => $graph['sibling_upload_id']], 'duplicate')->assertConflict()
+            ->assertJsonPath('error.message', 'This image has already been uploaded.');
+        Storage::disk('local')->assertMissing($duplicateKey);
+        $this->assertDatabaseCount('media_assets', 1);
+
+        $missing = $this->createGraph(size: strlen($jpeg), checksum: hash('sha256', $jpeg), prefix: 'no-gps-');
+        DB::table('media_upload_sessions')->where('upload_id', $missing['upload_id'])->update(['capture_location' => null]);
+        Storage::disk('local')->put($missing['storage_key'], $jpeg);
+        $this->app['auth']->forgetGuards();
+        $this->complete($missing, 'missing-gps')->assertCreated()->assertJsonPath('data.capture_location', null);
+    }
+
+    private function validJpeg(): string
+    {
+        return base64_decode('/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8qqKKKAP/2Q==', true);
     }
 
     // [MEDIA-03] Completion checksum cannot contradict initiation evidence.
@@ -325,7 +377,7 @@ class MediaUploadCompleteTest extends TestCase
         $drone = (string) Str::uuid();
         $flight = (string) Str::uuid();
         DB::table('survey_sites')->insert(['site_id' => $site, 'organization_id' => $org, 'site_name' => $code, 'site_code' => $code.'-SITE', 'province' => 'Negros Oriental', 'city_municipality' => 'Dumaguete City', 'environment_type' => 'estuarine', 'status' => 'active', 'created_by' => $actor, 'created_at' => now(), 'updated_at' => now()]);
-        DB::table('survey_missions')->insert(['mission_id' => $mission, 'site_id' => $site, 'mission_code' => $code.'-MSN', 'mission_title' => $code, 'mission_objective' => 'Finalize evidence.', 'mission_status' => 'completed', 'created_by' => $actor, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('survey_missions')->insert(['mission_id' => $mission, 'site_id' => $site, 'mission_code' => $code.'-MSN', 'mission_title' => $code, 'mission_objective' => 'Finalize evidence.', 'mission_status' => 'planned', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('drones')->insert(['drone_id' => $drone, 'organization_id' => $org, 'drone_name' => $code, 'model' => 'Test', 'serial_number' => $code.'-DRONE', 'status' => 'available', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('flight_sessions')->insert(['flight_session_id' => $flight, 'mission_id' => $mission, 'drone_id' => $drone, 'pilot_user_id' => $actor, 'flight_code' => $code.'-FLT', 'flight_status' => 'completed', 'quality_status' => 'acceptable', 'created_at' => now(), 'updated_at' => now()]);
 

@@ -94,7 +94,10 @@ class ProcessingJobExecutionService
             }
 
             $apiKey = $this->resolveApiKey($aiService);
-            $baseUrl = $aiService?->base_url ?: 'http://127.0.0.1:8001';
+            $configuredBaseUrl = config('mangroscan.ai_services.base_url');
+            $baseUrl = is_string($configuredBaseUrl) && trim($configuredBaseUrl) !== ''
+                ? trim($configuredBaseUrl)
+                : ($aiService?->base_url ?: 'http://127.0.0.1:8001');
             $confThreshold = $this->runtimeConfig->confidenceThreshold();
 
             $runs = ModelRun::query()
@@ -210,9 +213,9 @@ class ProcessingJobExecutionService
 
             // Stage 2: Single atomic transaction persists observations, species, confidence flags, and job status (IP-004c).
             $completedAt = now('UTC');
-            DB::transaction(function () use ($job, $jobId, $staged, $confThreshold, $completedAt, $totalTrees, $totalFrames, $totalProcessingMs, $lastAnnotatedUrl, &$flaggedCount): void {
+            DB::transaction(function () use ($job, $jobId, $staged, $confThreshold, $completedAt, &$totalTrees, $totalFrames, $totalProcessingMs, $lastAnnotatedUrl, &$flaggedCount): void {
                 foreach ($staged as $entry) {
-                    $flaggedCount += $this->persistAssetObservations(
+                    $assetFlags = $this->persistAssetObservations(
                         job: $job,
                         asset: $entry['asset'],
                         runId: $entry['runId'],
@@ -221,6 +224,11 @@ class ProcessingJobExecutionService
                         confThreshold: $confThreshold,
                         now: $completedAt,
                     );
+                    if ($assetFlags === null) {
+                        $totalTrees -= $entry['treeCount'];
+                    } else {
+                        $flaggedCount += $assetFlags;
+                    }
 
                     DB::table('model_runs')
                         ->where('processing_job_id', $jobId)
@@ -491,11 +499,25 @@ class ProcessingJobExecutionService
         array $detections,
         float $confThreshold,
         mixed $now,
-    ): int {
+    ): ?int {
         $mission = $job->mission;
         $siteId = $mission?->site_id;
         if (! $mission || ! $siteId) {
             return 0;
+        }
+
+        // Older uploads can contain duplicate asset rows. Keep one active observation set per source image.
+        if ($asset->file_type === 'image' && $asset->checksum_sha256 !== null
+            && DB::table('tree_observations as observation')
+                ->join('media_assets as source', 'source.media_asset_id', '=', 'observation.source_media_id')
+                ->where('observation.mission_id', $job->mission_id)
+                ->where('source.file_type', 'image')
+                ->where('source.checksum_sha256', $asset->checksum_sha256)
+                ->where('observation.source_media_id', '<>', $asset->media_asset_id)
+                ->whereNull('observation.deleted_at')
+                ->where('observation.is_deleted', false)
+                ->exists()) {
+            return null;
         }
 
         $baseLng = 123.154055;
@@ -508,7 +530,7 @@ class ProcessingJobExecutionService
                 ->selectRaw('ST_X(capture_location) AS lng, ST_Y(capture_location) AS lat')
                 ->first();
 
-            if (! $geo || ! $geo->lng) {
+            if (! $geo || $geo->lng === null || $geo->lat === null) {
                 $geo = DB::table('survey_sites')
                     ->where('site_id', $siteId)
                     ->whereNotNull('center_point')
@@ -516,7 +538,7 @@ class ProcessingJobExecutionService
                     ->first();
             }
 
-            if ($geo && $geo->lng) {
+            if ($geo && $geo->lng !== null && $geo->lat !== null) {
                 $baseLng = (float) $geo->lng;
                 $baseLat = (float) $geo->lat;
             }

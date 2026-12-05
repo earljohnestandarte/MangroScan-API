@@ -4,6 +4,7 @@ namespace App\Http\Requests\Media;
 
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Media\ImageUploadPolicy;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -36,10 +37,11 @@ class MediaUploadInitiateRequest extends FormRequest
         $imageMimes = ['image/jpeg', 'image/png', 'image/tiff', 'image/webp'];
         $videoMimes = ['video/mp4', 'video/quicktime'];
         $fileType = $this->input('file_type');
+        $image = $fileType === 'image';
         $mimeType = is_string($this->input('mime_type')) ? Str::lower(trim($this->input('mime_type'))) : '';
 
         return [
-            'file_name' => ['required', 'string', 'max:255', function ($attribute, $value, $fail) use ($mimeType): void {
+            'file_name' => ['required', 'string', 'max:255', function ($attribute, $value, $fail) use ($mimeType, $image): void {
                 if (! is_string($value)) {
                     return;
                 }
@@ -52,7 +54,7 @@ class MediaUploadInitiateRequest extends FormRequest
                 if (count($segments) > 2) {
                     foreach (array_slice($segments, 1) as $segmentExt) {
                         if (in_array($segmentExt, self::DANGEROUS_EXTENSIONS, true)) {
-                            $fail('Unsupported file type or dangerous extension.');
+                            $fail($image ? ImageUploadPolicy::UNSUPPORTED_TYPE : 'Unsupported file type or dangerous extension.');
 
                             return;
                         }
@@ -60,13 +62,13 @@ class MediaUploadInitiateRequest extends FormRequest
                 }
                 $extension = strtolower(pathinfo($value, PATHINFO_EXTENSION));
                 if (in_array($extension, self::DANGEROUS_EXTENSIONS, true)) {
-                    $fail('Unsupported file type or dangerous extension.');
+                    $fail($image ? ImageUploadPolicy::UNSUPPORTED_TYPE : 'Unsupported file type or dangerous extension.');
 
                     return;
                 }
                 $allowedForMime = self::MIME_EXTENSIONS[$mimeType] ?? null;
                 if ($allowedForMime !== null && ($extension === '' || ! in_array($extension, $allowedForMime, true))) {
-                    $fail('The '.$attribute.' extension must match the declared media type.');
+                    $fail($image ? ImageUploadPolicy::UNSUPPORTED_TYPE : 'The '.$attribute.' extension must match the declared media type.');
                 }
             }],
             'file_type' => ['required', 'string', Rule::in(['image', 'video'])],
@@ -76,7 +78,7 @@ class MediaUploadInitiateRequest extends FormRequest
             ],
             'file_size_bytes' => [
                 'required', 'integer', 'min:1',
-                'max:'.max(1, (int) config('mangroscan.media.max_upload_bytes')),
+                'max:'.($image ? ImageUploadPolicy::maxBytes() : max(1, (int) config('mangroscan.media.max_upload_bytes'))),
             ],
             'checksum_sha256' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9a-f]{64}$/'],
             'capture_location' => ['sometimes', 'nullable', 'array'],
@@ -108,10 +110,14 @@ class MediaUploadInitiateRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
+        $image = $this->input('file_type') === 'image';
+
         return [
             'file_size_bytes.min' => 'The selected file is empty.',
-            'file_size_bytes.max' => 'File exceeds the maximum size limit.',
-            'mime_type.in' => 'Unsupported file type.',
+            'file_size_bytes.max' => $image
+                ? 'File exceeds the maximum size of '.ImageUploadPolicy::maxSizeLabel().'.'
+                : 'File exceeds the maximum size limit.',
+            'mime_type.in' => $image ? ImageUploadPolicy::UNSUPPORTED_TYPE : 'Unsupported file type.',
         ];
     }
 

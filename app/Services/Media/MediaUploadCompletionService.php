@@ -4,8 +4,10 @@ namespace App\Services\Media;
 
 use App\Contracts\Media\PrivateObjectInspector;
 use App\Exceptions\WorkflowConflictException;
+use App\Models\FlightSession;
 use App\Models\MediaAsset;
 use App\Models\MediaUploadSession;
+use App\Models\SurveyMission;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
@@ -148,7 +150,7 @@ class MediaUploadCompletionService
             }
         }
 
-        return DB::transaction(function () use ($current, $actor, $idempotencyKey, $fingerprint, $inspection, $ipAddress, $userAgent, $requestId): MediaAsset {
+        $result = DB::transaction(function () use ($current, $actor, $idempotencyKey, $fingerprint, $inspection, $ipAddress, $userAgent, $requestId): MediaAsset|WorkflowConflictException {
             $this->lockIdempotency($actor->user_id, $idempotencyKey);
             $this->assertKeyAvailableForSession($actor->user_id, $current->upload_id, $idempotencyKey);
 
@@ -168,6 +170,43 @@ class MediaUploadCompletionService
                 );
             }
 
+            $flight = FlightSession::query()->findOrFail($locked->flight_session_id);
+            $mission = SurveyMission::query()->lockForUpdate()->findOrFail($flight->mission_id);
+            $flight = FlightSession::query()->lockForUpdate()->findOrFail($locked->flight_session_id);
+            $image = $locked->file_type === 'image';
+            try {
+                ImageUploadPolicy::assertEligible($mission, $flight, $image);
+                if ($image && $this->duplicateImageExists($mission->mission_id, $inspection['checksum_sha256'])) {
+                    throw new WorkflowConflictException('This image has already been uploaded.');
+                }
+            } catch (WorkflowConflictException $failure) {
+                DB::table('media_upload_sessions')->where('upload_id', $locked->upload_id)->update([
+                    'upload_status' => 'failed',
+                    'updated_at' => now('UTC'),
+                ]);
+                $this->auditLogger->record(
+                    action: 'media.upload.failed',
+                    tableName: 'media_upload_sessions',
+                    recordId: $locked->upload_id,
+                    userId: $actor->user_id,
+                    oldValues: null,
+                    newValues: ['file_name' => $locked->file_name, 'reason' => $failure->getMessage()],
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                    requestId: $requestId,
+                );
+
+                return $failure;
+            }
+
+            $metadata = $locked->metadata;
+            $location = $this->captureLocation($locked);
+            $embeddedLocation = $image && $location === null ? ($inspection['capture_location'] ?? null) : null;
+            if ($embeddedLocation !== null) {
+                $location = $this->json($embeddedLocation);
+                $metadata = [...($metadata ?? []), 'location_source' => 'exif'];
+            }
+
             $mediaId = (string) str()->uuid();
             $timestamp = now('UTC')->toIso8601String();
             $values = [
@@ -180,31 +219,35 @@ class MediaUploadCompletionService
                 'file_size_bytes' => $locked->file_size_bytes,
                 'storage_key' => $locked->storage_key,
                 'checksum_sha256' => $inspection['checksum_sha256'],
-                'capture_location' => DB::getDriverName() === 'pgsql' ? null : $this->captureLocation($locked),
+                'capture_location' => $location,
                 'captured_at' => $locked->captured_at?->utc()->toIso8601String(),
-                'metadata' => $this->json($locked->metadata),
+                'metadata' => $this->json($metadata),
                 'quality_status' => 'pending',
                 'processing_status' => 'pending',
                 'created_at' => $timestamp,
                 'updated_at' => $timestamp,
             ];
             if (DB::getDriverName() === 'pgsql') {
+                $columns = [];
+                $bindings = [];
+                foreach ($values as $column => $value) {
+                    if ($column !== 'capture_location') {
+                        $columns[] = DB::raw('?');
+                        $bindings[] = $value;
+                    } elseif ($embeddedLocation !== null) {
+                        $columns[] = DB::raw('ST_SetSRID(ST_GeomFromGeoJSON(?), 4326)');
+                        $bindings[] = $value;
+                    } else {
+                        $columns[] = 'capture_location';
+                    }
+                }
                 DB::table('media_assets')->insertUsing(
                     array_keys($values),
                     DB::query()
                         ->from('media_upload_sessions')
                         ->where('upload_id', $locked->upload_id)
-                        ->select(array_map(
-                            static fn (string $column) => $column === 'capture_location'
-                                ? DB::raw('capture_location')
-                                : DB::raw('?'),
-                            array_keys($values),
-                        ))
-                        ->addBinding(array_values(array_filter(
-                            $values,
-                            static fn (mixed $value, string $column): bool => $column !== 'capture_location',
-                            ARRAY_FILTER_USE_BOTH,
-                        )), 'select'),
+                        ->select($columns)
+                        ->addBinding($bindings, 'select'),
                 );
             } else {
                 DB::table('media_assets')->insert($values);
@@ -242,6 +285,26 @@ class MediaUploadCompletionService
 
             return MediaAsset::query()->withCaptureLocationGeoJson()->findOrFail($mediaId);
         });
+
+        if ($result instanceof WorkflowConflictException) {
+            Storage::disk($current->storage_disk)->delete($current->storage_key);
+
+            throw $result;
+        }
+
+        return $result;
+    }
+
+    private function duplicateImageExists(string $missionId, string $checksum): bool
+    {
+        return DB::table('media_assets')
+            ->join('flight_sessions', 'flight_sessions.flight_session_id', '=', 'media_assets.flight_session_id')
+            ->where('flight_sessions.mission_id', $missionId)
+            ->where('media_assets.file_type', 'image')
+            ->where('media_assets.checksum_sha256', $checksum)
+            ->where('media_assets.is_deleted', false)
+            ->whereNull('media_assets.deleted_at')
+            ->exists();
     }
 
     private function assertSameCompletion(MediaUploadSession $session, string $key, string $fingerprint): void

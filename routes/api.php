@@ -505,6 +505,7 @@ Route::prefix('v1')->group(function () {
         ->middleware([
             'auth:sanctum',
             EnsureActiveIdentity::class,
+            \App\Http\Middleware\AuthorizeImageUpload::class,
             'throttle:auth.authenticated',
         ]);
 

@@ -10,12 +10,14 @@ use Database\Seeders\RbacSeedData;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\Support\BuildsApiIdentity;
 use Tests\TestCase;
 
 class RbacSeederTest extends TestCase
 {
-    use RefreshDatabase;
+    use BuildsApiIdentity, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -71,6 +73,158 @@ class RbacSeederTest extends TestCase
             $this->assertSame([RbacSeedData::ROLES[$definition['role']]['name']], $access['roles']);
             $this->assertSame($expected, $access['permissions']);
         }
+    }
+
+    public function test_seeded_researcher_can_archive_a_planned_mission_and_keep_its_history(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $researcher = User::query()->where('email', 'researcher@mangroscan.test')->firstOrFail();
+        $mission = $this->missionLineage($researcher->organization_id, $researcher->user_id, 'RBAC-ARCHIVE');
+        $path = '/api/v1/missions/'.$mission['mission_id'];
+        $token = $this->login($researcher->email);
+
+        $this->app['auth']->forgetGuards();
+        $permissions = $this->withToken($token)->getJson('/api/v1/auth/permissions')
+            ->assertOk()->json('data.permissions');
+        $this->assertContains('missions.delete', $permissions);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->deleteJson($path)->assertConflict();
+        $this->assertDatabaseHas('survey_missions', ['mission_id' => $mission['mission_id'], 'deleted_at' => null]);
+
+        DB::table('survey_missions')->where('mission_id', $mission['mission_id'])->update([
+            'mission_status' => 'planned',
+            'approved_by' => $researcher->user_id,
+        ]);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->deleteJson($path)->assertNoContent();
+
+        $this->assertSoftDeleted('survey_missions', ['mission_id' => $mission['mission_id']]);
+        $this->assertDatabaseHas('flight_sessions', ['flight_session_id' => $mission['flight_id']]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'mission.delete',
+            'record_id' => $mission['mission_id'],
+            'user_id' => $researcher->user_id,
+        ]);
+        $this->assertNotContains($mission['mission_id'], array_column(
+            $this->withToken($token)->getJson('/api/v1/missions')->assertOk()->json('data'),
+            'mission_id',
+        ));
+    }
+
+    public function test_ac002_researcher_denials_preserve_records_and_audit_each_attempt(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        Storage::fake('public');
+        $researcher = User::query()->where('email', 'researcher@mangroscan.test')->firstOrFail();
+        $mission = $this->missionLineage($researcher->organization_id, $researcher->user_id, 'QA-AC02');
+        $admin = RbacSeedData::USERS['admin@mangroscan.test']['id'];
+        $session = (string) Str::uuid();
+        $detection = (string) Str::uuid();
+        DB::table('validation_sessions')->insert([
+            'validation_session_id' => $session,
+            'mission_id' => $mission['mission_id'], 'site_id' => $mission['site_id'],
+            'validated_by' => RbacSeedData::USERS['specialist@mangroscan.test']['id'],
+            'validation_date' => now()->toDateString(), 'method' => 'ground_survey', 'status' => 'open',
+        ]);
+        DB::table('tree_observations')->insert([
+            'tree_observation_id' => $detection,
+            'mission_id' => $mission['mission_id'], 'flight_session_id' => $mission['flight_id'],
+            'tree_code' => 'QA-AC02-001', 'validation_status' => 'unvalidated', 'detection_confidence' => 0.85,
+            'tree_location' => DB::getDriverName() === 'pgsql'
+                ? DB::raw('ST_SetSRID(ST_MakePoint(123.2, 9.1), 4326)')
+                : json_encode(['type' => 'Point', 'coordinates' => [123.2, 9.1]]),
+        ]);
+        $token = $this->login($researcher->email);
+        $requests = [
+            ['GET', '/api/v1/users', 'users.manage'],
+            ['POST', '/api/v1/missions', 'missions.create'],
+            ['PATCH', '/api/v1/missions/'.$mission['mission_id'], 'missions.update'],
+            ['POST', '/api/v1/flights/'.$mission['flight_id'].'/media/uploads', 'media.upload'],
+            ['POST', '/api/v1/uploads/image', 'media.upload'],
+            ['POST', '/api/v1/processing-jobs', 'processing_jobs.create'],
+            ['POST', '/api/v1/validation-sessions/'.$session.'/decisions', 'validation.decide'],
+            ['GET', '/api/v1/audit-logs', 'audit.read'],
+            ['DELETE', '/api/v1/users/'.$admin, 'users.manage'],
+        ];
+
+        foreach ($requests as $index => [$method, $url, $permission]) {
+            $requestId = 'qa-researcher-denial-'.$index;
+            $this->app['auth']->forgetGuards();
+            $this->withToken($token)->withHeader('X-Request-ID', $requestId)->json($method, $url)
+                ->assertForbidden()->assertJsonPath('error.details.required_permission', $permission);
+            $this->assertDatabaseHas('audit_logs', [
+                'action' => 'access.denied', 'user_id' => $researcher->user_id, 'request_id' => $requestId,
+            ]);
+        }
+
+        $this->assertSame(count($requests), DB::table('audit_logs')
+            ->where('action', 'access.denied')->where('user_id', $researcher->user_id)->count());
+        $this->assertDatabaseHas('users', ['user_id' => $admin, 'deleted_at' => null]);
+        $this->assertDatabaseHas('survey_missions', [
+            'mission_id' => $mission['mission_id'], 'mission_title' => 'QA-AC02 Mission',
+        ]);
+        $this->assertDatabaseCount('survey_missions', 1);
+        $this->assertDatabaseCount('media_upload_sessions', 0);
+        $this->assertDatabaseCount('media_assets', 0);
+        $this->assertDatabaseCount('processing_jobs', 0);
+        $this->assertDatabaseCount('validation_matches', 0);
+        $this->assertDatabaseHas('tree_observations', [
+            'tree_observation_id' => $detection, 'validation_status' => 'unvalidated', 'final_species_id' => null,
+        ]);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    // [UM-003c] The last active administrator cannot be demoted or deactivated.
+    public function test_last_administrator_cannot_be_demoted_or_deactivated(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $admin = User::query()->where('email', 'admin@mangroscan.test')->firstOrFail();
+        $researcherRoleId = DB::table('roles')
+            ->where('role_code', 'researcher')
+            ->value('role_id');
+        $token = $this->login($admin->email);
+
+        $this->withToken($token)
+            ->putJson('/api/v1/users/'.$admin->user_id.'/roles', ['role_ids' => [$researcherRoleId]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['role_ids'], 'error.details');
+        $this->assertDatabaseHas('user_roles', [
+            'user_id' => $admin->user_id,
+            'role_id' => RbacSeedData::ROLES['system_administrator']['id'],
+        ]);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)
+            ->postJson('/api/v1/users/'.$admin->user_id.'/activation', [
+                'is_active' => false,
+                'reason' => 'Administrator protection check',
+            ])
+            ->assertConflict()
+            ->assertJsonPath('error.message', 'You cannot deactivate your own account.');
+        $this->assertDatabaseHas('users', [
+            'user_id' => $admin->user_id,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_qa_migration_revokes_stale_built_in_researcher_grants_only(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $researcher = User::query()->where('email', 'researcher@mangroscan.test')->firstOrFail();
+        $role = $researcher->roles()->firstOrFail();
+        $staleGrant = DB::table('permissions')->where('permission_code', 'missions.create')->value('permission_id');
+        $role->permissions()->attach($staleGrant);
+
+        $migration = require database_path('migrations/2026_12_02_000004_enforce_researcher_qa_permission_denials.php');
+        $migration->up();
+        $this->assertDatabaseMissing('role_permissions', ['role_id' => $role->role_id, 'permission_id' => $staleGrant]);
+
+        $access = app(EffectiveAccessService::class)->rolesAndPermissions($researcher);
+        $this->assertContains('reports.generate', $access['permissions']);
+        $this->assertNotContains('missions.create', $access['permissions']);
+        $operator = User::query()->where('email', 'operator@mangroscan.test')->firstOrFail();
+        $this->assertContains('media.upload', app(EffectiveAccessService::class)->rolesAndPermissions($operator)['permissions']);
     }
 
     // [AUTH-01, AUTH-02, AUTH-08] Every seeded role can authenticate and refresh its effective access.

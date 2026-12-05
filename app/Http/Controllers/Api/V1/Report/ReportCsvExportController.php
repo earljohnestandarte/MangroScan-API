@@ -63,16 +63,16 @@ class ReportCsvExportController extends Controller
             $age = $det['age_estimate_years'] !== null ? (string) $det['age_estimate_years'] : '';
 
             $row = [
-                (string) ($det['mission_code'] ?? $missionCode),
-                (string) ($det['image_name'] ?? ''),
-                (string) ($det['tree_code'] ?: $det['tree_observation_id']),
-                (string) ($det['category'] ?? ''),
+                $this->csvText((string) ($det['mission_code'] ?? $missionCode)),
+                $this->csvText((string) ($det['image_name'] ?? '')),
+                $this->csvText((string) ($det['tree_code'] ?: $det['tree_observation_id'])),
+                $this->csvText((string) ($det['category'] ?? '')),
                 $confidence,
-                (string) ($det['verification_status'] ?? 'AI-generated'),
+                $this->csvText((string) ($det['verification_status'] ?? 'AI-generated')),
                 $lat,
                 $lng,
                 $age,
-                (string) ($det['notes'] ?? ''),
+                $this->csvText((string) ($det['notes'] ?? '')),
             ];
             if ($includeComparison) {
                 $aiConf = isset($det['ai_confidence']) && $det['ai_confidence'] !== null ? (string) $det['ai_confidence'] : '';
@@ -115,5 +115,10 @@ class ReportCsvExportController extends Controller
             'Content-Length' => (string) strlen($csv),
             'Cache-Control' => 'private, no-store, max-age=0',
         ]);
+    }
+
+    private function csvText(string $value): string
+    {
+        return preg_match('/^[\s]*[=+\-@]/', $value) === 1 ? "'".$value : $value;
     }
 }

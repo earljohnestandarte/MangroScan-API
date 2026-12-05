@@ -41,6 +41,7 @@ class MetaCapabilitiesTest extends TestCase
                     ],
                     'limits' => [
                         'pagination_per_page_max' => 100,
+                        'image_upload_max_bytes' => 16_777_216,
                     ],
                 ],
                 'meta' => [

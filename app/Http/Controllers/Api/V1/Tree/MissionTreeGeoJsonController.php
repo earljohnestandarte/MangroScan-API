@@ -38,11 +38,23 @@ class MissionTreeGeoJsonController extends Controller
         }
 
         $features = $query->orderBy('tree_code')->orderBy('tree_observation_id')->get()
-            ->map(fn (TreeObservation $tree): array => [
-                'type' => 'Feature',
-                'id' => $tree->tree_observation_id,
-                'geometry' => $this->geometry($tree->tree_location_geojson ?? $tree->tree_location),
-                'properties' => [
+            ->map(function (TreeObservation $tree): ?array {
+                $geometry = $this->geometry($tree->tree_location_geojson ?? $tree->tree_location);
+                if (($geometry['type'] ?? null) === 'Point') {
+                    $coordinates = $geometry['coordinates'] ?? null;
+                    if (! is_array($coordinates)
+                        || count($coordinates) !== 2
+                        || abs((float) ($coordinates[0] ?? 999)) < 0.0001
+                        && abs((float) ($coordinates[1] ?? 999)) < 0.0001) {
+                        return null;
+                    }
+                }
+
+                return [
+                    'type' => 'Feature',
+                    'id' => $tree->tree_observation_id,
+                    'geometry' => $geometry,
+                    'properties' => [
                     'tree_observation_id' => $tree->tree_observation_id,
                     'tree_entity_id' => $tree->tree_entity_id,
                     'tree_code' => $tree->tree_code,
@@ -52,8 +64,12 @@ class MissionTreeGeoJsonController extends Controller
                     'final_height_meters' => $tree->final_height_meters,
                     'final_estimated_age_years' => $tree->final_estimated_age_years,
                     'validation_status' => $tree->validation_status,
-                ],
-            ])->all();
+                    ],
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
 
         $response = response()->json([
             'type' => 'FeatureCollection',

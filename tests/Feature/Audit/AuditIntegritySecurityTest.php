@@ -38,6 +38,7 @@ class AuditIntegritySecurityTest extends TestCase
     {
         $admin = $this->makeUser('admin-aud@example.test', 'sysadmin_aud', 'system_administrator');
         $researcher = $this->makeUser('res-aud@example.test', 'researcher_aud', 'researcher');
+        $operator = $this->makeUser('operator-aud@example.test', 'operator_aud', 'drone_operator');
 
         // Unauthorized Researcher attempts to view Audit Logs (AC-002d, SY-004)
         $resToken = $researcher->createToken('res')->plainTextToken;
@@ -49,21 +50,22 @@ class AuditIntegritySecurityTest extends TestCase
             'password' => 'WrongPass-999!',
         ])->assertUnauthorized();
 
-        // Researcher uploads disguised PDF/executable to /api/v1/uploads/image -> rejected & audited as Failed (AC-003, AC-003a, SY-004)
+        // Content validation is exercised with an authorized uploader (AC-003a, SY-004).
         Storage::fake('public');
         $this->app['auth']->forgetGuards();
+        $operatorToken = $operator->createToken('operator')->plainTextToken;
         $tmpPdf = tmpfile();
         fwrite($tmpPdf, "%PDF-1.4\n%fake-pdf-payload");
         $meta = stream_get_meta_data($tmpPdf);
         $badPdf = new UploadedFile($meta['uri'], 'test.jpg', 'image/jpeg', null, true);
-        $this->withToken($resToken)
+        $this->withToken($operatorToken)
             ->post('/api/v1/uploads/image', ['image' => $badPdf, 'type' => 'drone'], ['Accept' => 'application/json'])
             ->assertUnprocessable();
         fclose($tmpPdf);
 
         // Double extension blocked (AC-003b)
         $tmpExe = UploadedFile::fake()->create('image.exe.jpg', 50, 'image/jpeg');
-        $this->withToken($resToken)
+        $this->withToken($operatorToken)
             ->postJson('/api/v1/uploads/image', ['image' => $tmpExe, 'type' => 'drone'])
             ->assertUnprocessable();
 
@@ -79,7 +81,9 @@ class AuditIntegritySecurityTest extends TestCase
         $this->assertNotEmpty($list);
         $actions = array_column($list, 'action');
         $this->assertContains('access.denied', $actions);
-        $this->assertContains('media.upload.failed', $actions);
+        $uploadAudit = $this->getJson('/api/v1/audit-logs?include_actors=1&search=operator_aud')
+            ->assertOk()->json('data');
+        $this->assertContains('media.upload.failed', array_column($uploadAudit, 'action'));
 
         foreach ($list as $entry) {
             $this->assertStringNotContainsString('WrongPass-999!', json_encode($entry));
@@ -197,7 +201,7 @@ class AuditIntegritySecurityTest extends TestCase
 
     public function test_truncated_jpeg_payload_is_rejected_by_private_object_inspector(): void
     {
-        $researcher = $this->makeUser('res-sec@example.test', 'res_sec', 'researcher');
+        $operator = $this->makeUser('upload-sec@example.test', 'upload_sec', 'drone_operator');
         $siteId = (string) Str::uuid();
         $missionId = (string) Str::uuid();
         $droneId = (string) Str::uuid();
@@ -208,13 +212,13 @@ class AuditIntegritySecurityTest extends TestCase
             'site_code' => 'SITE-SEC-01', 'site_name' => 'Sec Site',
             'province' => 'Bohol', 'city_municipality' => 'Calape',
             'environment_type' => 'estuarine', 'status' => 'active',
-            'created_by' => $researcher->user_id, 'created_at' => now(), 'updated_at' => now(),
+            'created_by' => $operator->user_id, 'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('survey_missions')->insert([
             'mission_id' => $missionId, 'site_id' => $siteId,
             'mission_code' => 'MSN-SEC-01', 'mission_title' => 'Sec Mission',
             'mission_objective' => 'Verify corrupt image guard', 'mission_status' => 'in_progress',
-            'created_by' => $researcher->user_id, 'created_at' => now(), 'updated_at' => now(),
+            'created_by' => $operator->user_id, 'approved_by' => $operator->user_id, 'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('drones')->insert([
             'drone_id' => $droneId, 'organization_id' => RbacSeedData::ORGANIZATION_ID,
@@ -222,7 +226,7 @@ class AuditIntegritySecurityTest extends TestCase
         ]);
         DB::table('flight_sessions')->insert([
             'flight_session_id' => $flightId, 'mission_id' => $missionId,
-            'drone_id' => $droneId, 'pilot_user_id' => $researcher->user_id,
+            'drone_id' => $droneId, 'pilot_user_id' => $operator->user_id,
             'flight_code' => 'FLT-SEC-01', 'flight_status' => 'flying',
             'created_at' => now(), 'updated_at' => now(),
         ]);
@@ -232,8 +236,8 @@ class AuditIntegritySecurityTest extends TestCase
         $truncated = substr((string) $validHeaderJpg, 0, -2).str_repeat("\x11\x22\x33\x44", 64);
 
         Storage::fake('local');
-        $resToken = $researcher->createToken('res')->plainTextToken;
-        $init = $this->withToken($resToken)
+        $operatorToken = $operator->createToken('operator')->plainTextToken;
+        $init = $this->withToken($operatorToken)
             ->withHeader('Idempotency-Key', 'sec-corrupt-init')
             ->postJson('/api/v1/flights/'.$flightId.'/media/uploads', [
                 'file_name' => 'corrupt.jpg',
@@ -245,7 +249,7 @@ class AuditIntegritySecurityTest extends TestCase
 
         Storage::disk('local')->put($init['storage_key'], $truncated);
 
-        $this->withToken($resToken)
+        $this->withToken($operatorToken)
             ->withHeader('Idempotency-Key', 'sec-corrupt-complete')
             ->postJson('/api/v1/media/uploads/'.$init['upload_id'].'/complete')
             ->assertUnprocessable()
