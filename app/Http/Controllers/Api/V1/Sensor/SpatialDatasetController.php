@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Throwable;
+use Illuminate\Support\Arr;
 
 class SpatialDatasetController extends Controller
 {
@@ -118,39 +118,11 @@ class SpatialDatasetController extends Controller
         ], 202);
     }
 
-    public function status(
-        Request $request,
-        string $sensorDataset,
-        SpatialServiceClient $client,
-        SpatialProcessingOrchestrator $orchestrator,
-    ): JsonResponse {
+    public function status(Request $request, string $sensorDataset): JsonResponse
+    {
         /** @var User $actor */
         $actor = $request->user();
         $dataset = $this->findScoped($actor, $sensorDataset);
-        $spatialId = $dataset->spatial_dataset_id ?: 'sd-'.$dataset->sensor_dataset_id;
-
-        if (in_array($dataset->processing_status, SpatialProcessingOrchestrator::ACTIVE_STATUSES, true)) {
-            try {
-                $remote = $client->status($spatialId);
-                $orchestrator->syncStatusFields($dataset->sensor_dataset_id, $remote);
-
-                if (in_array($remote['status'] ?? null, ['ready', 'completed'], true)
-                    && $dataset->active_processing_job_id) {
-                    $job = ProcessingJob::query()->find($dataset->active_processing_job_id);
-                    if ($job instanceof ProcessingJob && $job->job_status !== 'completed') {
-                        $orchestrator->persistSpatialResults(
-                            $dataset->refresh(),
-                            $job,
-                            $client->analysis($spatialId),
-                            $client->manifest($spatialId),
-                        );
-                    }
-                }
-                $dataset->refresh()->load(['flight.mission.site', 'sensor']);
-            } catch (Throwable) {
-                // Keep authoritative DB state if transient poll fails.
-            }
-        }
 
         return response()->json([
             'data' => (new SensorDatasetDetailResource($dataset))->resolve($request),
@@ -163,7 +135,9 @@ class SpatialDatasetController extends Controller
         $dataset = $this->findReadyDataset($request->user(), $sensorDataset);
 
         return response()->json([
-            'data' => $client->manifest($this->spatialId($dataset)),
+            'data' => Arr::except($client->manifest($this->spatialId($dataset)), [
+                'dataset.source.path', 'dataset.source.preserved_path',
+            ]),
             'meta' => ['request_id' => $request->attributes->get('request_id')],
         ]);
     }
@@ -173,7 +147,9 @@ class SpatialDatasetController extends Controller
         $dataset = $this->findReadyDataset($request->user(), $sensorDataset);
 
         return response()->json([
-            'data' => $client->analysis($this->spatialId($dataset)),
+            'data' => Arr::except($client->analysis($this->spatialId($dataset)), [
+                'source.path', 'source.preserved_path',
+            ]),
             'meta' => ['request_id' => $request->attributes->get('request_id')],
         ]);
     }

@@ -507,8 +507,8 @@ This section audits all system resources and details the proposed specifications
 
 #### 8.9 Spatial Intelligence Endpoints for E57 Datasets (`/api/v1/sensor-datasets/{id}/spatial/...`)
 - **Dispatch / Retry Processing (`POST /api/v1/sensor-datasets/{id}/spatial/process`):** Queues asynchronous E57 spatial processing on the Python spatial service (`permission:media.upload`).
-- **Status Polling (`GET /api/v1/sensor-datasets/{id}/spatial/status`):** Returns current pipeline stage, percentage progress, profile match info, and error details (`permission:media.read`).
-- **Manifest & Analysis (`GET .../spatial/manifest`, `GET .../spatial/analysis`):** Returns the dataset-scoped spatial manifest and authoritative parity analysis summary (`permission:media.read`; returns `409 Conflict` while dataset is not yet `ready`).
+- **Status Polling (`GET /api/v1/sensor-datasets/{id}/spatial/status`):** Reads persisted worker stage, percentage progress, profile match info, and error details (`permission:media.read`). `ready` is published with the persisted analysis results.
+- **Manifest & Analysis (`GET .../spatial/manifest`, `GET .../spatial/analysis`):** Returns the dataset-scoped spatial manifest and authoritative parity analysis summary without internal storage paths (`permission:media.read`; returns `409 Conflict` while dataset is not yet `ready`).
 - **Scenes & Observations (`GET .../spatial/scenes`, `GET .../spatial/scenes/{sceneId}/tree-observations`):** Returns panoramic cubemap scenes and 2D/3D projected tree overlays (`permission:media.read`).
 - **Point Cloud & Trees (`GET .../spatial/point-cloud`, `GET .../spatial/trees`, `GET .../spatial/trees/{treeId}`, `GET .../spatial/tree-instances-preview`):** Returns point cloud descriptors, segmented tree records (predefined simulation segments for `realsee_site_001_v3` or empty array for unsupported scans), and instance overlays (`permission:media.read`).
 - **Authenticated Asset Proxy (`GET .../spatial/assets/{asset}`):** Streams dataset-scoped cubemap JPEGs, PLY point clouds, and manifests under bearer or short-lived query token authorization without exposing the internal spatial service directly.
@@ -904,8 +904,8 @@ The following table categorizes all current and proposed endpoints across the sy
 | **SDS-02** | `POST` | `/api/v1/sensor-datasets/uploads/{id}/complete` | Finalize sensor dataset | `media.upload` | Registers dataset |
 | **SDS-03** | `GET` | `/api/v1/flights/{id}/sensor-datasets` | *(New)* List sensor files | `media.read` | Filters `deleted_at IS NULL` |
 | **SDS-04** | `GET` | `/api/v1/sensor-datasets/{id}` | *(New)* Sensor dataset detail | `media.read` | Filters `deleted_at IS NULL` |
-| **SDS-05** | `PATCH` | `/api/v1/sensor-datasets/{id}` | *(New)* Update sensor file info| `media.upload` | Active datasets only |
-| **SDS-06** | `DELETE`| `/api/v1/sensor-datasets/{id}` | *(New)* Soft-delete dataset | `media.upload` | Sets `deleted_at IS NOT NULL` |
+| **SDS-05** | `PATCH` | `/api/v1/sensor-datasets/{id}` | Planned metadata update | — | Route not implemented |
+| **SDS-06** | `DELETE`| `/api/v1/sensor-datasets/{id}` | Planned dataset soft delete | — | Route not implemented |
 | **SDS-07** | `GET` | `/api/v1/sensor-datasets` | List accessible datasets | `media.read` | Org-scoped E57 + sensor files |
 | **SDS-08** | `GET` | `/api/v1/missions/{id}/sensor-datasets` | List mission datasets | `media.read` | Org-scoped mission view |
 | **SDS-09** | `POST` | `/api/v1/sensor-datasets/{id}/spatial/process` | Dispatch/retry E57 processing | `media.upload` | Queues `ExecuteSpatialProcessingJob` |
@@ -1055,8 +1055,6 @@ The following table categorizes all current and proposed endpoints across the sy
 | **Media** | `MEDIA-09` | `DELETE` | `/api/v1/media/uploads/{upload}` | `media.upload` |
 | **Sensor Datasets** | `SDS-03` | `GET` | `/api/v1/flights/{flight}/sensor-datasets` | `media.read` |
 | **Sensor Datasets** | `SDS-04` | `GET` | `/api/v1/sensor-datasets/{id}` | `media.read` |
-| **Sensor Datasets** | `SDS-05` | `PATCH` | `/api/v1/sensor-datasets/{id}` | `media.upload` |
-| **Sensor Datasets** | `SDS-06` | `DELETE` | `/api/v1/sensor-datasets/{id}` | `media.upload` |
 | **Jobs** | `JOB-06` | `DELETE` | `/api/v1/processing-jobs/{job}` | `processing_jobs.manage` |
 | **AI Models** | `MODEL-04` | `POST` | `/api/v1/ai-models` | `ai_models.manage` |
 | **AI Models** | `MODEL-05` | `PATCH` | `/api/v1/ai-models/{model}` | `ai_models.manage` |

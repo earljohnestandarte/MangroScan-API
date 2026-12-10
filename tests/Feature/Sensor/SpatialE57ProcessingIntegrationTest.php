@@ -173,8 +173,13 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
                 'profile_matched' => true,
                 'profile_id' => 'realsee_site_001_v3',
             ], 200),
-            "*/api/v1/spatial/datasets/{$spatialId}/analysis" => Http::response($demoAnalysis, 200),
-            "*/api/v1/spatial/datasets/{$spatialId}/manifest" => Http::response(['dataset' => ['pipeline_version' => '2026.12.10.1']], 200),
+            "*/api/v1/spatial/datasets/{$spatialId}/analysis" => Http::response($demoAnalysis + [
+                'source' => ['path' => '/private/source.e57', 'preserved_path' => '/private/preserved.e57', 'size_bytes' => 375249920],
+            ], 200),
+            "*/api/v1/spatial/datasets/{$spatialId}/manifest" => Http::response(['dataset' => [
+                'pipeline_version' => '2026.12.10.1',
+                'source' => ['path' => '/private/source.e57', 'preserved_path' => '/private/preserved.e57'],
+            ]], 200),
             "*/outputs/spatial/{$spatialId}/point-cloud-preview.ply" => Http::response("ply\nformat binary_little_endian 1.0\n", 200),
         ]);
 
@@ -189,6 +194,14 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
             $queued['processing_job']->processing_job_id,
             $duplicateWhileActive['processing_job']->processing_job_id,
         );
+        $orchestrator->syncStatusFields($datasetId, ['status' => 'ready', 'stage' => 'ready', 'progress_percent' => 100]);
+        $this->withToken($ctx['token'])->getJson("/api/v1/sensor-datasets/{$datasetId}/spatial/status")
+            ->assertOk()
+            ->assertJsonPath('data.processing_status', 'generating_analysis')
+            ->assertJsonPath('data.progress_percent', 95);
+        $this->withToken($ctx['token'])->getJson("/api/v1/sensor-datasets/{$datasetId}/spatial/analysis")
+            ->assertConflict();
+        Http::assertNothingSent();
         $orchestrator->execute($datasetId, $queued['processing_job']->processing_job_id);
 
         $this->assertDatabaseHas('sensor_datasets', [
@@ -229,7 +242,15 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
             ->getJson("/api/v1/sensor-datasets/{$datasetId}/spatial/analysis")
             ->assertOk()
             ->assertJsonPath('data.dataset_analysis.scan_count', 14)
-            ->assertJsonPath('data.profile.profile_id', 'realsee_site_001_v3');
+            ->assertJsonPath('data.profile.profile_id', 'realsee_site_001_v3')
+            ->assertJsonPath('data.source.size_bytes', 375249920)
+            ->assertJsonMissingPath('data.source.path')
+            ->assertJsonMissingPath('data.source.preserved_path');
+
+        $this->withToken($ctx['token'])->getJson("/api/v1/sensor-datasets/{$datasetId}/spatial/manifest")
+            ->assertOk()
+            ->assertJsonMissingPath('data.dataset.source.path')
+            ->assertJsonMissingPath('data.dataset.source.preserved_path');
 
         $this->withToken($ctx['token'])
             ->get("/api/v1/sensor-datasets/{$datasetId}/spatial/assets/point-cloud-preview.ply")
@@ -386,6 +407,10 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
         $this->call('PUT', $signedUrl, [], [], [], [
             'HTTP_CONTENT_RANGE' => "bytes 0-9/{$total}",
         ], substr($payload, 0, 10))->assertNoContent();
+
+        $this->call('PUT', $signedUrl, [], [], [], [
+            'HTTP_CONTENT_RANGE' => 'bytes 10-'.($total - 1)."/{$total}",
+        ], substr($payload, 10, 2))->assertBadRequest();
 
         $this->assertFalse(Storage::disk('local')->exists($g['storage_key']));
 

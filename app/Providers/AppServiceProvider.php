@@ -134,6 +134,7 @@ class AppServiceProvider extends ServiceProvider
                     abort_unless(is_resource($out), 503, 'Private storage could not open chunk buffer.');
 
                     $copied = 0;
+                    $writing = false;
                     $locked = @flock($out, LOCK_EX);
                     if (! $locked) {
                         fclose($out);
@@ -152,6 +153,7 @@ class AppServiceProvider extends ServiceProvider
                             );
                         }
                         abort_unless(@fseek($out, $start) === 0, 503, 'Failed seeking chunk offset.');
+                        $writing = true;
                         while (! feof($stream)) {
                             $chunk = fread($stream, 1048576);
                             if ($chunk === false) {
@@ -170,14 +172,18 @@ class AppServiceProvider extends ServiceProvider
                                 $copied += $written;
                             }
                         }
-                        fflush($out);
+                        abort_unless($copied === $expectedLen, 400, 'Uploaded chunk length mismatch.');
+                        abort_unless(fflush($out), 503, 'Failed flushing uploaded chunk.');
+                    } catch (\Throwable $exception) {
+                        if ($writing) {
+                            abort_unless(@ftruncate($out, $start), 503, 'Failed restoring chunk offset.');
+                        }
+                        throw $exception;
                     } finally {
                         @flock($out, LOCK_UN);
                         fclose($out);
                         fclose($stream);
                     }
-
-                    abort_unless($copied === $expectedLen, 400, 'Uploaded chunk length mismatch.');
 
                     clearstatcache(true, $partialPath);
                     if ($end + 1 === $total && filesize($partialPath) === $total) {

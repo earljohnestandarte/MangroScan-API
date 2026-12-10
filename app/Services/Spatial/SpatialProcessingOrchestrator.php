@@ -281,11 +281,17 @@ class SpatialProcessingOrchestrator
         if ($state === 'completed') {
             $state = 'ready';
         }
+        if ($state === 'ready') {
+            // Only the results transaction may publish a ready dataset and a completed job.
+            $state = 'generating_analysis';
+            $status['stage'] = $state;
+            $status['progress_percent'] = 95;
+        }
         $allowed = [
             'uploaded', 'queued', 'validating', 'extracting_scans',
             'generating_panoramas', 'processing_point_cloud',
             'applying_segmentation', 'calculating_measurements',
-            'generating_analysis', 'ready', 'failed',
+            'generating_analysis', 'failed',
         ];
         if (! in_array($state, $allowed, true)) {
             $state = 'validating';
