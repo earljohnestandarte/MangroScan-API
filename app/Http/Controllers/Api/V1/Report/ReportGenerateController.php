@@ -26,7 +26,7 @@ class ReportGenerateController extends Controller
         );
 
         return response()->json(['data' => [
-            'job_id' => $job->report_generation_job_id,
+            'job_id' => $job->report_job_id,
             'report_id' => $job->report_id,
             'status' => $job->job_status,
         ]], 202);

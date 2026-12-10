@@ -30,7 +30,7 @@ GRANT INSERT (
     model_id,
     version_label,
     model_file_path,
-    training_dataset_id,
+    training_provenance,
     accuracy,
     precision_score,
     recall_score,

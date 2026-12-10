@@ -54,7 +54,6 @@ class SurveySiteDeleteService
                 userId: $actor->user_id,
                 oldValues: $oldValues,
                 newValues: [
-                    'is_deleted' => true,
                     'deleted_at' => (string) $site->deleted_at,
                 ],
                 ipAddress: $ip,

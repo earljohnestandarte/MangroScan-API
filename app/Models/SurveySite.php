@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasIsDeleted;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 class SurveySite extends Model
 {
-    use HasUuids, SoftDeletes, HasIsDeleted;
+    use HasUuids, SoftDeletes;
 
     protected $primaryKey = 'site_id';
 
@@ -76,11 +75,6 @@ class SurveySite extends Model
     public function monitoringPlots(): HasMany
     {
         return $this->hasMany(MonitoringPlot::class, 'site_id', 'site_id');
-    }
-
-    public function accessPermissions(): HasMany
-    {
-        return $this->hasMany(SiteAccessPermission::class, 'site_id', 'site_id');
     }
 
     public function missions(): HasMany

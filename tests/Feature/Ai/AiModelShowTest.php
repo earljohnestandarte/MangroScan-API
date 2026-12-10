@@ -28,13 +28,13 @@ class AiModelShowTest extends TestCase
             ->assertJsonPath('data.versions.0.model_version_id', $graph['deployed_version_id'])
             ->assertJsonPath('data.versions.0.is_deployed', true)
             ->assertJsonPath('data.versions.0.accuracy', '0.9500')
-            ->assertJsonPath('data.versions.0.training_dataset_id', $graph['dataset_id'])
+            ->assertJsonPath('data.versions.0.training_provenance.dataset_name', 'Tree Dataset')
             ->assertJsonPath('data.versions.0.created_at', '2026-08-12T02:00:00+00:00')
             ->assertJsonPath('data.versions.1.model_version_id', $graph['newest_undeployed_version_id'])
             ->assertJsonPath('meta.request_id', 'req_model_02');
 
         $this->assertSame([
-            'model_version_id', 'model_id', 'version_label', 'training_dataset_id',
+            'model_version_id', 'model_id', 'version_label', 'training_provenance',
             'accuracy', 'precision_score', 'recall_score', 'f1_score', 'rmse',
             'is_deployed', 'release_notes', 'created_at', 'updated_at',
         ], array_keys($response->json('data.versions.0')));
@@ -147,25 +147,23 @@ class AiModelShowTest extends TestCase
             DB::table('user_roles')->insert(['user_id' => $actorId, 'role_id' => $roleId, 'created_at' => now(), 'updated_at' => now()]);
         }
 
-        $datasetId = (string) Str::uuid();
-        DB::table('training_datasets')->insert([
-            'training_dataset_id' => $datasetId, 'dataset_name' => 'Tree Dataset',
-            'dataset_type' => 'detection', 'source' => 'manually_labeled',
-            'version_label' => 'v1', 'created_by' => $actorId,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
+        $provenance = [
+            'dataset_name' => 'Tree Dataset',
+            'dataset_type' => 'detection',
+            'source' => 'manually_labeled',
+            'version_label' => 'v1',
+        ];
 
         $modelId = $this->model($actorId, $prefix.'Tree Detector', false);
         $emptyModelId = $this->model($foreignUserId, $prefix.'Empty Detector', false);
         $deletedModelId = $this->model($actorId, $prefix.'Deleted Detector', true);
         $this->version($modelId, 'v1.0', false, '2026-08-12T01:00:00+00:00', null);
-        $deployedVersionId = $this->version($modelId, 'v1.1', true, '2026-08-12T02:00:00+00:00', $datasetId);
+        $deployedVersionId = $this->version($modelId, 'v1.1', true, '2026-08-12T02:00:00+00:00', $provenance);
         $newestUndeployedVersionId = $this->version($modelId, 'v1.2-rc', false, '2026-08-12T03:00:00+00:00', null);
 
         return [
             'actor_id' => $actorId,
             'token' => User::query()->findOrFail($actorId)->createToken($prefix.'model-show')->plainTextToken,
-            'dataset_id' => $datasetId,
             'model_id' => $modelId,
             'empty_model_id' => $emptyModelId,
             'deleted_model_id' => $deletedModelId,
@@ -197,18 +195,19 @@ class AiModelShowTest extends TestCase
         return $id;
     }
 
+    /** @param array<string, string>|null $provenance */
     private function version(
         string $modelId,
         string $label,
         bool $deployed,
         string $createdAt,
-        ?string $datasetId,
+        ?array $provenance,
     ): string {
         $id = (string) Str::uuid();
         DB::table('ai_model_versions')->insert([
             'model_version_id' => $id, 'model_id' => $modelId, 'version_label' => $label,
             'model_file_path' => 'private/models/'.$modelId.'/'.$label.'.pt',
-            'training_dataset_id' => $datasetId, 'accuracy' => '0.9500',
+            'training_provenance' => $provenance === null ? null : json_encode($provenance, JSON_THROW_ON_ERROR), 'accuracy' => '0.9500',
             'precision_score' => '0.9400', 'recall_score' => '0.9300', 'f1_score' => '0.9350',
             'rmse' => null, 'is_deployed' => $deployed, 'release_notes' => 'Version '.$label,
             'created_at' => $createdAt, 'updated_at' => $createdAt,

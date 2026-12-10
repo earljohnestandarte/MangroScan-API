@@ -14,7 +14,7 @@ class AiModelVersionResource extends JsonResource
             'model_version_id' => $this->model_version_id,
             'model_id' => $this->model_id,
             'version_label' => $this->version_label,
-            'training_dataset_id' => $this->training_dataset_id,
+            'training_provenance' => $this->training_provenance,
             'accuracy' => $this->accuracy,
             'precision_score' => $this->precision_score,
             'recall_score' => $this->recall_score,

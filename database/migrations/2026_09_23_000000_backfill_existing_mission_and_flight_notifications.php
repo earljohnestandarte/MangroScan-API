@@ -1,9 +1,7 @@
 <?php
 
-use App\Models\FlightSession;
-use App\Models\MissionTeamMember;
-use App\Models\NotificationLog;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 return new class extends Migration
@@ -11,17 +9,15 @@ return new class extends Migration
     public function up(): void
     {
         // 1. Backfill mission_assigned notifications for existing team members
-        $teamMembers = MissionTeamMember::query()
-            ->with(['mission', 'user'])
-            ->get();
+        $teamMembers = DB::table('mission_team_members')->get();
 
         foreach ($teamMembers as $member) {
-            $mission = $member->mission;
+            $mission = DB::table('survey_missions')->where('mission_id', $member->mission_id)->first();
             if (! $mission) {
                 continue;
             }
 
-            $alreadyNotified = NotificationLog::query()
+            $alreadyNotified = DB::table('notification_logs')
                 ->where('user_id', $member->user_id)
                 ->where('notification_type', 'mission_assigned')
                 ->where('message', 'like', "%{$mission->mission_code}%")
@@ -29,7 +25,7 @@ return new class extends Migration
 
             if (! $alreadyNotified) {
                 $roleLabel = ucfirst(str_replace('_', ' ', $member->team_role));
-                NotificationLog::query()->create([
+                DB::table('notification_logs')->insert([
                     'notification_id' => (string) Str::uuid(),
                     'user_id' => $member->user_id,
                     'notification_type' => 'mission_assigned',
@@ -42,27 +38,26 @@ return new class extends Migration
         }
 
         // 2. Backfill flight_assigned notifications for existing flights
-        $flights = FlightSession::query()
-            ->with(['mission', 'pilot'])
-            ->get();
+        $flights = DB::table('flight_sessions')->get();
 
         foreach ($flights as $flight) {
             if (! $flight->pilot_user_id) {
                 continue;
             }
 
-            $alreadyNotified = NotificationLog::query()
+            $alreadyNotified = DB::table('notification_logs')
                 ->where('user_id', $flight->pilot_user_id)
                 ->where('notification_type', 'flight_assigned')
                 ->where('message', 'like', "%{$flight->flight_code}%")
                 ->exists();
 
             if (! $alreadyNotified) {
-                $missionCode = $flight->mission?->mission_code ?? 'Mission';
-                $missionTitle = $flight->mission?->mission_title ?? '';
+                $mission = DB::table('survey_missions')->where('mission_id', $flight->mission_id)->first();
+                $missionCode = $mission?->mission_code ?? 'Mission';
+                $missionTitle = $mission?->mission_title ?? '';
                 $suffix = $missionTitle ? " in mission {$missionCode} ({$missionTitle})" : " in mission {$missionCode}";
 
-                NotificationLog::query()->create([
+                DB::table('notification_logs')->insert([
                     'notification_id' => (string) Str::uuid(),
                     'user_id' => $flight->pilot_user_id,
                     'notification_type' => 'flight_assigned',

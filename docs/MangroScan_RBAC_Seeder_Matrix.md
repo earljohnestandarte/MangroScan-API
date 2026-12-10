@@ -16,8 +16,7 @@ This is the developer reference for the deterministic RBAC data installed by `Da
 | `sites.manage` | — | Yes | — | — | SITE-02, SITE-04 |
 | `boundaries.manage` | — | Yes | — | — | BOUND-02, BOUND-03 |
 | `plots.manage` | — | Yes | — | — | PLOT-02 |
-| `site_permissions.manage` | — | Yes | — | — | PERMIT-01, PERMIT-02 (P2) |
-| `missions.read` | — | Yes | Yes | Yes | MSN-01, MSN-03, SYNC-02, SYNC-03 |
+| `missions.read` | — | Yes | Yes | Yes | MSN-01, MSN-03 |
 | `missions.create` | — | Yes | — | — | MSN-02 |
 | `missions.update` | — | Yes | — | — | MSN-04, MSN-07 |
 | `missions.approve` | — | — | Yes | — | MSN-06 |

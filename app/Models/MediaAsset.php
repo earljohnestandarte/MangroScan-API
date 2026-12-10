@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasIsDeleted;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class MediaAsset extends Model
 {
-    use HasUuids, SoftDeletes, HasIsDeleted;
+    use HasUuids, SoftDeletes;
 
     protected $primaryKey = 'media_asset_id';
 

@@ -2,17 +2,17 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasIsDeleted;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 
 class FlightSession extends Model
 {
-    use HasUuids, HasIsDeleted;
+    use HasUuids, SoftDeletes;
 
     protected $primaryKey = 'flight_session_id';
 
@@ -35,6 +35,7 @@ class FlightSession extends Model
         'flight_duration_minutes',
         'flight_status',
         'quality_status',
+        'environment_summary',
         'notes',
     ];
 
@@ -47,7 +48,7 @@ class FlightSession extends Model
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
             'flight_duration_minutes' => 'decimal:2',
-            'sync_version' => 'integer',
+            'environment_summary' => 'array',
         ];
     }
 
@@ -107,24 +108,6 @@ class FlightSession extends Model
     {
         return $this->hasMany(
             MediaAsset::class,
-            'flight_session_id',
-            'flight_session_id'
-        );
-    }
-
-    public function environmentLogs(): HasMany
-    {
-        return $this->hasMany(
-            EnvironmentLog::class,
-            'flight_session_id',
-            'flight_session_id'
-        );
-    }
-
-    public function batteryUsages(): HasMany
-    {
-        return $this->hasMany(
-            BatteryUsage::class,
             'flight_session_id',
             'flight_session_id'
         );

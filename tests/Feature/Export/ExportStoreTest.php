@@ -3,7 +3,7 @@
 namespace Tests\Feature\Export;
 
 use App\Jobs\GenerateExportArtifact;
-use App\Models\ExportJob;
+use App\Models\ReportJob;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Export\ExportExecutionService;
@@ -38,9 +38,9 @@ class ExportStoreTest extends TestCase
         $response->assertAccepted()->assertHeader('X-Request-ID', 'req_exp_01')->assertExactJson(['data' => [
             'job_id' => $response->json('data.job_id'), 'export_type' => 'geojson',
         ]]);
-        $job = ExportJob::query()->findOrFail($response->json('data.job_id'));
+        $job = ReportJob::query()->findOrFail($response->json('data.job_id'));
         $this->assertSame(['validation_status' => 'validated'], $job->filters);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'export.generate.queue', 'record_id' => $job->export_job_id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'export.generate.queue', 'record_id' => $job->report_job_id]);
         Queue::assertPushed(GenerateExportArtifact::class, 1);
     }
 
@@ -53,7 +53,7 @@ class ExportStoreTest extends TestCase
         $this->request($graph, 'same', ['format' => 'kml'])->assertConflict();
         $this->request($graph, 'other', ['format' => 'csv'])->assertConflict()->assertJsonPath('error.details.export_type', 'csv');
         $this->request($graph, 'xlsx', ['format' => 'xlsx'])->assertAccepted();
-        $this->assertDatabaseCount('export_jobs', 2);
+        $this->assertDatabaseCount('report_jobs', 2);
     }
 
     public function test_the_worker_generates_all_supported_private_formats(): void
@@ -64,7 +64,7 @@ class ExportStoreTest extends TestCase
             $response = $this->request($graph, 'worker-'.$format, ['format' => $format]);
             $jobId = $response->json('data.job_id');
             (new GenerateExportArtifact($jobId))->handle(app(ExportExecutionService::class));
-            $job = ExportJob::query()->findOrFail($jobId);
+            $job = ReportJob::query()->findOrFail($jobId);
             $this->assertSame('completed', $job->job_status);
             $file = DB::table('exported_files')->where('export_file_id', $job->exported_file_id)->first();
             $this->assertNotNull($file);
@@ -141,7 +141,7 @@ class ExportStoreTest extends TestCase
         $audit->shouldReceive('record')->once()->andThrow(new RuntimeException('Audit unavailable'));
         $this->app->instance(AuditLogger::class, $audit);
         $this->request($graph, 'rollback', ['format' => 'csv'])->assertInternalServerError();
-        $this->assertDatabaseCount('export_jobs', 0);
+        $this->assertDatabaseCount('report_jobs', 0);
         Queue::assertNothingPushed();
     }
 
@@ -161,8 +161,10 @@ class ExportStoreTest extends TestCase
         foreach (['auth:sanctum', 'permission:results.export', 'permission:reports.generate'] as $middleware) {
             $this->assertContains($middleware, $route->gatherMiddleware());
         }
-        $migration = file_get_contents(database_path('migrations/2026_08_25_000600_create_export_tables.php'));
-        foreach (['exported_files_type_check', 'export_jobs_status_check', 'export_jobs_completion_check', 'export_jobs_one_active_type_per_report', 'trg_export_jobs_touch_updated_at'] as $fragment) {
+        $migration = file_get_contents(database_path('migrations/2026_12_10_000003_consolidate_upload_and_report_job_tables.php'));
+        $fileMigration = file_get_contents(database_path('migrations/2026_08_25_000600_create_export_tables.php'));
+        $this->assertStringContainsString('exported_files_type_check', $fileMigration);
+        foreach (['report_jobs_status_check', 'report_jobs_kind_consistency_check', 'report_jobs_one_active_per_report_format', 'trg_report_jobs_touch_updated_at'] as $fragment) {
             $this->assertStringContainsString($fragment, $migration);
         }
         $dcl = file_get_contents(database_path('sql/dcl/059_export_generation_grants.sql'));

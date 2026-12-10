@@ -38,7 +38,7 @@ final class ImageUploadPolicy
         $status = $mission->mission_status;
         if ($image && ! in_array($status, ['completed', 'failed', 'cancelled'], true)
             && DB::table('processing_jobs')->where('mission_id', $mission->mission_id)
-                ->whereIn('job_status', ['queued', 'running'])->where('is_deleted', false)->exists()) {
+                ->whereIn('job_status', ['queued', 'running'])->exists()) {
             $status = 'processing';
         }
 

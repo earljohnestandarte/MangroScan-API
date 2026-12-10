@@ -515,7 +515,6 @@ class ProcessingJobExecutionService
                 ->where('source.checksum_sha256', $asset->checksum_sha256)
                 ->where('observation.source_media_id', '<>', $asset->media_asset_id)
                 ->whereNull('observation.deleted_at')
-                ->where('observation.is_deleted', false)
                 ->exists()) {
             return null;
         }
@@ -564,7 +563,6 @@ class ProcessingJobExecutionService
             DB::table('tree_observations')
                 ->whereIn('tree_observation_id', $priorUnvalidatedIds)
                 ->update([
-                    'is_deleted' => true,
                     'deleted_at' => $now,
                     'updated_at' => $now,
                 ]);
@@ -687,29 +685,6 @@ class ProcessingJobExecutionService
             DB::table('confidence_flags')->insert($confidenceFlags);
         }
 
-        $areaHectares = (float) (DB::table('survey_sites')->where('site_id', $siteId)->value('area_hectares') ?: 2.5);
-        $density = round(count($observations) / max(0.1, $areaHectares), 2);
-
-        DB::table('tree_count_summaries')->insert([
-            'tree_count_summary_id' => (string) Str::uuid(),
-            'mission_id' => $job->mission_id,
-            'site_id' => $siteId,
-            'species_id' => null,
-            'model_run_id' => $runId,
-            'total_detected_trees' => $treeCount,
-            'validated_tree_count' => DB::table('tree_observations')
-                ->where('mission_id', $job->mission_id)
-                ->whereIn('validation_status', ['validated', 'corrected'])
-                ->whereNull('deleted_at')
-                ->count(),
-            'estimated_density_per_hectare' => $density,
-            'count_confidence_score' => count($observations) > 0
-                ? round(collect($observations)->avg('detection_confidence'), 4)
-                : 0.0,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-
         return $flaggedCount;
     }
 
@@ -778,7 +753,6 @@ class ProcessingJobExecutionService
             'common_name' => Str::limit($clean, 150, ''),
             'description' => 'Auto-registered dynamically from YOLO26 Instance Segmentation model classes.',
             'is_active' => true,
-            'is_deleted' => false,
             'created_at' => $now,
             'updated_at' => $now,
         ]);

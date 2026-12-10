@@ -43,7 +43,7 @@ class LookupIndexTest extends TestCase
             'province' => 'Bohol',
             'city_municipality' => 'Tubigon',
             'barangay' => 'Macaas',
-            'environment_type' => 'coastal_mangrove',
+            'environment_type' => 'estuarine',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -56,7 +56,7 @@ class LookupIndexTest extends TestCase
             'drone_name' => 'Matrice 300 RTK',
             'model' => 'M300',
             'serial_number' => 'DJI-M300-001',
-            'status' => 'active',
+            'status' => 'available',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -67,8 +67,8 @@ class LookupIndexTest extends TestCase
             'battery_id' => $batteryId,
             'organization_id' => $orgId,
             'battery_code' => 'BAT-01',
-            'battery_type' => 'TB60',
-            'status' => 'active',
+            'battery_type' => 'lipo',
+            'status' => 'available',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

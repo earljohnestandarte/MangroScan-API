@@ -3,7 +3,7 @@
 namespace App\Services\Export;
 
 use App\Models\ExportedFile;
-use App\Models\ExportJob;
+use App\Models\ReportJob;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -19,8 +19,8 @@ class ExportExecutionService
 
     public function execute(string $jobId): void
     {
-        $job = DB::transaction(function () use ($jobId): ?ExportJob {
-            $job = ExportJob::query()->lockForUpdate()->findOrFail($jobId);
+        $job = DB::transaction(function () use ($jobId): ?ReportJob {
+            $job = ReportJob::query()->ofKind(ReportJob::KIND_DATA_EXPORT)->lockForUpdate()->findOrFail($jobId);
             if (in_array($job->job_status, ['completed', 'running'], true)) {
                 return null;
             }
@@ -34,8 +34,8 @@ class ExportExecutionService
 
         $storageKey = null;
         try {
-            $rendered = $this->renderer->render($job->mission_id, $job->export_type, $job->filters ?? []);
-            $fileName = 'mangroscan-'.$job->mission_id.'-'.$job->export_job_id.'.'.$rendered['extension'];
+            $rendered = $this->renderer->render($job->mission_id, $job->format, $job->filters ?? []);
+            $fileName = 'mangroscan-'.$job->mission_id.'-'.$job->report_job_id.'.'.$rendered['extension'];
             $storageKey = 'exports/'.$job->organization_id.'/'.$job->report_id.'/'.$fileName;
             $disk = Storage::disk(config('mangroscan.media.disk', 'local'));
             if (! $disk->put($storageKey, $rendered['bytes'])) {
@@ -43,13 +43,13 @@ class ExportExecutionService
             }
 
             DB::transaction(function () use ($job, $fileName, $storageKey, $rendered): void {
-                $current = ExportJob::query()->lockForUpdate()->findOrFail($job->export_job_id);
+                $current = ReportJob::query()->lockForUpdate()->findOrFail($job->report_job_id);
                 if ($current->job_status !== 'running') {
                     throw new \RuntimeException('The export job is no longer running.');
                 }
                 $file = ExportedFile::query()->create([
                     'report_id' => $job->report_id, 'mission_id' => $job->mission_id,
-                    'export_type' => $job->export_type, 'file_name' => $fileName, 'file_path' => $storageKey,
+                    'export_type' => $job->format, 'file_name' => $fileName, 'file_path' => $storageKey,
                     'file_size_bytes' => strlen($rendered['bytes']), 'exported_by' => $job->created_by,
                     'exported_at' => now('UTC'),
                 ]);
@@ -57,7 +57,7 @@ class ExportExecutionService
                 $this->auditLogger->record(
                     action: 'export.generate.complete', tableName: 'exported_files', recordId: $file->export_file_id,
                     userId: $job->created_by, oldValues: null,
-                    newValues: ['export_job_id' => $job->export_job_id, 'report_id' => $job->report_id, 'mission_id' => $job->mission_id, 'export_type' => $job->export_type, 'file_name' => $fileName, 'file_size_bytes' => strlen($rendered['bytes'])],
+                    newValues: ['report_job_id' => $job->report_job_id, 'report_id' => $job->report_id, 'mission_id' => $job->mission_id, 'export_type' => $job->format, 'file_name' => $fileName, 'file_size_bytes' => strlen($rendered['bytes'])],
                     ipAddress: null, userAgent: 'queue:canonical-export', requestId: null,
                 );
             });
@@ -65,7 +65,7 @@ class ExportExecutionService
             if ($storageKey !== null) {
                 Storage::disk(config('mangroscan.media.disk', 'local'))->delete($storageKey);
             }
-            ExportJob::query()->where('export_job_id', $jobId)->update([
+            ReportJob::query()->where('report_job_id', $jobId)->update([
                 'job_status' => 'failed', 'exported_file_id' => null, 'completed_at' => null,
                 'error_message' => Str::limit($exception->getMessage(), 5000, ''), 'updated_at' => now('UTC'),
             ]);

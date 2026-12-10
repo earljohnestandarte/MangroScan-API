@@ -21,7 +21,7 @@ class AiModelVersion extends Model
         'model_id',
         'version_label',
         'model_file_path',
-        'training_dataset_id',
+        'training_provenance',
         'accuracy',
         'precision_score',
         'recall_score',
@@ -35,6 +35,7 @@ class AiModelVersion extends Model
     protected function casts(): array
     {
         return [
+            'training_provenance' => 'array',
             'accuracy' => 'decimal:4',
             'precision_score' => 'decimal:4',
             'recall_score' => 'decimal:4',

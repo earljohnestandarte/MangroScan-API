@@ -3,7 +3,7 @@
 namespace App\Services\Report;
 
 use App\Models\Report;
-use App\Models\ReportGenerationJob;
+use App\Models\ReportJob;
 use App\Models\User;
 use App\Services\Setting\RuntimeConfigService;
 use Carbon\CarbonImmutable;
@@ -242,7 +242,8 @@ class ReportDetailService
         $locationLabel = implode(', ', $locationParts) ?: ($site->site_name ?? 'Not available');
         $surveyDate = $mission?->actual_start_at ?? $mission?->planned_start_at ?? null;
 
-        $latestPdfJob = ReportGenerationJob::query()
+        $latestPdfJob = ReportJob::query()
+            ->ofKind(ReportJob::KIND_PDF_REPORT)
             ->where('report_id', $report->report_id)
             ->where('job_status', 'completed')
             ->orderByDesc('completed_at')

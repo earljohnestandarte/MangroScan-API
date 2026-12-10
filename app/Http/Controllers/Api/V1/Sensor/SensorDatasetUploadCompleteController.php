@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1\Sensor;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Sensor\SensorDatasetUploadCompleteRequest;
 use App\Http\Resources\SensorDatasetResource;
-use App\Models\SensorDatasetUploadSession;
+use App\Models\UploadSession;
 use App\Models\User;
 use App\Services\Sensor\SensorDatasetUploadCompletionService;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,7 +26,8 @@ class SensorDatasetUploadCompleteController extends Controller
         if ($key === '' || strlen($key) > 100) {
             throw new BadRequestHttpException('A valid Idempotency-Key header is required.');
         }
-        $session = SensorDatasetUploadSession::query()
+        $session = UploadSession::query()
+            ->ofKind(UploadSession::KIND_SENSOR_DATASET)
             ->where('initiated_by_user_id', $actor->user_id)
             ->whereHas('flight.mission.site', function (Builder $query) use ($actor): void {
                 $query->where('organization_id', $actor->organization_id);

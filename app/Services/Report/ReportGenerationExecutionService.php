@@ -4,7 +4,7 @@ namespace App\Services\Report;
 
 use App\Exceptions\WorkflowConflictException;
 use App\Models\Report;
-use App\Models\ReportGenerationJob;
+use App\Models\ReportJob;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
@@ -22,8 +22,8 @@ class ReportGenerationExecutionService
 
     public function execute(string $jobId): void
     {
-        $job = DB::transaction(function () use ($jobId): ?ReportGenerationJob {
-            $job = ReportGenerationJob::query()->lockForUpdate()->findOrFail($jobId);
+        $job = DB::transaction(function () use ($jobId): ?ReportJob {
+            $job = ReportJob::query()->ofKind(ReportJob::KIND_PDF_REPORT)->lockForUpdate()->findOrFail($jobId);
             if ($job->job_status === 'completed' || $job->job_status === 'running') {
                 return null;
             }
@@ -50,7 +50,7 @@ class ReportGenerationExecutionService
                 throw new WorkflowConflictException('The report is no longer eligible for generation.');
             }
             $bytes = $this->renderer->render($report, $detail['source_summary'], $job->options ?? [], $preview);
-            $fileName = (Str::slug($report->report_title) ?: 'report').'-'.$job->report_generation_job_id.'.pdf';
+            $fileName = (Str::slug($report->report_title) ?: 'report').'-'.$job->report_job_id.'.pdf';
             $storageKey = 'report-artifacts/'.$actor->organization_id.'/'.$report->report_id.'/'.$fileName;
             $disk = Storage::disk(config('mangroscan.media.disk', 'local'));
             if (! $disk->put($storageKey, $bytes)) {
@@ -58,7 +58,7 @@ class ReportGenerationExecutionService
             }
 
             DB::transaction(function () use ($job, $report, $actor, $fileName, $storageKey, $bytes): void {
-                $currentJob = ReportGenerationJob::query()->lockForUpdate()->findOrFail($job->report_generation_job_id);
+                $currentJob = ReportJob::query()->lockForUpdate()->findOrFail($job->report_job_id);
                 $currentReport = Report::query()->lockForUpdate()->findOrFail($report->report_id);
                 if ($currentReport->report_status !== 'draft') {
                     throw new WorkflowConflictException('The report is no longer eligible for generation.');
@@ -72,7 +72,7 @@ class ReportGenerationExecutionService
                 $this->auditLogger->record(
                     action: 'report.generate.complete', tableName: 'reports', recordId: $currentReport->report_id,
                     userId: $actor->user_id, oldValues: ['report_status' => 'draft'],
-                    newValues: ['report_status' => 'generated', 'generation_job_id' => $currentJob->report_generation_job_id, 'file_name' => $fileName],
+                    newValues: ['report_status' => 'generated', 'generation_job_id' => $currentJob->report_job_id, 'file_name' => $fileName],
                     ipAddress: null, userAgent: 'queue:report-generation', requestId: null,
                 );
             });
@@ -80,7 +80,7 @@ class ReportGenerationExecutionService
             if ($storageKey !== null) {
                 Storage::disk(config('mangroscan.media.disk', 'local'))->delete($storageKey);
             }
-            ReportGenerationJob::query()->where('report_generation_job_id', $jobId)->update([
+            ReportJob::query()->where('report_job_id', $jobId)->update([
                 'job_status' => 'failed', 'completed_at' => null,
                 'file_name' => null, 'storage_key' => null, 'file_size_bytes' => null, 'checksum_sha256' => null,
                 'error_message' => Str::limit($exception->getMessage(), 5000, ''), 'updated_at' => now('UTC'),

@@ -165,7 +165,7 @@ class RbacSeederTest extends TestCase
             'mission_id' => $mission['mission_id'], 'mission_title' => 'QA-AC02 Mission',
         ]);
         $this->assertDatabaseCount('survey_missions', 1);
-        $this->assertDatabaseCount('media_upload_sessions', 0);
+        $this->assertDatabaseCount('upload_sessions', 0);
         $this->assertDatabaseCount('media_assets', 0);
         $this->assertDatabaseCount('processing_jobs', 0);
         $this->assertDatabaseCount('validation_matches', 0);

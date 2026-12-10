@@ -35,7 +35,7 @@ class OrganizationDeleteTest extends TestCase
         $this->assertSame('organizations', $audit->table_name);
         $this->assertSame($identity['target_organization_id'], $audit->record_id);
         $this->assertSame($identity['actor_id'], $audit->user_id);
-        $this->assertTrue($audit->new_values['is_deleted']);
+        $this->assertNotNull($audit->new_values['deleted_at']);
     }
 
     public function test_it_prevents_self_organization_deletion(): void
@@ -98,10 +98,8 @@ class OrganizationDeleteTest extends TestCase
             ->deleteJson('/api/v1/organizations/'.$identity['target_organization_id'])
             ->assertNoContent();
 
-        $this->assertDatabaseHas('organization_requests', [
-            'request_id' => $approvedRequest->request_id,
-            'is_deleted' => true,
-        ]);
+        $rawReq = DB::table('organization_requests')->where('request_id', $approvedRequest->request_id)->first();
+        $this->assertNotNull($rawReq?->deleted_at);
 
         $this->withToken($identity['token'])
             ->getJson('/api/v1/organization-requests')

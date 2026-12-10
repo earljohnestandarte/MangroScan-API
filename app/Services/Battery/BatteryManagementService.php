@@ -4,7 +4,6 @@ namespace App\Services\Battery;
 
 use App\Exceptions\WorkflowConflictException;
 use App\Models\Battery;
-use App\Models\BatteryUsage;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Arr;
@@ -130,20 +129,6 @@ class BatteryManagementService
             );
         }
 
-        $hasActiveFlight = BatteryUsage::query()
-            ->where('battery_id', $battery->battery_id)
-            ->whereHas('flight', function ($query) {
-                $query->whereIn('flight_status', ['pending', 'in_flight']);
-            })
-            ->exists();
-
-        if ($hasActiveFlight) {
-            throw new WorkflowConflictException(
-                'Cannot delete battery linked to an active or pending flight session.',
-                ['battery_id' => $battery->battery_id]
-            );
-        }
-
         DB::transaction(function () use ($battery, $actor, $ip, $agent, $requestId) {
             $oldValues = [
                 'battery_id' => $battery->battery_id,
@@ -160,7 +145,6 @@ class BatteryManagementService
                 userId: $actor->user_id,
                 oldValues: $oldValues,
                 newValues: [
-                    'is_deleted' => true,
                     'deleted_at' => (string) $battery->deleted_at,
                 ],
                 ipAddress: $ip,

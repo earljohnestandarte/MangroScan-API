@@ -23,9 +23,9 @@ class ScopedSurveySiteService
     public function summaryCounts(SurveySite $site): array
     {
         return [
-            'boundaries' => $this->countChildren('site_boundaries', $site->site_id),
+            'boundaries' => $this->countChildren('site_boundaries', $site->site_id, softDeletes: true),
             'plots' => $this->countChildren('monitoring_plots', $site->site_id, softDeletes: true),
-            'access_permissions' => $this->countChildren('site_access_permissions', $site->site_id),
+            'access_permissions' => 0,
             'missions' => $this->countChildren('survey_missions', $site->site_id, softDeletes: true),
         ];
     }

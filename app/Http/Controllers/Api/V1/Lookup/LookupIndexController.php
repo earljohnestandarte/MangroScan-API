@@ -54,7 +54,7 @@ class LookupIndexController extends Controller
 
         if ($all || in_array('sensors', $includes, true)) {
             $sensors = DroneSensor::query()
-                ->where('organization_id', $actor->organization_id)
+                ->whereHas('drone', fn ($q) => $q->where('organization_id', $actor->organization_id))
                 ->orderBy('sensor_name')
                 ->get();
             $data['sensors'] = DroneSensorResource::collection($sensors)->resolve($request);

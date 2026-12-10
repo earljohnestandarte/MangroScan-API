@@ -2,7 +2,7 @@
 BEGIN;
 GRANT UPDATE (completion_idempotency_key, completion_fingerprint, checksum_sha256,
     upload_status, completed_at, sensor_dataset_id, updated_at)
-    ON TABLE app.sensor_dataset_upload_sessions TO mangroscan_api_rw;
+    ON TABLE app.upload_sessions TO mangroscan_api_rw;
 GRANT INSERT (sensor_dataset_id, flight_session_id, sensor_id, dataset_type,
     file_name, storage_key, file_format, spatial_reference, metadata,
     quality_status, created_at, updated_at) ON TABLE app.sensor_datasets TO mangroscan_api_rw;

@@ -16,7 +16,7 @@ class ScopedFlightService
     public function find(User $actor, string $id): FlightSession
     {
         // First find the flight by its actual primary key.
-        $flight = $this->operatorScope->flights(FlightSession::query(), $actor)
+        $flight = $this->operatorScope->flights(FlightSession::query()->withLocationGeoJson(), $actor)
             ->find($id);
 
         if (! $flight instanceof FlightSession) {

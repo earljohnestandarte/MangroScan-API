@@ -51,7 +51,7 @@ class MediaUploadCompleteTest extends TestCase
             'quality_status', 'notes', 'processing_status', 'created_at', 'updated_at',
         ], array_keys($response->json('data')));
         $this->assertArrayNotHasKey('storage_key', $response->json('data'));
-        $this->assertDatabaseHas('media_upload_sessions', [
+        $this->assertDatabaseHas('upload_sessions', [
             'upload_id' => $graph['upload_id'], 'upload_status' => 'completed',
             'completion_idempotency_key' => 'complete-001',
             'media_asset_id' => $response->json('data.media_asset_id'),
@@ -172,12 +172,12 @@ class MediaUploadCompleteTest extends TestCase
         $exif = "Exif\0\0".$gps;
         $withGps = substr($jpeg, 0, 2)."\xFF\xE1".pack('n', strlen($exif) + 2).$exif.substr($jpeg, 2);
         $graph = $this->createGraph(size: strlen($withGps), checksum: hash('sha256', $withGps));
-        DB::table('media_upload_sessions')->where('flight_session_id', $graph['flight_id'])->update(['capture_location' => null]);
+        DB::table('upload_sessions')->where('flight_session_id', $graph['flight_id'])->update(['capture_location' => null]);
         Storage::disk('local')->put($graph['storage_key'], $withGps);
         $zero = $this->complete($graph, 'exif-zero')->assertCreated()->assertJsonPath('data.metadata.location_source', 'exif');
         $this->assertEquals([0, 0], $zero->json('data.capture_location.coordinates'));
 
-        $duplicateKey = DB::table('media_upload_sessions')->where('upload_id', $graph['sibling_upload_id'])->value('storage_key');
+        $duplicateKey = DB::table('upload_sessions')->where('upload_id', $graph['sibling_upload_id'])->value('storage_key');
         Storage::disk('local')->put($duplicateKey, $withGps);
         $this->complete([...$graph, 'upload_id' => $graph['sibling_upload_id']], 'duplicate')->assertConflict()
             ->assertJsonPath('error.message', 'This image has already been uploaded.');
@@ -185,7 +185,7 @@ class MediaUploadCompleteTest extends TestCase
         $this->assertDatabaseCount('media_assets', 1);
 
         $missing = $this->createGraph(size: strlen($jpeg), checksum: hash('sha256', $jpeg), prefix: 'no-gps-');
-        DB::table('media_upload_sessions')->where('upload_id', $missing['upload_id'])->update(['capture_location' => null]);
+        DB::table('upload_sessions')->where('upload_id', $missing['upload_id'])->update(['capture_location' => null]);
         Storage::disk('local')->put($missing['storage_key'], $jpeg);
         $this->app['auth']->forgetGuards();
         $this->complete($missing, 'missing-gps')->assertCreated()->assertJsonPath('data.capture_location', null);
@@ -273,7 +273,7 @@ class MediaUploadCompleteTest extends TestCase
         });
         $graph = $this->createGraph();
         $this->complete($graph, 'storage-down')->assertServiceUnavailable()->assertJsonPath('error.code', 'SERVICE_UNAVAILABLE');
-        $this->assertDatabaseHas('media_upload_sessions', ['upload_id' => $graph['upload_id'], 'upload_status' => 'initiated']);
+        $this->assertDatabaseHas('upload_sessions', ['upload_id' => $graph['upload_id'], 'upload_status' => 'initiated']);
         $this->assertDatabaseCount('media_assets', 0);
     }
 
@@ -296,10 +296,10 @@ class MediaUploadCompleteTest extends TestCase
     // [MEDIA-03] Completion adds only session updates and MediaAsset inserts.
     public function test_it_versions_completion_idempotency_and_narrow_dcl(): void
     {
-        $migration = file_get_contents(database_path('migrations/2026_08_12_065100_add_completion_idempotency_to_media_upload_sessions.php'));
+        $migration = file_get_contents(database_path('migrations/2026_12_10_000003_consolidate_upload_and_report_job_tables.php'));
         $dcl = file_get_contents(database_path('sql/dcl/032_media_upload_completion_grants.sql'));
         $this->assertIsString($migration);
-        foreach (['completion_idempotency_key', 'completion_fingerprint', "->unique(['initiated_by_user_id', 'completion_idempotency_key'])"] as $column) {
+        foreach (['completion_idempotency_key', 'completion_fingerprint', 'upload_sessions_user_kind_comp_unique'] as $column) {
             $this->assertStringContainsString($column, $migration);
         }
         $this->assertIsString($dcl);
@@ -387,9 +387,9 @@ class MediaUploadCompleteTest extends TestCase
     private function upload(string $id, string $flight, string $actor, string $storage, int $size, ?string $checksum, DateTimeImmutable $expires): void
     {
         $createdAt = $expires->modify('-30 minutes')->format(DATE_ATOM);
-        DB::table('media_upload_sessions')->insert(['upload_id' => $id, 'flight_session_id' => $flight, 'initiated_by_user_id' => $actor, 'idempotency_key' => 'init-'.$id, 'request_fingerprint' => hash('sha256', $id), 'storage_disk' => 'local', 'storage_key' => $storage, 'file_name' => 'DJI_0041.JPG', 'file_type' => 'image', 'mime_type' => 'image/jpeg', 'file_size_bytes' => $size, 'checksum_sha256' => $checksum, 'capture_location' => DB::getDriverName() === 'pgsql' ? null : json_encode(['type' => 'Point', 'coordinates' => [123.305278, 9.306944]], JSON_THROW_ON_ERROR), 'captured_at' => '2026-08-10T02:50:00+00:00', 'metadata' => json_encode(['camera' => 'wide'], JSON_THROW_ON_ERROR), 'upload_status' => 'initiated', 'expires_at' => $expires->format(DATE_ATOM), 'created_at' => $createdAt, 'updated_at' => $createdAt]);
+        DB::table('upload_sessions')->insert(['upload_id' => $id, 'upload_kind' => 'media', 'flight_session_id' => $flight, 'initiated_by_user_id' => $actor, 'idempotency_key' => 'init-'.$id, 'request_fingerprint' => hash('sha256', $id), 'storage_disk' => 'local', 'storage_key' => $storage, 'file_name' => 'DJI_0041.JPG', 'file_type' => 'image', 'mime_type' => 'image/jpeg', 'file_size_bytes' => $size, 'checksum_sha256' => $checksum, 'capture_location' => DB::getDriverName() === 'pgsql' ? null : json_encode(['type' => 'Point', 'coordinates' => [123.305278, 9.306944]], JSON_THROW_ON_ERROR), 'captured_at' => '2026-08-10T02:50:00+00:00', 'metadata' => json_encode(['camera' => 'wide'], JSON_THROW_ON_ERROR), 'upload_status' => 'initiated', 'expires_at' => $expires->format(DATE_ATOM), 'created_at' => $createdAt, 'updated_at' => $createdAt]);
         if (DB::getDriverName() === 'pgsql') {
-            DB::statement('UPDATE media_upload_sessions SET capture_location=ST_SetSRID(ST_MakePoint(?,?),4326) WHERE upload_id=?', [123.305278, 9.306944, $id]);
+            DB::statement('UPDATE upload_sessions SET capture_location=ST_SetSRID(ST_MakePoint(?,?),4326) WHERE upload_id=?', [123.305278, 9.306944, $id]);
         }
     }
 }

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Report;
 
 use App\Http\Controllers\Controller;
-use App\Models\ReportGenerationJob;
+use App\Models\ReportJob;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Report\ReportDetailService;
@@ -28,7 +28,8 @@ class ReportDownloadController extends Controller
         $actor = $request->user();
         $model = $reports->find($actor, $report);
 
-        $latestJob = ReportGenerationJob::query()
+        $latestJob = ReportJob::query()
+            ->ofKind(ReportJob::KIND_PDF_REPORT)
             ->where('organization_id', $actor->organization_id)
             ->where('report_id', $model->report_id)
             ->where('job_status', 'completed')

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1\Media;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Media\MediaUploadCompleteRequest;
 use App\Http\Resources\MediaAssetResource;
-use App\Models\MediaUploadSession;
+use App\Models\UploadSession;
 use App\Models\User;
 use App\Services\Media\MediaUploadCompletionService;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,7 +27,8 @@ class MediaUploadCompleteController extends Controller
             throw new BadRequestHttpException('A valid Idempotency-Key header is required.');
         }
 
-        $session = MediaUploadSession::query()
+        $session = UploadSession::query()
+            ->ofKind(UploadSession::KIND_MEDIA)
             ->where('initiated_by_user_id', $actor->user_id)
             ->whereHas('flight.mission.site', function (Builder $query) use ($actor): void {
                 $query->where('organization_id', $actor->organization_id);

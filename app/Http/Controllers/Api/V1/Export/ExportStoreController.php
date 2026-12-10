@@ -21,6 +21,6 @@ class ExportStoreController extends Controller
         $actor = $request->user();
         $job = $exports->queue($actor, $report, $key, $request->validated(), $request->ip(), $request->userAgent(), $request->attributes->get('request_id'));
 
-        return response()->json(['data' => ['job_id' => $job->export_job_id, 'export_type' => $job->export_type]], 202);
+        return response()->json(['data' => ['job_id' => $job->report_job_id, 'export_type' => $job->format]], 202);
     }
 }

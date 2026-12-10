@@ -37,8 +37,9 @@ class MediaUploadInitiateTest extends TestCase
         $this->assertStringContainsString('signature=', $response->json('data.upload_url'));
         $this->assertStringContainsString('upload=1', $response->json('data.upload_url'));
 
-        $this->assertDatabaseHas('media_upload_sessions', [
+        $this->assertDatabaseHas('upload_sessions', [
             'upload_id' => $response->json('data.upload_id'),
+            'upload_kind' => 'media',
             'flight_session_id' => $graph['flight_id'],
             'initiated_by_user_id' => $graph['actor_id'],
             'idempotency_key' => 'media-upload-001',
@@ -102,7 +103,7 @@ class MediaUploadInitiateTest extends TestCase
         $first->assertCreated();
         $second->assertCreated()->assertJsonPath('data.upload_id', $first->json('data.upload_id'))
             ->assertJsonPath('data.storage_key', $first->json('data.storage_key'));
-        $this->assertDatabaseCount('media_upload_sessions', 1);
+        $this->assertDatabaseCount('upload_sessions', 1);
         $this->assertDatabaseCount('audit_logs', 1);
 
         $changed = $this->payload();
@@ -133,7 +134,7 @@ class MediaUploadInitiateTest extends TestCase
 
         $this->withToken($graph['token'])->postJson('/api/v1/flights/'.$graph['flight_id'].'/media/uploads', $this->payload())
             ->assertBadRequest()->assertJsonPath('error.code', 'BAD_REQUEST');
-        $this->assertDatabaseCount('media_upload_sessions', 0);
+        $this->assertDatabaseCount('upload_sessions', 0);
     }
 
     // [MEDIA-02] Foreign flights and invalid workflow states never produce upload targets.
@@ -157,7 +158,7 @@ class MediaUploadInitiateTest extends TestCase
             ->assertConflict()
             ->assertJsonPath('error.message', 'Images cannot be added to a mission with status failed.')
             ->assertJsonPath('error.details.mission_status', 'failed');
-        $this->assertDatabaseCount('media_upload_sessions', 0);
+        $this->assertDatabaseCount('upload_sessions', 0);
     }
 
     public function test_image_upload_enforces_size_and_mission_state_without_changing_the_mission(): void
@@ -191,7 +192,7 @@ class MediaUploadInitiateTest extends TestCase
         DB::table('survey_missions')->where('mission_id', $mission)->update(['mission_status' => 'completed']);
         $post('completed')->assertConflict()
             ->assertJsonPath('error.message', 'Images cannot be added to a mission with status completed.');
-        $this->assertDatabaseCount('media_upload_sessions', 1);
+        $this->assertDatabaseCount('upload_sessions', 1);
         $this->assertDatabaseCount('media_assets', 0);
     }
 
@@ -218,7 +219,7 @@ class MediaUploadInitiateTest extends TestCase
         $this->withToken($graph['token'])->withHeader('Idempotency-Key', 'inactive')
             ->postJson('/api/v1/flights/'.$graph['flight_id'].'/media/uploads', $this->payload())
             ->assertForbidden()->assertJsonPath('error.code', 'ACCOUNT_INACTIVE');
-        $this->assertDatabaseCount('media_upload_sessions', 0);
+        $this->assertDatabaseCount('upload_sessions', 0);
     }
 
     // [MEDIA-02] Unsupported private transport returns 503 and no durable session.
@@ -235,7 +236,7 @@ class MediaUploadInitiateTest extends TestCase
         $this->withToken($graph['token'])->withHeader('Idempotency-Key', 'no-storage')
             ->postJson('/api/v1/flights/'.$graph['flight_id'].'/media/uploads', $this->payload())
             ->assertServiceUnavailable()->assertJsonPath('error.code', 'SERVICE_UNAVAILABLE');
-        $this->assertDatabaseCount('media_upload_sessions', 1);
+        $this->assertDatabaseCount('upload_sessions', 1);
         $this->assertDatabaseCount('audit_logs', 1);
     }
 
@@ -249,20 +250,20 @@ class MediaUploadInitiateTest extends TestCase
         $this->withToken($graph['token'])->withHeader('Idempotency-Key', 'second')
             ->postJson('/api/v1/flights/'.$graph['flight_id'].'/media/uploads', $this->payload())
             ->assertTooManyRequests()->assertJsonPath('error.code', 'RATE_LIMITED');
-        $this->assertDatabaseCount('media_upload_sessions', 1);
+        $this->assertDatabaseCount('upload_sessions', 1);
     }
 
     // [MEDIA-02] PostgreSQL enforces upload domains and API privileges are initiation-only.
     public function test_it_versions_upload_schema_and_narrow_dcl(): void
     {
-        $migration = file_get_contents(database_path('migrations/2026_08_12_065000_create_media_upload_sessions_table.php'));
+        $migration = file_get_contents(database_path('migrations/2026_12_10_000003_consolidate_upload_and_report_job_tables.php'));
         $dcl = file_get_contents(database_path('sql/dcl/031_media_upload_initiation_grants.sql'));
         $this->assertIsString($migration);
-        foreach (['media_upload_sessions_file_type_check', 'media_upload_sessions_status_check', 'media_upload_sessions_checksum_check', "geometry('capture_location', 'point', 4326)", "->unique(['initiated_by_user_id', 'idempotency_key'])"] as $guard) {
+        foreach (['upload_sessions_kind_check', 'upload_sessions_status_check', 'upload_sessions_checksum_check', "geometry('capture_location', 'point', 4326)", 'upload_sessions_user_kind_idemp_unique'] as $guard) {
             $this->assertStringContainsString($guard, $migration);
         }
         $this->assertIsString($dcl);
-        $this->assertStringContainsString('GRANT SELECT, INSERT ON TABLE app.media_upload_sessions TO mangroscan_api_rw;', $dcl);
+        $this->assertStringContainsString('GRANT SELECT, INSERT ON TABLE app.upload_sessions TO mangroscan_api_rw;', $dcl);
         foreach (['UPDATE', 'DELETE', 'mangroscan_report_ro', 'mangroscan_worker'] as $forbidden) {
             $this->assertStringNotContainsString($forbidden, $dcl);
         }
@@ -274,7 +275,7 @@ class MediaUploadInitiateTest extends TestCase
         $this->withToken($graph['token'])->withHeader('Idempotency-Key', 'constraint')
             ->postJson('/api/v1/flights/'.$graph['flight_id'].'/media/uploads', $this->payload())->assertCreated();
         $this->expectException(QueryException::class);
-        DB::table('media_upload_sessions')->update(['upload_status' => 'uploaded']);
+        DB::table('upload_sessions')->update(['upload_status' => 'uploaded']);
     }
 
     /** @return array<string, mixed> */

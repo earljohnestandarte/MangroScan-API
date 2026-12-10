@@ -2,13 +2,20 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class MediaUploadSession extends Model
+class UploadSession extends Model
 {
     use HasUuids;
+
+    public const KIND_MEDIA = 'media';
+
+    public const KIND_SENSOR_DATASET = 'sensor_dataset';
+
+    protected $table = 'upload_sessions';
 
     protected $primaryKey = 'upload_id';
 
@@ -16,28 +23,7 @@ class MediaUploadSession extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = [
-        'flight_session_id',
-        'initiated_by_user_id',
-        'idempotency_key',
-        'completion_idempotency_key',
-        'completion_fingerprint',
-        'request_fingerprint',
-        'storage_disk',
-        'storage_key',
-        'file_name',
-        'file_type',
-        'mime_type',
-        'file_size_bytes',
-        'checksum_sha256',
-        'capture_location',
-        'captured_at',
-        'metadata',
-        'upload_status',
-        'expires_at',
-        'completed_at',
-        'media_asset_id',
-    ];
+    protected $guarded = [];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -49,6 +35,11 @@ class MediaUploadSession extends Model
             'expires_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
+    }
+
+    public function scopeOfKind(Builder $query, string $kind): Builder
+    {
+        return $query->where('upload_kind', $kind);
     }
 
     public function flight(): BelongsTo

@@ -19,9 +19,6 @@ class AiServiceDestroyController extends Controller
         $registryService = AiService::query()->findOrFail($service);
 
         DB::transaction(function () use ($registryService): void {
-            if (Schema::hasColumn('ai_services', 'is_deleted')) {
-                $registryService->is_deleted = true;
-            }
             AiModel::query()->where('ai_service_id', $registryService->ai_service_id)->delete();
             $registryService->delete();
         });

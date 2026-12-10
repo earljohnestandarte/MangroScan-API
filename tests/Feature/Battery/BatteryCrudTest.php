@@ -130,7 +130,6 @@ class BatteryCrudTest extends TestCase
 
         $raw = DB::table('batteries')->where('battery_id', $battery->battery_id)->first();
         $this->assertNotNull($raw);
-        $this->assertTrue((bool) $raw->is_deleted);
         $this->assertNotNull($raw->deleted_at);
 
         $this->getJson('/api/v1/batteries/'.$battery->battery_id)->assertNotFound();

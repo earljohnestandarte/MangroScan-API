@@ -160,7 +160,7 @@ class BoundaryPlotCrudTest extends TestCase
 
         $raw = DB::table('site_boundaries')->where('boundary_id', $boundaryId)->first();
         $this->assertNotNull($raw);
-        $this->assertTrue((bool) $raw->is_deleted);
+        $this->assertNotNull($raw->deleted_at);
 
         $this->getJson('/api/v1/boundaries/'.$boundaryId)->assertNotFound();
     }
@@ -209,7 +209,7 @@ class BoundaryPlotCrudTest extends TestCase
 
         $raw = DB::table('monitoring_plots')->where('plot_id', $plotId)->first();
         $this->assertNotNull($raw);
-        $this->assertTrue((bool) $raw->is_deleted);
+        $this->assertNotNull($raw->deleted_at);
 
         $this->getJson('/api/v1/plots/'.$plotId)->assertNotFound();
     }

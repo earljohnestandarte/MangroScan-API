@@ -6,7 +6,7 @@ use App\Contracts\Media\PrivateObjectInspector;
 use App\Exceptions\WorkflowConflictException;
 use App\Models\FlightSession;
 use App\Models\MediaAsset;
-use App\Models\MediaUploadSession;
+use App\Models\UploadSession;
 use App\Models\SurveyMission;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
@@ -23,7 +23,7 @@ class MediaUploadCompletionService
 
     /** @param array<string, mixed> $data */
     public function complete(
-        MediaUploadSession $session,
+        UploadSession $session,
         User $actor,
         string $idempotencyKey,
         array $data,
@@ -33,11 +33,14 @@ class MediaUploadCompletionService
     ): MediaAsset {
         $fingerprint = hash('sha256', json_encode($this->canonicalPayload($session, $data), JSON_THROW_ON_ERROR));
 
-        $current = DB::transaction(function () use ($session, $actor, $idempotencyKey, $fingerprint): MediaUploadSession {
+        $current = DB::transaction(function () use ($session, $actor, $idempotencyKey, $fingerprint): UploadSession {
             $this->lockIdempotency($actor->user_id, $idempotencyKey);
             $this->assertKeyAvailableForSession($actor->user_id, $session->upload_id, $idempotencyKey);
 
-            $locked = MediaUploadSession::query()->lockForUpdate()->findOrFail($session->upload_id);
+            $locked = UploadSession::query()
+                ->ofKind(UploadSession::KIND_MEDIA)
+                ->lockForUpdate()
+                ->findOrFail($session->upload_id);
             if ($locked->initiated_by_user_id !== $actor->user_id) {
                 abort(404);
             }
@@ -154,7 +157,7 @@ class MediaUploadCompletionService
             $this->lockIdempotency($actor->user_id, $idempotencyKey);
             $this->assertKeyAvailableForSession($actor->user_id, $current->upload_id, $idempotencyKey);
 
-            $locked = MediaUploadSession::query()->lockForUpdate()->findOrFail($current->upload_id);
+            $locked = UploadSession::query()->ofKind(UploadSession::KIND_MEDIA)->lockForUpdate()->findOrFail($current->upload_id);
             if ($locked->upload_status === 'completed') {
                 $this->assertSameCompletion($locked, $idempotencyKey, $fingerprint);
 
@@ -180,13 +183,13 @@ class MediaUploadCompletionService
                     throw new WorkflowConflictException('This image has already been uploaded.');
                 }
             } catch (WorkflowConflictException $failure) {
-                DB::table('media_upload_sessions')->where('upload_id', $locked->upload_id)->update([
+                DB::table('upload_sessions')->where('upload_id', $locked->upload_id)->update([
                     'upload_status' => 'failed',
                     'updated_at' => now('UTC'),
                 ]);
                 $this->auditLogger->record(
                     action: 'media.upload.failed',
-                    tableName: 'media_upload_sessions',
+                    tableName: 'upload_sessions',
                     recordId: $locked->upload_id,
                     userId: $actor->user_id,
                     oldValues: null,
@@ -244,7 +247,7 @@ class MediaUploadCompletionService
                 DB::table('media_assets')->insertUsing(
                     array_keys($values),
                     DB::query()
-                        ->from('media_upload_sessions')
+                        ->from('upload_sessions')
                         ->where('upload_id', $locked->upload_id)
                         ->select($columns)
                         ->addBinding($bindings, 'select'),
@@ -253,7 +256,7 @@ class MediaUploadCompletionService
                 DB::table('media_assets')->insert($values);
             }
 
-            DB::table('media_upload_sessions')->where('upload_id', $locked->upload_id)->update([
+            DB::table('upload_sessions')->where('upload_id', $locked->upload_id)->update([
                 'completion_idempotency_key' => $idempotencyKey,
                 'completion_fingerprint' => $fingerprint,
                 'upload_status' => 'completed',
@@ -302,12 +305,11 @@ class MediaUploadCompletionService
             ->where('flight_sessions.mission_id', $missionId)
             ->where('media_assets.file_type', 'image')
             ->where('media_assets.checksum_sha256', $checksum)
-            ->where('media_assets.is_deleted', false)
             ->whereNull('media_assets.deleted_at')
             ->exists();
     }
 
-    private function assertSameCompletion(MediaUploadSession $session, string $key, string $fingerprint): void
+    private function assertSameCompletion(UploadSession $session, string $key, string $fingerprint): void
     {
         if ($session->completion_idempotency_key !== $key
             || $session->completion_fingerprint === null
@@ -321,7 +323,8 @@ class MediaUploadCompletionService
 
     private function assertKeyAvailableForSession(string $userId, string $uploadId, string $key): void
     {
-        $usedByAnotherSession = MediaUploadSession::query()
+        $usedByAnotherSession = UploadSession::query()
+            ->ofKind(UploadSession::KIND_MEDIA)
             ->where('initiated_by_user_id', $userId)
             ->where('completion_idempotency_key', $key)
             ->where('upload_id', '<>', $uploadId)
@@ -343,7 +346,7 @@ class MediaUploadCompletionService
     }
 
     /** @param array<string, mixed> $data */
-    private function canonicalPayload(MediaUploadSession $session, array $data): array
+    private function canonicalPayload(UploadSession $session, array $data): array
     {
         if (isset($data['parts'])) {
             usort($data['parts'], fn (array $a, array $b): int => $a['part_number'] <=> $b['part_number']);
@@ -353,7 +356,7 @@ class MediaUploadCompletionService
         return ['upload_id' => $session->upload_id, ...$data];
     }
 
-    private function captureLocation(MediaUploadSession $session): ?string
+    private function captureLocation(UploadSession $session): ?string
     {
         $value = $session->capture_location;
 

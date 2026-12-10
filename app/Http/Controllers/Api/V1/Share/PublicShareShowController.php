@@ -16,7 +16,6 @@ class PublicShareShowController extends Controller
         $shareLink = ShareLink::with(['mission.site'])
             ->where('token', $token)
             ->where('is_active', true)
-            ->where('is_deleted', false)
             ->first();
 
         if (! $shareLink) {
@@ -42,17 +41,18 @@ class PublicShareShowController extends Controller
 
         $mission = $shareLink->mission;
         $treeCount = $mission
-            ? DB::table('tree_count_summaries')
+            ? DB::table('v_tree_count_summaries')
                 ->where('mission_id', $mission->mission_id)
-                ->where('is_deleted', false)
-                ->whereNull('species_id')
-                ->orderByDesc('updated_at')
+                ->selectRaw('SUM(total_detected_trees) as total_detected_trees, SUM(validated_tree_count) as validated_tree_count')
                 ->first()
             : null;
+        if ($treeCount !== null && $treeCount->total_detected_trees === null) {
+            $treeCount = null;
+        }
         $obsStats = $mission
             ? DB::table('tree_observations')
                 ->where('mission_id', $mission->mission_id)
-                ->where('is_deleted', false)
+                ->whereNull('deleted_at')
                 ->where('validation_status', '!=', 'rejected')
                 ->selectRaw("
                     COUNT(*) as total_count,
@@ -67,7 +67,7 @@ class PublicShareShowController extends Controller
             ? DB::table('tree_observations as obs')
                 ->leftJoin('mangrove_species as sp', 'obs.final_species_id', '=', 'sp.species_id')
                 ->where('obs.mission_id', $mission->mission_id)
-                ->where('obs.is_deleted', false)
+                ->whereNull('obs.deleted_at')
                 ->where('obs.validation_status', '!=', 'rejected')
                 ->selectRaw("
                     COALESCE(sp.scientific_name, obs.ai_category, 'Unclassified') as species_name,
@@ -121,13 +121,11 @@ class PublicShareShowController extends Controller
                     'observed_records' => (int) ($obsStats?->total_count ?? 0),
                     'validated_count' => (int) ($obsStats?->validated_count ?? $treeCount?->validated_tree_count ?? 0),
                     'unvalidated_count' => (int) ($obsStats?->unvalidated_count ?? 0),
-                    'estimated_density_per_hectare' => $treeCount?->estimated_density_per_hectare !== null
-                        ? (float) $treeCount->estimated_density_per_hectare
+                    'estimated_density_per_hectare' => ($mission?->site?->area_hectares !== null && (float) $mission->site->area_hectares > 0 && ($treeCount?->total_detected_trees ?? $obsStats?->total_count ?? 0) > 0)
+                        ? round((float) ($treeCount?->total_detected_trees ?? $obsStats?->total_count ?? 0) / (float) $mission->site->area_hectares, 2)
                         : null,
                     'average_height_m' => $obsStats?->avg_height_m !== null ? round((float) $obsStats->avg_height_m, 2) : null,
-                    'average_confidence' => $treeCount?->count_confidence_score !== null
-                        ? (float) $treeCount->count_confidence_score
-                        : ($obsStats?->avg_confidence !== null ? round((float) $obsStats->avg_confidence, 4) : 0.0),
+                    'average_confidence' => $obsStats?->avg_confidence !== null ? round((float) $obsStats->avg_confidence, 4) : 0.0,
                     'species_breakdown' => $speciesBreakdown,
                 ] : null,
             ],

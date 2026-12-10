@@ -90,11 +90,6 @@ class User extends Authenticatable
         return $this->hasMany(FlightSession::class, 'pilot_user_id', 'user_id');
     }
 
-    public function syncDevices(): HasMany
-    {
-        return $this->hasMany(SyncDevice::class, 'user_id', 'user_id');
-    }
-
     public function notificationLogs(): HasMany
     {
         return $this->hasMany(NotificationLog::class, 'user_id', 'user_id');

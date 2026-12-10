@@ -45,7 +45,7 @@ class FlightFailureService
             DB::table('flight_sessions')->where('flight_session_id', $current->flight_session_id)->update([
                 'flight_status' => $data['status'], 'ended_at' => $endedAt->toIso8601String(),
                 'flight_duration_minutes' => $duration, 'notes' => $data['reason'],
-                'sync_version' => DB::raw('sync_version + 1'), 'updated_at' => now(),
+                'updated_at' => now(),
             ]);
 
             $this->auditLogger->record(

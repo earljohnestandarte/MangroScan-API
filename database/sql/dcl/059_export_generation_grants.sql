@@ -2,19 +2,19 @@
 
 BEGIN;
 
-REVOKE ALL ON TABLE app.export_jobs, app.exported_files
+REVOKE ALL ON TABLE app.report_jobs, app.exported_files
 FROM PUBLIC, mangroscan_api_rw, mangroscan_worker, mangroscan_report_ro, mangroscan_auditor;
 
-GRANT SELECT ON TABLE app.export_jobs TO mangroscan_api_rw;
+GRANT SELECT ON TABLE app.report_jobs TO mangroscan_api_rw;
 GRANT INSERT (
-    export_job_id, organization_id, report_id, mission_id, export_type, filters, options,
+    report_job_id, organization_id, report_id, mission_id, job_kind, format, filters, options,
     job_status, created_by, idempotency_key, request_fingerprint, created_at, updated_at
-) ON TABLE app.export_jobs TO mangroscan_api_rw;
+) ON TABLE app.report_jobs TO mangroscan_api_rw;
 
-GRANT SELECT ON TABLE app.export_jobs TO mangroscan_worker;
+GRANT SELECT ON TABLE app.report_jobs TO mangroscan_worker;
 GRANT UPDATE (
     job_status, exported_file_id, started_at, completed_at, error_message, updated_at
-) ON TABLE app.export_jobs TO mangroscan_worker;
+) ON TABLE app.report_jobs TO mangroscan_worker;
 GRANT SELECT ON TABLE app.tree_observations, app.mangrove_species TO mangroscan_worker;
 GRANT INSERT (
     export_file_id, report_id, mission_id, export_type, file_name, file_path,

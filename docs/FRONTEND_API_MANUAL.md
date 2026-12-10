@@ -2,7 +2,8 @@
 
 > **Audience:** React web and React Native/Expo developers
 > **API version:** `v1`
-> **Verified against:** the endpoint tracker, live Laravel routes, controllers, Form Requests, resources, services, RBAC seed data, and feature tests on 2026-08-25.
+> **Verified against:** live Laravel routes, controllers, Form Requests, resources, services, RBAC seed data, refactored PostgreSQL 18 schema (`60` base tables: `59 app` + `public.spatial_ref_sys`), and feature tests on 2026-12-10.
+> **Schema & ERD:** See [`docs/DATABASE_ARCHITECTURE.md`](../../docs/DATABASE_ARCHITECTURE.md), [`docs/DATABASE_ERD.md`](../../docs/DATABASE_ERD.md), and [`mangroscan-erd.pgerd`](../../mangroscan-erd.pgerd).
 
 ## Purpose and source precedence
 
@@ -36,17 +37,17 @@ For a physical Expo device, `localhost` means the phone itself. Use a reachable 
 | 🚧 UNDER CONSTRUCTION | Planned or actively being built; do not use as a production dependency. |
 | ⛔ BLOCKED / UNDER CONSTRUCTION | Not implemented and waiting on a documented prerequisite or decision. |
 
-Current inventory: **154 endpoints**, **151 available**, **3 under construction**, **0 blocked**, and **0 testing**.
+Current inventory: **136 active endpoints** (`18` out-of-scope annotation, training, offline bidirectional sync, saved-view, site-permit, and auxiliary flight log endpoints decommissioned on 2026-12-10).
 
 ## Currently available endpoints
 
-`SYS-01`, `SYS-02`, `AUTH-01`, `AUTH-02`, `AUTH-03`, `AUTH-04`, `AUTH-05`, `AUTH-06`, `AUTH-07`, `AUTH-08`, `ORG-01`, `ORG-02`, `ORG-03`, `ORG-04`, `USR-01`, `USR-02`, `USR-03`, `USR-04`, `USR-05`, `RBAC-01`, `RBAC-02`, `RBAC-03`, `RBAC-04`, `RBAC-05`, `SITE-01`, `SITE-02`, `SITE-03`, `SITE-04`, `SITE-05`, `SITE-06`, `BOUND-01`, `BOUND-02`, `BOUND-03`, `BOUND-04`, `BOUND-05`, `BOUND-06`, `PLOT-01`, `PLOT-02`, `PLOT-03`, `PLOT-04`, `PLOT-05`, `PLOT-06`, `PERMIT-01`, `PERMIT-02`, `DRONE-01`, `DRONE-02`, `DRONE-03`, `DRONE-04`, `DRONE-05`, `DRONE-06`, `SENSOR-01`, `SENSOR-02`, `SENSOR-03`, `SENSOR-04`, `SENSOR-05`, `SENSOR-06`, `CAL-01`, `CAL-02`, `BAT-01`, `BAT-02`, `BAT-04`, `BAT-05`, `BAT-06`, `MSN-01`, `MSN-02`, `MSN-03`, `MSN-04`, `MSN-05`, `TEAM-01`, `TEAM-02`, `MSN-06`, `MSN-07`, `MSN-08`, `FLT-01`, `FLT-02`, `FLT-03`, `FLT-04`, `CHK-01`, `FLT-05`, `FLT-06`, `FLT-07`, `WPT-01`, `ENV-01`, `BAT-03`, `SYNC-01`, `SYNC-02`, `SYNC-03`, `SYNC-04`, `SYNC-05`, `MEDIA-01`, `MEDIA-02`, `MEDIA-03`, `MEDIA-04`, `MEDIA-05`, `MEDIA-06`, `MEDIA-07`, `SDS-01`, `SDS-02`, `AISVC-01`, `AISVC-02`, `AISVC-03`, `AISVC-04`, `AISVC-05`, `MODEL-01`, `MODEL-02`, `MODEL-03`, `JOB-01`, `JOB-02`, `JOB-03`, `JOB-04`, `JOB-05`, `TREE-01`, `TREE-02`, `TREE-03`, `COUNT-01`, `RESULT-01`, `RESULT-02`, `RESULT-03`, `LAYER-01`, `LAYER-02`, `CONF-01`, `CONF-02`, `VAL-01`, `VAL-02`, `VAL-03`, `VAL-04`, `GT-01`, `MATCH-01`, `ACC-01`, `VAL-05`, `RPT-01`, `RPT-02`, `RPT-03`, `RPT-04`, `RPT-05`, `RPT-06`, `EXP-01`, `EXP-02`, `EXP-03`, `DASH-01`, `DASH-02`, `VIEW-01`, `VIEW-02`, `VIEW-03`, `VIEW-04`, `NOTIF-01`, `NOTIF-02`, `NOTIF-03`, `NOTIF-04`, `SET-01`, `SET-02`, `USER-SET-01`, `USER-SET-02`, `UPLOAD-01`, `AVATAR-01`, `ORG-REQ-01`, `ORG-REQ-02`, `ORG-REQ-03`, `ORG-REQ-04`, `SHARE-01`, `SHARE-02`, `SHARE-03`, `PUBLIC-SHARE-01`, `AUD-01`, `AUD-02`, `DATASET-01`, `DATASET-02`, `DATASET-03`, `ANN-01`, `ANN-02`, `ANN-03`, `ANN-04`.
+`SYS-01`, `SYS-02`, `AUTH-01`, `AUTH-02`, `AUTH-03`, `AUTH-04`, `AUTH-05`, `AUTH-06`, `AUTH-07`, `AUTH-08`, `ORG-01`, `ORG-02`, `ORG-03`, `ORG-04`, `USR-01`, `USR-02`, `USR-03`, `USR-04`, `USR-05`, `RBAC-01`, `RBAC-02`, `RBAC-03`, `RBAC-04`, `RBAC-05`, `SITE-01`, `SITE-02`, `SITE-03`, `SITE-04`, `SITE-05`, `SITE-06`, `BOUND-01`, `BOUND-02`, `BOUND-03`, `BOUND-04`, `BOUND-05`, `BOUND-06`, `PLOT-01`, `PLOT-02`, `PLOT-03`, `PLOT-04`, `PLOT-05`, `PLOT-06`, `DRONE-01`, `DRONE-02`, `DRONE-03`, `DRONE-04`, `DRONE-05`, `DRONE-06`, `SENSOR-01`, `SENSOR-02`, `SENSOR-03`, `SENSOR-04`, `SENSOR-05`, `SENSOR-06`, `CAL-01`, `CAL-02`, `BAT-01`, `BAT-02`, `BAT-04`, `BAT-05`, `BAT-06`, `MSN-01`, `MSN-02`, `MSN-03`, `MSN-04`, `MSN-05`, `TEAM-01`, `TEAM-02`, `MSN-06`, `MSN-07`, `MSN-08`, `FLT-01`, `FLT-02`, `FLT-03`, `FLT-04`, `CHK-01`, `FLT-05`, `FLT-06`, `FLT-07`, `WPT-01`, `SYNC-02`, `SYNC-03`, `MEDIA-01`, `MEDIA-02`, `MEDIA-03`, `MEDIA-04`, `MEDIA-05`, `MEDIA-06`, `MEDIA-07`, `SDS-01`, `SDS-02`, `AISVC-01`, `AISVC-02`, `AISVC-03`, `AISVC-04`, `AISVC-05`, `MODEL-01`, `MODEL-02`, `MODEL-03`, `JOB-01`, `JOB-02`, `JOB-03`, `JOB-04`, `JOB-05`, `TREE-01`, `TREE-02`, `TREE-03`, `COUNT-01`, `RESULT-01`, `RESULT-02`, `RESULT-03`, `LAYER-01`, `LAYER-02`, `CONF-01`, `CONF-02`, `VAL-01`, `VAL-02`, `VAL-03`, `VAL-04`, `GT-01`, `MATCH-01`, `ACC-01`, `VAL-05`, `RPT-01`, `RPT-02`, `RPT-03`, `RPT-04`, `RPT-05`, `RPT-06`, `EXP-01`, `EXP-02`, `EXP-03`, `DASH-01`, `DASH-02`, `NOTIF-01`, `NOTIF-02`, `NOTIF-03`, `NOTIF-04`, `SET-01`, `SET-02`, `USER-SET-01`, `USER-SET-02`, `UPLOAD-01`, `AVATAR-01`, `ORG-REQ-01`, `ORG-REQ-02`, `ORG-REQ-03`, `ORG-REQ-04`, `SHARE-01`, `SHARE-02`, `SHARE-03`, `PUBLIC-SHARE-01`, `AUD-01`, `AUD-02`.
 
 ## Unavailable, testing, and blocked endpoints
 
-None (100% of core tracker endpoints are now fully implemented and available).
+None (100% of core tracker endpoints are implemented and available).
 
-All hardware operations (`DRONE-04`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`, `BAT-03`, `ENV-01`), mission archiving (`MSN-05`), mobile synchronization (`SYNC-04`, `SYNC-05`), and private media download issuance (`MEDIA-05`) have been implemented, tested, and verified as available.
+All hardware operations (`DRONE-04`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`), mission archiving (`MSN-05`), mobile read-only bundles (`SYNC-02`, `SYNC-03`), and private media download issuance (`MEDIA-05`) have been implemented, tested, and verified as available. Out-of-scope annotation (`ANN-*`), training dataset (`DATASET-*`), saved views (`VIEW-*`), site access permits (`PERMIT-*`), auxiliary sortie logs (`BAT-03`, `ENV-01`), and bidirectional offline sync (`SYNC-01`, `SYNC-04`, `SYNC-05`) were removed on 2026-12-10.
 
 ## Complete endpoint availability table
 
@@ -94,8 +95,6 @@ All hardware operations (`DRONE-04`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`, 
 | `PLOT-04` | GET | `/api/v1/plots/{id}` | P2 | Done | ✅ AVAILABLE |
 | `PLOT-05` | PUT | `/api/v1/plots/{id}` | P2 | Done | ✅ AVAILABLE |
 | `PLOT-06` | DELETE | `/api/v1/plots/{id}` | P2 | Done | ✅ AVAILABLE |
-| `PERMIT-01` | GET | `/api/v1/sites/{id}/access-permissions` | P2 | Done | ✅ AVAILABLE |
-| `PERMIT-02` | POST | `/api/v1/sites/{id}/access-permissions` | P2 | Done | ✅ AVAILABLE |
 | `DRONE-01` | GET | `/api/v1/drones` | P1 | Done | ✅ AVAILABLE |
 | `DRONE-02` | POST | `/api/v1/drones` | P1 | Done | ✅ AVAILABLE |
 | `DRONE-03` | GET | `/api/v1/drones/{id}` | P1 | Done | ✅ AVAILABLE |
@@ -132,13 +131,8 @@ All hardware operations (`DRONE-04`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`, 
 | `FLT-06` | POST | `/api/v1/flights/{id}/complete` | P0 | Done | ✅ AVAILABLE |
 | `FLT-07` | POST | `/api/v1/flights/{id}/fail` | P1 | Done | ✅ AVAILABLE |
 | `WPT-01` | PUT | `/api/v1/flights/{id}/waypoints` | P1 | Done | ✅ AVAILABLE |
-| `ENV-01` | POST | `/api/v1/flights/{id}/environment-logs` | P2 | Done | ✅ AVAILABLE |
-| `BAT-03` | POST | `/api/v1/flights/{id}/battery-usage` | P2 | Done | ✅ AVAILABLE |
-| `SYNC-01` | POST | `/api/v1/mobile/devices/register` | P0 | Done | ✅ AVAILABLE |
 | `SYNC-02` | GET | `/api/v1/mobile/bootstrap` | P0 | Done | ✅ AVAILABLE |
 | `SYNC-03` | GET | `/api/v1/mobile/missions/{id}/bundle` | P0 | Done | ✅ AVAILABLE |
-| `SYNC-04` | POST | `/api/v1/mobile/sync` | P0 | Done | ✅ AVAILABLE |
-| `SYNC-05` | GET | `/api/v1/mobile/sync/status` | P1 | Done | ✅ AVAILABLE |
 | `MEDIA-01` | GET | `/api/v1/flights/{id}/media` | P0 | Done | ✅ AVAILABLE |
 | `MEDIA-02` | POST | `/api/v1/flights/{id}/media/uploads` | P0 | Done | ✅ AVAILABLE |
 | `MEDIA-03` | POST | `/api/v1/media/uploads/{uploadId}/complete` | P0 | Done | ✅ AVAILABLE |
@@ -192,10 +186,6 @@ All hardware operations (`DRONE-04`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`, 
 | `EXP-03` | POST | `/api/v1/exported-files/{id}/download` | P0 | Done | ✅ AVAILABLE |
 | `DASH-01` | GET | `/api/v1/dashboard/overview` | P1 | Done | ✅ AVAILABLE |
 | `DASH-02` | GET | `/api/v1/dashboard/missions/{id}` | P1 | Done | ✅ AVAILABLE |
-| `VIEW-01` | GET | `/api/v1/dashboard/saved-views` | P2 | Done | ✅ AVAILABLE |
-| `VIEW-02` | POST | `/api/v1/dashboard/saved-views` | P2 | Done | ✅ AVAILABLE |
-| `VIEW-03` | PATCH | `/api/v1/dashboard/saved-views/{id}` | P2 | Done | ✅ AVAILABLE |
-| `VIEW-04` | DELETE | `/api/v1/dashboard/saved-views/{id}` | P2 | Done | ✅ AVAILABLE |
 | `NOTIF-01` | GET | `/api/v1/notifications` | P1 | Done | ✅ AVAILABLE |
 | `NOTIF-02` | GET | `/api/v1/notifications/unread-count` | P1 | Done | ✅ AVAILABLE |
 | `NOTIF-03` | POST | `/api/v1/notifications/{id}/read` | P1 | Done | ✅ AVAILABLE |
@@ -204,13 +194,6 @@ All hardware operations (`DRONE-04`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`, 
 | `SET-02` | PUT | `/api/v1/settings/{key}` | P2 | Done | ✅ AVAILABLE |
 | `AUD-01` | GET | `/api/v1/audit-logs` | P1 | Done | ✅ AVAILABLE |
 | `AUD-02` | GET | `/api/v1/audit-logs/{id}` | P2 | Done | ✅ AVAILABLE |
-| `DATASET-01` | GET | `/api/v1/training-datasets` | P2 | Done | ✅ AVAILABLE |
-| `DATASET-02` | POST | `/api/v1/training-datasets` | P2 | Done | ✅ AVAILABLE |
-| `DATASET-03` | POST | `/api/v1/training-datasets/{id}/items` | P2 | Done | ✅ AVAILABLE |
-| `ANN-01` | GET | `/api/v1/annotation/projects` | P2 | Done | ✅ AVAILABLE |
-| `ANN-02` | POST | `/api/v1/annotation/projects` | P2 | Done | ✅ AVAILABLE |
-| `ANN-03` | PUT | `/api/v1/annotation/items/{id}/objects` | P2 | Done | ✅ AVAILABLE |
-| `ANN-04` | POST | `/api/v1/annotation/projects/{id}/exports` | P2 | Done | ✅ AVAILABLE |
 | `CAL-02` | GET | `/api/v1/sensors/{id}/calibrations` | P2 | Done | ✅ AVAILABLE |
 | `TEAM-02` | GET | `/api/v1/missions/{id}/team-candidates` | P1 | Done | ✅ AVAILABLE |
 | `UPLOAD-01` | POST | `/api/v1/uploads/image` | P0 | Done | ✅ AVAILABLE |
@@ -261,7 +244,7 @@ Use the local value of `MANGROSCAN_SEED_USER_PASSWORD` for each identity. Never 
 
 The role receives exactly these effective permissions: `sites.read`, `missions.read`, `flights.read`, `flights.start`, `flights.complete`, `checklists.submit`, `media.read`, `media.upload`, `notifications.read`, `drones.read`, and `batteries.read`. It does not receive administration, planning, approval, AI-processing, results/validation, accuracy, reporting, audit, or settings permissions.
 
-For this role, mission and flight visibility is narrower than normal organization scope: mission reads return only approved missions where the caller is a mission-team member or assigned pilot; flight and media workflows return only approved-mission flights whose `pilot_user_id` is the caller. Same-organization unassigned resources and every foreign-organization resource are returned as `404`, not exposed through a client-supplied role or device flag. The supported field chain is `SYNC-01..03`, `MSN-01/03`, `FLT-01/03/05/06/07`, `CHK-01`, `MEDIA-01..04`, and `NOTIF-01..03`, subject to each endpoint's normal lifecycle checks.
+For this role, mission and flight visibility is narrower than normal organization scope: mission reads return only approved missions where the caller is a mission-team member or assigned pilot; flight and media workflows return only approved-mission flights whose `pilot_user_id` is the caller. Same-organization unassigned resources and every foreign-organization resource are returned as `404`, not exposed through a client-supplied role or device flag. The supported field chain is `SYNC-02..03`, `MSN-01/03`, `FLT-01/03/05/06/07`, `CHK-01`, `MEDIA-01..04`, and `NOTIF-01..03`, subject to each endpoint's normal lifecycle checks.
 
 ## Common headers
 
@@ -362,7 +345,7 @@ Administers MangroScan identities, hardware, auditing, settings, and AI infrastr
 
 Plans surveys, manages field collection, analyzes results, validates observations, and prepares reports.
 
-**Seeded permissions:** `sites.read`, `sites.manage`, `boundaries.manage`, `plots.manage`, `site_permissions.manage`, `missions.read`, `missions.create`, `missions.update`, `missions.complete`, `mission_team.manage`, `flights.read`, `flights.create`, `flights.update`, `flights.start`, `flights.complete`, `checklists.submit`, `media.read`, `media.upload`, `ai_models.read`, `processing_jobs.create`, `processing_jobs.manage`, `results.read`, `results.export`, `maps.read`, `validation.read`, `validation.create`, `validation.record_ground_truth`, `validation.decide`, `validation.complete`, `reports.read`, `reports.create`, `reports.generate`, `exports.download`, `notifications.read`, `drones.read`, `batteries.read`, `share_links.manage`.
+**Seeded permissions:** `sites.read`, `sites.manage`, `boundaries.manage`, `plots.manage`, `missions.read`, `missions.create`, `missions.update`, `missions.complete`, `mission_team.manage`, `flights.read`, `flights.create`, `flights.update`, `flights.start`, `flights.complete`, `checklists.submit`, `media.read`, `media.upload`, `ai_models.read`, `processing_jobs.create`, `processing_jobs.manage`, `results.read`, `results.export`, `maps.read`, `validation.read`, `validation.create`, `validation.record_ground_truth`, `validation.decide`, `validation.complete`, `reports.read`, `reports.create`, `reports.generate`, `exports.download`, `notifications.read`, `drones.read`, `batteries.read`, `share_links.manage`.
 
 ### Environmental Specialist
 
@@ -2572,7 +2555,7 @@ Representative response using only implemented keys (full resource fields are li
 ### SITE-05 — Soft archive site after dependency checks.
 
 > **Status: ✅ AVAILABLE**
-> Soft-deletes a survey site, setting `is_deleted = true` and `deleted_at = now()`. Enforces dependency check preventing deletion if active survey missions exist.
+> Soft-deletes a survey site, setting `deleted_at = now()` (Laravel `SoftDeletes`). Enforces dependency check preventing deletion if active survey missions exist.
 
 | Property | Value |
 | --- | --- |
@@ -3191,112 +3174,6 @@ HTTP `200`; contract shape `{data:Plot}`.
 This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
 
 **Workflow / UI integration note:** Dependency recorded by the approved contract: PLOT-02.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
-
-### PERMIT-01 — List permit/access records.
-
-> **Status: 🚧 UNDER CONSTRUCTION**
-> The approved endpoint is planned but not implemented. Do not call it.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `GET` |
-| Path | `/api/v1/sites/{id}/access-permissions` |
-| Authentication | Required — Bearer token |
-| Permission | `site_permissions.manage` |
-| Typical seeded roles | Researcher |
-| Dependencies | SITE-03 |
-| Success | 200 — {data:[AccessPermission]} |
-| Relevant errors | 401, 403, 404, 429, 500 |
-
-**Path parameters**
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `id` | UUID | Tenant-scoped resource identifier. |
-
-**Planned request contract (not implemented)**
-
-`Path: site id`
-
-**Planned wire example — do not call yet**
-
-```http
-GET /api/v1/sites/<uuid>/access-permissions HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-```
-
-**Expected / planned success response**
-
-HTTP `200`; contract shape `{data:[AccessPermission]}`.
-
-This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: SITE-03.
-
-### PERMIT-02 — Record field-access permit.
-
-> **Status: 🚧 UNDER CONSTRUCTION**
-> The approved endpoint is planned but not implemented. Do not call it.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `POST` |
-| Path | `/api/v1/sites/{id}/access-permissions` |
-| Authentication | Required — Bearer token |
-| Permission | `site_permissions.manage` |
-| Typical seeded roles | Researcher |
-| Dependencies | PERMIT-01 |
-| Success | 201 — {data:AccessPermission} |
-| Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500 |
-
-**Path parameters**
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `id` | UUID | Tenant-scoped resource identifier. |
-
-**Planned request contract (not implemented)**
-
-`{permit_title,issuing_agency,permit_number?,valid_from?,valid_until?,document_path?,status}`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `permit_title` | `not finalized` | Yes |
-| `issuing_agency` | `not finalized` | Yes |
-| `permit_number` | `not finalized` | No |
-| `valid_from` | `not finalized` | No |
-| `valid_until` | `not finalized` | No |
-| `document_path` | `not finalized` | No |
-| `status` | `not finalized` | Yes |
-
-**Planned wire example — do not call yet**
-
-```http
-POST /api/v1/sites/<uuid>/access-permissions HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-    "permit_title": "<permit_title>",
-    "issuing_agency": "<issuing_agency>",
-    "status": "planned"
-}
-```
-
-**Expected / planned success response**
-
-HTTP `201`; contract shape `{data:AccessPermission}`.
-
-This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: PERMIT-01.
  After a successful mutation, invalidate or refresh the affected detail and list queries.
 
 ## Drone, Sensor & Hardware Registry
@@ -5520,211 +5397,7 @@ Representative response using only implemented keys (full resource fields are li
 **Workflow / UI integration note:** Waypoints can be replaced only while the flight is planned.
  After a successful mutation, invalidate or refresh the affected detail and list queries.
 
-### ENV-01 — Append environment observation.
-
-> **Status: 🚧 UNDER CONSTRUCTION**
-> The approved endpoint is planned but not implemented. Do not call it.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `POST` |
-| Path | `/api/v1/flights/{id}/environment-logs` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | FLT-03 |
-| Success | 201 — {data:EnvironmentLog} |
-| Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500 |
-
-**Path parameters**
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `id` | UUID | Tenant-scoped resource identifier. |
-
-**Planned request contract (not implemented)**
-
-`{recorded_at,weather_condition,wind_speed_mps?,temperature_celsius?,humidity_percent?,visibility_status?,notes?}`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `recorded_at` | `not finalized` | Yes |
-| `weather_condition` | `not finalized` | Yes |
-| `wind_speed_mps` | `not finalized` | No |
-| `temperature_celsius` | `not finalized` | No |
-| `humidity_percent` | `not finalized` | No |
-| `visibility_status` | `not finalized` | No |
-| `notes` | `not finalized` | No |
-
-**Planned wire example — do not call yet**
-
-```http
-POST /api/v1/flights/<uuid>/environment-logs HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-    "recorded_at": "<recorded_at>",
-    "weather_condition": "<weather_condition>"
-}
-```
-
-**Expected / planned success response**
-
-HTTP `201`; contract shape `{data:EnvironmentLog}`.
-
-This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: FLT-03.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
-
-### BAT-03 — Record battery use for sortie.
-
-> **Status: 🚧 UNDER CONSTRUCTION**
-> The approved endpoint is planned but not implemented. Do not call it.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `POST` |
-| Path | `/api/v1/flights/{id}/battery-usage` |
-| Authentication | Required — Bearer token |
-| Permission | `batteries.read` |
-| Typical seeded roles | Researcher |
-| Dependencies | FLT-03 + BAT-01 |
-| Success | 201 — {data:BatteryUsage} |
-| Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500 |
-
-**Path parameters**
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `id` | UUID | Tenant-scoped resource identifier. |
-
-**Planned request contract (not implemented)**
-
-`{battery_id,start_percentage,end_percentage,usage_minutes?,notes?}`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `battery_id` | `not finalized` | Yes |
-| `start_percentage` | `not finalized` | Yes |
-| `end_percentage` | `not finalized` | Yes |
-| `usage_minutes` | `not finalized` | No |
-| `notes` | `not finalized` | No |
-
-**Planned wire example — do not call yet**
-
-```http
-POST /api/v1/flights/<uuid>/battery-usage HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-    "battery_id": "<uuid>",
-    "start_percentage": "<start_percentage>",
-    "end_percentage": "<end_percentage>"
-}
-```
-
-**Expected / planned success response**
-
-HTTP `201`; contract shape `{data:BatteryUsage}`.
-
-This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: FLT-03 + BAT-01.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
-
-## Mobile Offline Synchronization
-
-### SYNC-01 — Register app installation for sync/audit.
-
-> **Status: ✅ AVAILABLE**
-> Implemented and intended for frontend integration.
-
-| Property | Value |
-| --- | --- |
-| Priority | P0 |
-| Method | `POST` |
-| Path | `/api/v1/mobile/devices/register` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Any active authenticated identity |
-| Dependencies | AUTH-02 + schema extension |
-| Success | 201 — {data:{device_id,server_time}} |
-| Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500 |
-
-**Verified request contract**
-
-| Field | Type | Required | Validation / allowed values | Example |
-| --- | --- | --- | --- | --- |
-| `device_id` | UUID | Yes | — | `"<uuid>"` |
-| `platform` | string | Yes | in:"android","ios","web" | `"android"` |
-| `app_version` | string | Yes | max:50 | `"<app_version>"` |
-| `device_name` | string | No | max:100 | `"MangroScan Expo"` |
-
-**Request example**
-
-```http
-POST /api/v1/mobile/devices/register HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-    "device_id": "<uuid>",
-    "platform": "android",
-    "app_version": "<app_version>"
-}
-```
-
-**Frontend `fetch()` example**
-
-```js
-const payload = {
-    "device_id": "<uuid>",
-    "platform": "android",
-    "app_version": "<app_version>"
-};
-
-const response = await fetch(`${API_BASE_URL}/mobile/devices/register`, {
-  method: 'POST',
-  headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-  body: JSON.stringify(payload),
-});
-const result = response.status === 204 ? null : await response.json();
-```
-
-**Verified success response**
-
-HTTP `201`; contract shape `{data:{device_id,server_time}}`.
-
-Representative response using only implemented keys (full resource fields are listed in the resource reference):
-
-```json
-{
-    "data": {
-        "device_id": "<uuid>",
-        "platform": "android",
-        "app_version": "1.0.0",
-        "device_name": "Field Tablet",
-        "last_sync_at": null
-    },
-    "meta": {
-        "request_id": "<request-id>"
-    }
-}
-```
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: AUTH-02 + schema extension.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
+## Mobile Read-Only Field Bundles
 
 ### SYNC-02 — Download authorized mission/flight reference bundle.
 
@@ -5866,108 +5539,6 @@ Representative response using only implemented keys (full resource fields are li
 ```
 
 **Workflow / UI integration note:** The mission must be approved; this endpoint provides the current offline bundle but does not perform bidirectional mutation sync.
-
-### SYNC-04 — Push offline changes and receive server changes/conflicts.
-
-> **Status: ⛔ BLOCKED / UNDER CONSTRUCTION**
-> The approved endpoint is not implemented and its planning state is blocked. Do not call it.
-
-| Property | Value |
-| --- | --- |
-| Priority | P0 |
-| Method | `POST` |
-| Path | `/api/v1/mobile/sync` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | SYNC-01 + all mutable mobile resources |
-| Success | 200 — {data:{applied,conflicts,server_changes},meta:{cursor}} |
-| Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500 |
-
-**Planned request contract (not implemented)**
-
-`{device_id,base_cursor,changes:[{client_id,entity,operation,version,payload}]}`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `device_id` | `not finalized` | Yes |
-| `base_cursor` | `not finalized` | Yes |
-| `changes` | `[{client_id,entity,operation,version,payload}]` | Yes |
-
-**Planned wire example — do not call yet**
-
-```http
-POST /api/v1/mobile/sync HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-    "device_id": "<uuid>",
-    "base_cursor": "<opaque-cursor>",
-    "changes": [
-        {
-            "client_id": "<client-generated-uuid>",
-            "entity": "<entity>",
-            "operation": "<operation>",
-            "version": 1,
-            "payload": []
-        }
-    ]
-}
-```
-
-**Expected / planned success response**
-
-HTTP `200`; contract shape `{data:{applied,conflicts,server_changes},meta:{cursor}}`.
-
-This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: SYNC-01 + all mutable mobile resources.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
-
-### SYNC-05 — Show pending server work relevant to device.
-
-> **Status: ⛔ BLOCKED / UNDER CONSTRUCTION**
-> The approved endpoint is not implemented and its planning state is blocked. Do not call it.
-
-| Property | Value |
-| --- | --- |
-| Priority | P1 |
-| Method | `GET` |
-| Path | `/api/v1/mobile/sync/status` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | SYNC-04 |
-| Success | 200 — {data:{last_cursor,last_sync_at,pending_notifications}} |
-| Relevant errors | 401, 403, 404, 429, 500 |
-
-**Planned request contract (not implemented)**
-
-`Query: device_id`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `device_id` | `not finalized` | Yes |
-
-**Planned wire example — do not call yet**
-
-```http
-GET /api/v1/mobile/sync/status?device_id=%3Cuuid%3E HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-```
-
-**Expected / planned success response**
-
-HTTP `200`; contract shape `{data:{last_cursor,last_sync_at,pending_notifications}}`.
-
-This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: SYNC-04.
 
 ## Media, Sensor Uploads & Quality Control
 
@@ -6467,7 +6038,7 @@ Representative response using only implemented keys (full resource fields are li
 ### MEDIA-07 — Soft-delete unneeded media after dependency check.
 
 > **Status: ✅ AVAILABLE**
-> Soft-deletes a raw media asset, setting `is_deleted = true` and `deleted_at = now()`. Enforces dependency check ensuring asset is not currently undergoing processing.
+> Soft-deletes a raw media asset, setting `deleted_at = now()` (Laravel `SoftDeletes`). Enforces dependency check ensuring asset is not currently undergoing processing.
 
 | Property | Value |
 | --- | --- |
@@ -9769,190 +9340,6 @@ All six groups and every accuracy key are always present. Empty missions return 
 
 **Workflow / UI integration note:** Organization and Drone Operator assignment scope are server-derived. Missing, foreign, deleted, malformed, and role-hidden mission IDs return `404`. PostgreSQL counts come from MV-01, while species, measurements, accuracy, and layers come from canonical read-only data. Reads never refresh MV-01 or create audit events. If a visible mission has not reached the latest snapshot, the endpoint returns `503 SERVICE_UNAVAILABLE`; refresh with `php artisan dashboard:refresh` through the authorized deployment workflow, then retry.
 
-### VIEW-01 — List caller saved filters/map configs.
-
-> **Status: 🚧 UNDER CONSTRUCTION**
-> The approved endpoint is planned but not implemented. Do not call it.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `GET` |
-| Path | `/api/v1/dashboard/saved-views` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | AUTH |
-| Success | 200 — {data:[SavedView]} |
-| Relevant errors | 401, 403, 404, 429, 500, 502/503 |
-
-**Planned request contract (not implemented)**
-
-`No body`
-
-**Planned wire example — do not call yet**
-
-```http
-GET /api/v1/dashboard/saved-views HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-```
-
-**Expected / planned success response**
-
-HTTP `200`; contract shape `{data:[SavedView]}`.
-
-This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: AUTH.
-
-### VIEW-02 — Save filter/map state.
-
-> **Status: 🚧 UNDER CONSTRUCTION**
-> The approved endpoint is planned but not implemented. Do not call it.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `POST` |
-| Path | `/api/v1/dashboard/saved-views` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | VIEW-01 |
-| Success | 201 — {data:SavedView} |
-| Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500, 502/503 |
-
-**Planned request contract (not implemented)**
-
-`{view_name,site_id?,mission_id?,filter_config,map_config}`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `view_name` | `not finalized` | Yes |
-| `site_id` | `not finalized` | No |
-| `mission_id` | `not finalized` | No |
-| `filter_config` | `not finalized` | Yes |
-| `map_config` | `not finalized` | Yes |
-
-**Planned wire example — do not call yet**
-
-```http
-POST /api/v1/dashboard/saved-views HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-    "view_name": "<view_name>",
-    "filter_config": "<filter_config>",
-    "map_config": "<map_config>"
-}
-```
-
-**Expected / planned success response**
-
-HTTP `201`; contract shape `{data:SavedView}`.
-
-This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: VIEW-01.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
-
-### VIEW-03 — Update saved view.
-
-> **Status: 🚧 UNDER CONSTRUCTION**
-> The approved endpoint is planned but not implemented. Do not call it.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `PATCH` |
-| Path | `/api/v1/dashboard/saved-views/{id}` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | VIEW-02 |
-| Success | 200 — {data:SavedView} |
-| Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500, 502/503 |
-
-**Path parameters**
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `id` | UUID | Tenant-scoped resource identifier. |
-
-**Planned request contract (not implemented)**
-
-`Partial saved-view fields`
-
-The exact editable subset and validation rules are not finalized because no backend Form Request exists yet.
-
-**Planned wire example — do not call yet**
-
-```http
-PATCH /api/v1/dashboard/saved-views/<uuid> HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-```
-
-**Expected / planned success response**
-
-HTTP `200`; contract shape `{data:SavedView}`.
-
-This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: VIEW-02.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
-
-### VIEW-04 — Delete own saved view.
-
-> **Status: 🚧 UNDER CONSTRUCTION**
-> The approved endpoint is planned but not implemented. Do not call it.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `DELETE` |
-| Path | `/api/v1/dashboard/saved-views/{id}` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | VIEW-02 |
-| Success | 204 — No response body |
-| Relevant errors | 400, 401, 403, 404, 409, 429, 500, 502/503 |
-
-**Path parameters**
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `id` | UUID | Tenant-scoped resource identifier. |
-
-**Planned request contract (not implemented)**
-
-`Path: id`
-
-**Planned wire example — do not call yet**
-
-```http
-DELETE /api/v1/dashboard/saved-views/<uuid> HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-```
-
-**Expected / planned success response**
-
-HTTP `204`; contract shape `No response body`.
-
-This response is not verified. Exact resource fields are not finalized in the current backend implementation; no fabricated JSON example is provided.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: VIEW-02.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
-
 ## Notifications, Settings & Audit
 
 ### NOTIF-01 — List durable notifications for current user.
@@ -10414,376 +9801,6 @@ This status-only promotion adds no fields beyond the current implementation. Con
 
 **Workflow / UI integration note:** Dependency recorded by the approved contract: AUD-01.
 
-## Training Datasets & Annotation Extension
-
-### DATASET-01 — List training/validation datasets.
-
-> **Status: ✅ AVAILABLE**
-> Promoted to Done/Ready by explicit product decision on 2026-08-25. The current implementation is covered by the full SQLite and PostgreSQL/PostGIS suites; this status-only update does not claim new endpoint-specific coverage.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `GET` |
-| Path | `/api/v1/training-datasets` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | AUTH |
-| Success | 200 — {data:[TrainingDataset],meta} |
-| Relevant errors | 401, 403, 404, 429, 500 |
-
-**Tracker request contract**
-
-`Query: type,source,page`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `type` | `not finalized` | Yes |
-| `source` | `not finalized` | Yes |
-| `page` | `not finalized` | Yes |
-
-**Wire example**
-
-```http
-GET /api/v1/training-datasets?type=%3Ctype%3E&source=%3Csource%3E&page=%3Cpage%3E HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-```
-
-**Documented success response**
-
-HTTP `200`; contract shape `{data:[TrainingDataset],meta}`.
-
-This status-only promotion adds no fields beyond the current implementation. Confirm exact payload keys against the current controller, resource, and feature tests while integrating.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: AUTH.
-
-### DATASET-02 — Create dataset metadata.
-
-> **Status: ✅ AVAILABLE**
-> Promoted to Done/Ready by explicit product decision on 2026-08-25. The current implementation is covered by the full SQLite and PostgreSQL/PostGIS suites; this status-only update does not claim new endpoint-specific coverage.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `POST` |
-| Path | `/api/v1/training-datasets` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | DATASET-01 |
-| Success | 201 — {data:TrainingDataset} |
-| Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500 |
-
-**Tracker request contract**
-
-`{dataset_name,dataset_type,source,description?,version_label?}`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `dataset_name` | `not finalized` | Yes |
-| `dataset_type` | `not finalized` | Yes |
-| `source` | `not finalized` | Yes |
-| `description` | `not finalized` | No |
-| `version_label` | `not finalized` | No |
-
-**Wire example**
-
-```http
-POST /api/v1/training-datasets HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-    "dataset_name": "<dataset_name>",
-    "dataset_type": "<dataset_type>",
-    "source": "<source>"
-}
-```
-
-**Documented success response**
-
-HTTP `201`; contract shape `{data:TrainingDataset}`.
-
-This status-only promotion adds no fields beyond the current implementation. Confirm exact payload keys against the current controller, resource, and feature tests while integrating.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: DATASET-01.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
-
-### DATASET-03 — Attach labeled media/sample.
-
-> **Status: ✅ AVAILABLE**
-> Promoted to Done/Ready by explicit product decision on 2026-08-25. The current implementation is covered by the full SQLite and PostgreSQL/PostGIS suites; this status-only update does not claim new endpoint-specific coverage.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `POST` |
-| Path | `/api/v1/training-datasets/{id}/items` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | DATASET-02 + MEDIA-03 |
-| Success | 201 — {data:DatasetItem} |
-| Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500 |
-
-**Path parameters**
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `id` | UUID | Tenant-scoped resource identifier. |
-
-**Tracker request contract**
-
-`{media_id?,label_file_path,label_format,species_id?,annotation_status}`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `media_id` | `not finalized` | No |
-| `label_file_path` | `not finalized` | Yes |
-| `label_format` | `not finalized` | Yes |
-| `species_id` | `not finalized` | No |
-| `annotation_status` | `not finalized` | Yes |
-
-**Wire example**
-
-```http
-POST /api/v1/training-datasets/<uuid>/items HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-    "media_id": "<uuid>",
-    "label_file_path": "<label_file_path>",
-    "label_format": "<label_format>",
-    "annotation_status": "planned"
-}
-```
-
-**Documented success response**
-
-HTTP `201`; contract shape `{data:DatasetItem}`.
-
-This status-only promotion adds no fields beyond the current implementation. Confirm exact payload keys against the current controller, resource, and feature tests while integrating.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: DATASET-02 + MEDIA-03.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
-
-### ANN-01 — Existing annotation-workspace project list; requires extension tables if retained.
-
-> **Status: ✅ AVAILABLE**
-> Promoted to Done/Ready by explicit product decision on 2026-08-25. The current implementation is covered by the full SQLite and PostgreSQL/PostGIS suites; this status-only update does not claim new endpoint-specific coverage.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `GET` |
-| Path | `/api/v1/annotation/projects` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | annotation extension |
-| Success | 200 — {data:[AnnotationProject],meta} |
-| Relevant errors | 401, 403, 404, 429, 500 |
-
-**Tracker request contract**
-
-`Query: status?,page`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `status` | `not finalized` | No |
-| `page` | `not finalized` | Yes |
-
-**Wire example**
-
-```http
-GET /api/v1/annotation/projects?status=planned&page=%3Cpage%3E HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-```
-
-**Documented success response**
-
-HTTP `200`; contract shape `{data:[AnnotationProject],meta}`.
-
-This status-only promotion adds no fields beyond the current implementation. Confirm exact payload keys against the current controller, resource, and feature tests while integrating.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: annotation extension.
-
-### ANN-02 — Create annotation project.
-
-> **Status: ✅ AVAILABLE**
-> Promoted to Done/Ready by explicit product decision on 2026-08-25. The current implementation is covered by the full SQLite and PostgreSQL/PostGIS suites; this status-only update does not claim new endpoint-specific coverage.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `POST` |
-| Path | `/api/v1/annotation/projects` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | ANN-01 |
-| Success | 201 — {data:AnnotationProject} |
-| Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500 |
-
-**Tracker request contract**
-
-`{name,dataset_type,mission_id?,status}`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `name` | `not finalized` | Yes |
-| `dataset_type` | `not finalized` | Yes |
-| `mission_id` | `not finalized` | No |
-| `status` | `not finalized` | Yes |
-
-**Wire example**
-
-```http
-POST /api/v1/annotation/projects HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-    "name": "<name>",
-    "dataset_type": "<dataset_type>",
-    "status": "planned"
-}
-```
-
-**Documented success response**
-
-HTTP `201`; contract shape `{data:AnnotationProject}`.
-
-This status-only promotion adds no fields beyond the current implementation. Confirm exact payload keys against the current controller, resource, and feature tests while integrating.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: ANN-01.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
-
-### ANN-03 — Replace item annotations transactionally.
-
-> **Status: ✅ AVAILABLE**
-> Promoted to Done/Ready by explicit product decision on 2026-08-25. The current implementation is covered by the full SQLite and PostgreSQL/PostGIS suites; this status-only update does not claim new endpoint-specific coverage.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `PUT` |
-| Path | `/api/v1/annotation/items/{id}/objects` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | ANN-02 |
-| Success | 200 — {data:{count}} |
-| Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500 |
-
-**Path parameters**
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `id` | UUID | Tenant-scoped resource identifier. |
-
-**Tracker request contract**
-
-`{objects:[{class_id,bbox?,polygon?,attributes?}]}`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `objects` | `[{class_id,bbox?,polygon?,attributes?}]` | Yes |
-
-**Wire example**
-
-```http
-PUT /api/v1/annotation/items/<uuid>/objects HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-    "objects": [
-        {
-            "class_id": "<uuid>",
-            "attributes": []
-        }
-    ]
-}
-```
-
-**Documented success response**
-
-HTTP `200`; contract shape `{data:{count}}`.
-
-This status-only promotion adds no fields beyond the current implementation. Confirm exact payload keys against the current controller, resource, and feature tests while integrating.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: ANN-02.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
-
-### ANN-04 — Export COCO/YOLO/CSV/GeoJSON labels.
-
-> **Status: ✅ AVAILABLE**
-> Promoted to Done/Ready by explicit product decision on 2026-08-25. The current implementation is covered by the full SQLite and PostgreSQL/PostGIS suites; this status-only update does not claim new endpoint-specific coverage.
-
-| Property | Value |
-| --- | --- |
-| Priority | P2 |
-| Method | `POST` |
-| Path | `/api/v1/annotation/projects/{id}/exports` |
-| Authentication | Required — Bearer token |
-| Permission | No endpoint-specific permission middleware, or planned permission not finalized |
-| Typical seeded roles | Not finalized in current RBAC matrix |
-| Dependencies | ANN-03 + storage |
-| Success | 201 — {data:{export_id,file_name,storage_key}} |
-| Relevant errors | 400, 401, 403, 404, 409, 422, 429, 500 |
-
-**Path parameters**
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `id` | UUID | Tenant-scoped resource identifier. |
-
-**Tracker request contract**
-
-`{format}`
-
-| Field / parameter | Documented type/value | Required |
-| --- | --- | --- |
-| `format` | `not finalized` | Yes |
-
-**Wire example**
-
-```http
-POST /api/v1/annotation/projects/<uuid>/exports HTTP/1.1
-Host: localhost:8000
-Accept: application/json
-Authorization: Bearer <token>
-Content-Type: application/json
-
-{
-    "format": "<format>"
-}
-```
-
-**Documented success response**
-
-HTTP `201`; contract shape `{data:{export_id,file_name,storage_key}}`.
-
-This status-only promotion adds no fields beyond the current implementation. Confirm exact payload keys against the current controller, resource, and feature tests while integrating.
-
-**Workflow / UI integration note:** Dependency recorded by the approved contract: ANN-03 + storage.
- After a successful mutation, invalidate or refresh the affected detail and list queries.
-
 ## Implemented resource field reference
 
 These field names are extracted from the current Laravel API resources. A field can be `null` when its underlying optional column or lifecycle value is absent; clients must not infer non-nullability solely from its presence here.
@@ -10798,7 +9815,7 @@ These field names are extracted from the current Laravel API resources. A field 
 
 ### AiModelVersionResource
 
-`model_version_id`, `model_id`, `version_label`, `training_dataset_id`, `accuracy`, `precision_score`, `recall_score`, `f1_score`, `rmse`, `is_deployed`, `release_notes`, `created_at`, `updated_at`.
+`model_version_id`, `model_id`, `version_label`, `training_provenance`, `accuracy`, `precision_score`, `recall_score`, `f1_score`, `rmse`, `is_deployed`, `release_notes`, `created_at`, `updated_at`.
 
 ### AiServiceResource
 
@@ -10904,7 +9921,7 @@ These field names are extracted from the current Laravel API resources. A field 
 
 `site_id`, `organization_id`, `site_name`, `site_code`, `description`, `province`, `city_municipality`, `barangay`, `center_point`, `area_hectares`, `environment_type`, `access_notes`, `status`, `created_by`, `created_at`, `updated_at`.
 
-### TreeCountSummaryResource
+### TreeCountSummaryResource *(computed from SQL view `app.v_tree_count_summaries`)*
 
 `tree_count_summary_id`, `mission_id`, `site_id`, `species_id`, `model_run_id`, `total_detected_trees`, `validated_tree_count`, `estimated_density_per_hectare`, `count_confidence_score`, `created_at`, `updated_at`.
 

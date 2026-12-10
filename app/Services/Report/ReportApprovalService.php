@@ -5,7 +5,7 @@ namespace App\Services\Report;
 use App\Exceptions\DownstreamServiceException;
 use App\Exceptions\WorkflowConflictException;
 use App\Models\Report;
-use App\Models\ReportGenerationJob;
+use App\Models\ReportJob;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
@@ -37,13 +37,14 @@ class ReportApprovalService
                 );
             }
 
-            $artifact = ReportGenerationJob::query()
+            $artifact = ReportJob::query()
+                ->ofKind(ReportJob::KIND_PDF_REPORT)
                 ->where('organization_id', $actor->organization_id)
                 ->where('report_id', $report->report_id)
                 ->where('job_status', 'completed')
-                ->latest('completed_at')->latest('report_generation_job_id')
+                ->latest('completed_at')->latest('report_job_id')
                 ->first();
-            if (! $artifact instanceof ReportGenerationJob) {
+            if (! $artifact instanceof ReportJob) {
                 throw new WorkflowConflictException(
                     'The generated report has no completed artifact evidence.',
                     ['report_id' => $report->report_id],
@@ -84,7 +85,7 @@ class ReportApprovalService
                 newValues: [
                     'decision' => $decision,
                     'notes' => $notes,
-                    'generation_job_id' => $artifact->report_generation_job_id,
+                    'generation_job_id' => $artifact->report_job_id,
                     'report_status' => $report->report_status,
                     'generated_by' => $report->generated_by,
                     'approved_by' => $report->approved_by,

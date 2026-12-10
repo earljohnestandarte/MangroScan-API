@@ -13,7 +13,6 @@ class OrganizationRequestIndexController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $query = OrganizationRequest::query()
-            ->where('is_deleted', false)
             ->where(function ($q): void {
                 $q->whereNull('created_organization_id')
                     ->orWhereHas('createdOrganization');

@@ -1,3 +1,5 @@
+> **2026-12-10 Architecture Update Notice:** The authoritative refactored PostgreSQL 18 schema has **60 base tables** (`59` in `app`, `1` in `public` [`public.spatial_ref_sys`]) plus `app.v_tree_count_summaries` and unified `app.upload_sessions` / `app.report_jobs`. Legacy `is_deleted` boolean flags were consolidated to `deleted_at TIMESTAMPTZ NULL` (`SoftDeletes`), and annotation/training/sync/saved-views/site-permits/auxiliary hardware log tables were removed. See [`docs/DATABASE_ARCHITECTURE.md`](../../docs/DATABASE_ARCHITECTURE.md), [`docs/DATABASE_ERD.md`](../../docs/DATABASE_ERD.md), and [`mangroscan-erd.pgerd`](../../mangroscan-erd.pgerd).
+
 # **1\. System Database Overview**
 
 **Recommended DBMS:** PostgreSQL \+ PostGIS  
@@ -21,20 +23,20 @@ MangroScan should not store only “one survey result.” It should store:
 
 This makes the database capstone-worthy because it supports repeated monitoring over time, multiple drones, multiple survey sites, multiple AI model versions, validation, and future startup-level scaling.
 
-## **1.1. Universal Soft Delete (`is_deleted`) Architecture**
+## **1.1. Standardized Soft Delete (`deleted_at`) Architecture**
 
 To guarantee complete historical data preservation, regulatory compliance, and auditable scientific lineage, MangroScan enforces a **Universal Soft Delete Architecture** across all 74 database tables:
 
 1. **Schema Definition**:
-   - Every system table maintains an active/deleted state column: `is_deleted BOOLEAN NOT NULL DEFAULT FALSE`.
+   - Recoverable domain entities maintain `deleted_at TIMESTAMPTZ NULL` via Laravel `SoftDeletes` (legacy `is_deleted` boolean flags were reconciled and removed on 2026-12-10).
    - Initial state for all newly created records is guaranteed to be `FALSE`.
 2. **Behavioral Lifecycle**:
-   - **Soft Deletion (`DELETE`)**: Destructive `DELETE FROM` statements are prohibited for standard business operations. HTTP `DELETE` requests trigger soft deletion by setting `is_deleted = TRUE` and dispatching an immutable event to `audit_logs`.
-   - **Active Query Filtering (`GET`)**: Application queries and Eloquent models apply a global scope filtering `WHERE is_deleted = FALSE`.
-   - **Privileged Visibility & Recovery**: System administrators can pass `?include_deleted=true` or perform entity restoration (`is_deleted = FALSE`) via dedicated restore endpoints.
+   - **Soft Deletion (`DELETE`)**: Destructive `DELETE FROM` statements are prohibited for standard business operations. HTTP `DELETE` requests trigger soft deletion by setting `deleted_at = NOW()` and dispatching an immutable event to `audit_logs`.
+   - **Active Query Filtering (`GET`)**: Application queries and Eloquent models apply a global scope filtering `WHERE deleted_at IS NULL`.
+   - **Privileged Visibility & Recovery**: System administrators can pass `?include_deleted=true` or perform entity restoration (`deleted_at = NULL`) via dedicated restore endpoints.
 3. **Indexing Strategy**:
-   - **Standard B-tree Index**: Every table has an index on `(is_deleted)` to facilitate status lookups.
-   - **PostgreSQL Partial Composite Indexes**: High-volume tables (`users`, `survey_sites`, `survey_missions`, `drones`, `media_assets`, `tree_observations`, etc.) employ partial composite indexes (`CREATE INDEX ... ON ... ({columns}) WHERE is_deleted = false`) to maintain peak performance and negligible index bloat.
+   - **Standard B-tree Index**: Every table has an index on `(deleted_at)` where applicable to facilitate status lookups.
+   - **PostgreSQL Partial Composite Indexes**: High-volume tables (`users`, `survey_sites`, `survey_missions`, `drones`, `media_assets`, `tree_observations`, etc.) employ partial composite indexes (`CREATE INDEX ... ON ... ({columns}) WHERE deleted_at IS NULL`) to maintain peak performance and negligible index bloat.
 
 # **2\. Proposed Tables With Purpose**
 
@@ -111,7 +113,7 @@ To guarantee complete historical data preservation, regulatory compliance, and a
 | species\_classification\_results | Stores AI species predictions and confidence scores. |
 | canopy\_height\_estimations | Stores estimated height results. |
 | age\_estimations | Stores estimated age results. |
-| tree\_count\_summaries | Stores total count results by mission/site/species. |
+| v\_tree\_count\_summaries *(view)* | Computes mission/site/species tree counts live from `tree_observations`. |
 
 ## **H. Validation and Accuracy Tables**
 
@@ -320,26 +322,6 @@ Smaller validation plots within a site.
 
 ---
 
-## **site\_access\_permissions**
-
-Useful if DENR/LGU/school approval is needed.
-
-| Field | Type | Notes |
-| ----- | ----- | ----- |
-| access\_permission\_id | UUID | Primary key |
-| site\_id | UUID | FK → survey\_sites.site\_id |
-| permit\_title | VARCHAR(150) |  |
-| issuing\_agency | VARCHAR(150) | Example: LGU, DENR |
-| permit\_number | VARCHAR(100) | Nullable |
-| valid\_from | DATE | Nullable |
-| valid\_until | DATE | Nullable |
-| document\_path | TEXT | Nullable |
-| status | VARCHAR(30) | pending, approved, expired |
-| created\_at | TIMESTAMP |  |
-| updated\_at | TIMESTAMP |  |
-
----
-
 # **C. Drone, Sensor, and Hardware**
 
 ## **drones**
@@ -517,22 +499,6 @@ Each mission can require multiple sorties because flight duration is limited by 
 
 ---
 
-## **flight\_environment\_logs**
-
-| Field | Type | Notes |
-| ----- | ----- | ----- |
-| environment\_log\_id | UUID | Primary key |
-| flight\_session\_id | UUID | FK → flight\_sessions.flight\_session\_id |
-| recorded\_at | TIMESTAMP |  |
-| weather\_condition | VARCHAR(80) | sunny, cloudy, windy, rainy |
-| wind\_speed\_mps | NUMERIC(8,2) | Nullable |
-| temperature\_celsius | NUMERIC(5,2) | Nullable |
-| humidity\_percent | NUMERIC(5,2) | Nullable |
-| visibility\_status | VARCHAR(80) | good, moderate, poor |
-| notes | TEXT | Nullable |
-
----
-
 ## **flight\_checklists**
 
 | Field | Type | Notes |
@@ -677,7 +643,7 @@ This is important. Never store only one AI model name. A thesis/startup system s
 | model\_id | UUID | FK → ai\_models.model\_id |
 | version\_label | VARCHAR(80) | v1.0, v1.1 |
 | model\_file\_path | TEXT |  |
-| training\_dataset\_id | UUID | FK → training\_datasets.training\_dataset\_id, nullable |
+| training\_provenance | JSONB | External training dataset provenance metadata, nullable |
 | accuracy | NUMERIC(6,4) | Nullable |
 | precision\_score | NUMERIC(6,4) | Nullable |
 | recall\_score | NUMERIC(6,4) | Nullable |
@@ -908,9 +874,9 @@ Age estimation is approximate and species/growth-model based, which matches the 
 
 ---
 
-## **tree\_count\_summaries**
+## **v\_tree\_count\_summaries *(SQL View — replaces `tree_count_summaries` table)***
 
-Stores aggregated count results.
+Computes live aggregated count results directly from `tree_observations` (`CREATE OR REPLACE VIEW app.v_tree_count_summaries`).
 
 | Field | Type | Notes |
 | ----- | ----- | ----- |
@@ -1046,22 +1012,6 @@ The proposal requires dashboard/mobile export of results and georeferenced data.
 | file\_size\_bytes | BIGINT | Nullable |
 | exported\_by | UUID | FK → users.user\_id |
 | exported\_at | TIMESTAMP |  |
-
----
-
-## **dashboard\_saved\_views**
-
-| Field | Type | Notes |
-| ----- | ----- | ----- |
-| saved\_view\_id | UUID | Primary key |
-| user\_id | UUID | FK → users.user\_id |
-| view\_name | VARCHAR(150) |  |
-| site\_id | UUID | FK → survey\_sites.site\_id, nullable |
-| mission\_id | UUID | FK → survey\_missions.mission\_id, nullable |
-| filter\_config | JSONB | Species, date range, height range |
-| map\_config | JSONB | Zoom, layers, center |
-| created\_at | TIMESTAMP |  |
-| updated\_at | TIMESTAMP |  |
 
 ---
 

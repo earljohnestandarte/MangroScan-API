@@ -5,7 +5,7 @@ namespace App\Services\Media;
 use App\Contracts\Media\PrivateUploadUrlIssuer;
 use App\Exceptions\WorkflowConflictException;
 use App\Models\FlightSession;
-use App\Models\MediaUploadSession;
+use App\Models\UploadSession;
 use App\Models\SurveyMission;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
@@ -22,7 +22,7 @@ class MediaUploadInitiationService
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{session: MediaUploadSession, upload_url: string, upload_headers: array<string, string>}
+     * @return array{session: UploadSession, upload_url: string, upload_headers: array<string, string>}
      */
     public function initiate(
         User $actor,
@@ -37,15 +37,16 @@ class MediaUploadInitiationService
         $disk = (string) config('mangroscan.media.disk');
         $ttlMinutes = max(1, (int) config('mangroscan.media.upload_url_ttl_minutes'));
 
-        $session = DB::transaction(function () use ($actor, $flight, $idempotencyKey, $data, $fingerprint, $disk, $ttlMinutes, $ipAddress, $userAgent, $requestId): MediaUploadSession {
+        $session = DB::transaction(function () use ($actor, $flight, $idempotencyKey, $data, $fingerprint, $disk, $ttlMinutes, $ipAddress, $userAgent, $requestId): UploadSession {
             $this->lockIdempotency($actor->user_id, $idempotencyKey);
-            $existing = MediaUploadSession::query()
+            $existing = UploadSession::query()
+                ->ofKind(UploadSession::KIND_MEDIA)
                 ->where('initiated_by_user_id', $actor->user_id)
                 ->where('idempotency_key', $idempotencyKey)
                 ->lockForUpdate()
                 ->first();
 
-            if ($existing instanceof MediaUploadSession) {
+            if ($existing instanceof UploadSession) {
                 if (! hash_equals($existing->request_fingerprint, $fingerprint)) {
                     throw new WorkflowConflictException(
                         'This idempotency key was already used for another upload request.',
@@ -88,8 +89,9 @@ class MediaUploadInitiationService
             $expiresAt = CarbonImmutable::now('UTC')->addMinutes($ttlMinutes);
 
             $createdAt = CarbonImmutable::now('UTC');
-            DB::table('media_upload_sessions')->insert([
+            DB::table('upload_sessions')->insert([
                 'upload_id' => $uploadId,
+                'upload_kind' => UploadSession::KIND_MEDIA,
                 'flight_session_id' => $currentFlight->flight_session_id,
                 'initiated_by_user_id' => $actor->user_id,
                 'idempotency_key' => $idempotencyKey,
@@ -113,16 +115,16 @@ class MediaUploadInitiationService
             ]);
             if (DB::getDriverName() === 'pgsql' && isset($data['capture_location'])) {
                 DB::statement(
-                    'UPDATE media_upload_sessions SET capture_location = ST_SetSRID(ST_GeomFromGeoJSON(?), 4326) WHERE upload_id = ?',
+                    'UPDATE upload_sessions SET capture_location = ST_SetSRID(ST_GeomFromGeoJSON(?), 4326) WHERE upload_id = ?',
                     [$this->json($data['capture_location']), $uploadId],
                 );
             }
 
-            $session = MediaUploadSession::query()->findOrFail($uploadId);
+            $session = UploadSession::query()->findOrFail($uploadId);
 
             $this->auditLogger->record(
                 action: 'media.upload.initiate',
-                tableName: 'media_upload_sessions',
+                tableName: 'upload_sessions',
                 recordId: $session->upload_id,
                 userId: $actor->user_id,
                 oldValues: null,

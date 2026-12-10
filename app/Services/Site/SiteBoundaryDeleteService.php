@@ -37,7 +37,6 @@ class SiteBoundaryDeleteService
                 userId: $actor->user_id,
                 oldValues: $oldValues,
                 newValues: [
-                    'is_deleted' => true,
                     'deleted_at' => (string) $boundary->deleted_at,
                 ],
                 ipAddress: $ip,

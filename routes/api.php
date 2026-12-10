@@ -11,10 +11,6 @@ use App\Http\Controllers\Api\V1\Ai\AiServiceHealthTestController;
 use App\Http\Controllers\Api\V1\Ai\AiServiceOverviewController;
 use App\Http\Controllers\Api\V1\Ai\AiServiceStoreController;
 use App\Http\Controllers\Api\V1\Ai\AiServiceSynchronizeController;
-use App\Http\Controllers\Api\V1\Annotation\AnnotationExportStoreController;
-use App\Http\Controllers\Api\V1\Annotation\AnnotationObjectReplaceController;
-use App\Http\Controllers\Api\V1\Annotation\AnnotationProjectIndexController;
-use App\Http\Controllers\Api\V1\Annotation\AnnotationProjectStoreController;
 use App\Http\Controllers\Api\V1\Audit\AuditLogIndexController;
 use App\Http\Controllers\Api\V1\Audit\AuditLogShowController;
 use App\Http\Controllers\Api\V1\Auth\AccountActivateController;
@@ -35,10 +31,6 @@ use App\Http\Controllers\Api\V1\Battery\BatteryStoreController;
 use App\Http\Controllers\Api\V1\Battery\BatteryUpdateController;
 use App\Http\Controllers\Api\V1\Dashboard\DashboardOverviewController;
 use App\Http\Controllers\Api\V1\Dashboard\MissionDashboardController;
-use App\Http\Controllers\Api\V1\Dashboard\SavedViewDeleteController;
-use App\Http\Controllers\Api\V1\Dashboard\SavedViewIndexController;
-use App\Http\Controllers\Api\V1\Dashboard\SavedViewStoreController;
-use App\Http\Controllers\Api\V1\Dashboard\SavedViewUpdateController;
 use App\Http\Controllers\Api\V1\Drone\DroneDeleteController;
 use App\Http\Controllers\Api\V1\Drone\DroneIndexController;
 use App\Http\Controllers\Api\V1\Drone\DroneReplaceController;
@@ -56,8 +48,6 @@ use App\Http\Controllers\Api\V1\Drone\SensorCalibrationStoreController;
 use App\Http\Controllers\Api\V1\Export\ExportDownloadController;
 use App\Http\Controllers\Api\V1\Export\ExportedFileIndexController;
 use App\Http\Controllers\Api\V1\Export\ExportStoreController;
-use App\Http\Controllers\Api\V1\Flight\BatteryUsageStoreController;
-use App\Http\Controllers\Api\V1\Flight\EnvironmentLogStoreController;
 use App\Http\Controllers\Api\V1\Flight\FlightChecklistStoreController;
 use App\Http\Controllers\Api\V1\Flight\FlightCompleteController;
 use App\Http\Controllers\Api\V1\Flight\FlightFailController;
@@ -90,9 +80,6 @@ use App\Http\Controllers\Api\V1\Mission\MissionTeamReplaceController;
 use App\Http\Controllers\Api\V1\Mission\MissionUpdateController;
 use App\Http\Controllers\Api\V1\Mobile\MobileBootstrapController;
 use App\Http\Controllers\Api\V1\Mobile\MobileMissionBundleController;
-use App\Http\Controllers\Api\V1\Mobile\MobileSyncController;
-use App\Http\Controllers\Api\V1\Mobile\MobileSyncStatusController;
-use App\Http\Controllers\Api\V1\Mobile\SyncDeviceRegisterController;
 use App\Http\Controllers\Api\V1\Notification\NotificationIndexController;
 use App\Http\Controllers\Api\V1\Notification\NotificationReadAllController;
 use App\Http\Controllers\Api\V1\Notification\NotificationReadController;
@@ -142,8 +129,6 @@ use App\Http\Controllers\Api\V1\Site\PlotDeleteController;
 use App\Http\Controllers\Api\V1\Site\PlotReplaceController;
 use App\Http\Controllers\Api\V1\Site\PlotShowController;
 use App\Http\Controllers\Api\V1\Site\PlotUpdateController;
-use App\Http\Controllers\Api\V1\Site\SiteAccessPermissionIndexController;
-use App\Http\Controllers\Api\V1\Site\SiteAccessPermissionStoreController;
 use App\Http\Controllers\Api\V1\Site\SiteBoundaryDeleteController;
 use App\Http\Controllers\Api\V1\Site\SiteBoundaryIndexController;
 use App\Http\Controllers\Api\V1\Site\SiteBoundaryReplaceController;
@@ -158,9 +143,6 @@ use App\Http\Controllers\Api\V1\Site\SiteReplaceController;
 use App\Http\Controllers\Api\V1\Site\SiteShowController;
 use App\Http\Controllers\Api\V1\Site\SiteStoreController;
 use App\Http\Controllers\Api\V1\Site\SiteUpdateController;
-use App\Http\Controllers\Api\V1\Training\TrainingDatasetIndexController;
-use App\Http\Controllers\Api\V1\Training\TrainingDatasetItemStoreController;
-use App\Http\Controllers\Api\V1\Training\TrainingDatasetStoreController;
 use App\Http\Controllers\Api\V1\Tree\MissionLayerBuildController;
 use App\Http\Controllers\Api\V1\Tree\MissionLayerIndexController;
 use App\Http\Controllers\Api\V1\Tree\MissionTreeCountController;
@@ -383,13 +365,6 @@ Route::prefix('v1')->group(function () {
             'permission:users.manage',
             'throttle:auth.authenticated',
         ]);
-
-    // [SYNC-01] POST /api/v1/mobile/devices/register
-    Route::post('/mobile/devices/register', SyncDeviceRegisterController::class)->middleware([
-        'auth:sanctum',
-        EnsureActiveIdentity::class,
-        'throttle:auth.authenticated',
-    ]);
 
     // [SYNC-02] GET /api/v1/mobile/bootstrap
     Route::get('/mobile/bootstrap', MobileBootstrapController::class)->middleware([
@@ -668,19 +643,6 @@ Route::prefix('v1')->group(function () {
         'permission:plots.manage', 'throttle:auth.authenticated',
     ]);
 
-    // [PERMIT-01] GET /api/v1/sites/{id}/access-permissions
-    Route::get('/sites/{site}/access-permissions', SiteAccessPermissionIndexController::class)
-        ->whereUuid('site')->middleware([
-            'auth:sanctum', EnsureActiveIdentity::class,
-            'permission:site_permissions.manage', 'throttle:auth.authenticated',
-        ]);
-
-    // [PERMIT-02] POST /api/v1/sites/{id}/access-permissions
-    Route::post('/sites/{site}/access-permissions', SiteAccessPermissionStoreController::class)
-        ->whereUuid('site')->middleware([
-            'auth:sanctum', EnsureActiveIdentity::class,
-            'permission:site_permissions.manage', 'throttle:auth.authenticated',
-        ]);
     // [MSN-01] GET /api/v1/missions
     Route::get('/missions', MissionIndexController::class)->middleware([
         'auth:sanctum',
@@ -911,16 +873,6 @@ Route::prefix('v1')->group(function () {
             'auth:sanctum', EnsureActiveIdentity::class,
             'permission:flights.update', 'throttle:auth.authenticated',
         ]);
-    // [BAT-03] POST /api/v1/flights/{id}/battery-usage
-    Route::post('/flights/{flight}/battery-usage', BatteryUsageStoreController::class)
-        ->whereUuid('flight')
-        ->middleware([
-            'auth:sanctum',
-            EnsureActiveIdentity::class,
-            'permission:flights.update',
-            'throttle:auth.authenticated',
-        ]);
-
     // [WPT-01] PUT /api/v1/flights/{id}/waypoints
     Route::put('/flights/{flight}/waypoints', FlightWaypointReplaceController::class)->whereUuid('flight')->middleware([
         'auth:sanctum', EnsureActiveIdentity::class, 'permission:flights.update', 'throttle:auth.authenticated',
@@ -1230,51 +1182,6 @@ Route::prefix('v1')->group(function () {
             'permission:audit.read', 'throttle:auth.authenticated',
         ]);
 
-    // [DATASET-01] GET /api/v1/training-datasets
-    Route::get('/training-datasets', TrainingDatasetIndexController::class)->middleware([
-        'auth:sanctum', EnsureActiveIdentity::class,
-        'permission:ai_models.read', 'throttle:auth.authenticated',
-    ]);
-
-    // [DATASET-02] POST /api/v1/training-datasets
-    Route::post('/training-datasets', TrainingDatasetStoreController::class)->middleware([
-        'auth:sanctum', EnsureActiveIdentity::class,
-        'permission:ai_models.manage', 'throttle:auth.authenticated',
-    ]);
-
-    // [DATASET-03] POST /api/v1/training-datasets/{id}/items
-    Route::post('/training-datasets/{dataset}/items', TrainingDatasetItemStoreController::class)
-        ->whereUuid('dataset')->middleware([
-            'auth:sanctum', EnsureActiveIdentity::class,
-            'permission:ai_models.manage', 'throttle:auth.authenticated',
-        ]);
-
-    // [ANN-01] GET /api/v1/annotation/projects
-    Route::get('/annotation/projects', AnnotationProjectIndexController::class)->middleware([
-        'auth:sanctum', EnsureActiveIdentity::class,
-        'permission:ai_models.read', 'throttle:auth.authenticated',
-    ]);
-
-    // [ANN-02] POST /api/v1/annotation/projects
-    Route::post('/annotation/projects', AnnotationProjectStoreController::class)->middleware([
-        'auth:sanctum', EnsureActiveIdentity::class,
-        'permission:ai_models.manage', 'throttle:auth.authenticated',
-    ]);
-
-    // [ANN-03] PUT /api/v1/annotation/items/{id}/objects
-    Route::put('/annotation/items/{item}/objects', AnnotationObjectReplaceController::class)
-        ->whereUuid('item')->middleware([
-            'auth:sanctum', EnsureActiveIdentity::class,
-            'permission:ai_models.manage', 'throttle:auth.authenticated',
-        ]);
-
-    // [ANN-04] POST /api/v1/annotation/projects/{id}/exports
-    Route::post('/annotation/projects/{project}/exports', AnnotationExportStoreController::class)
-        ->whereUuid('project')->middleware([
-            'auth:sanctum', EnsureActiveIdentity::class,
-            'permission:ai_models.manage', 'throttle:auth.authenticated',
-        ]);
-
     // [NOTIF-01] GET /api/v1/notifications
     Route::get('/notifications', NotificationIndexController::class)->middleware([
         'auth:sanctum', EnsureActiveIdentity::class,
@@ -1401,30 +1308,6 @@ Route::prefix('v1')->group(function () {
             'permission:results.read', 'throttle:auth.authenticated',
         ]);
 
-    // [VIEW-01] GET /api/v1/dashboard/saved-views
-    Route::get('/dashboard/saved-views', SavedViewIndexController::class)->middleware([
-        'auth:sanctum', EnsureActiveIdentity::class,
-        'permission:results.read', 'throttle:auth.authenticated',
-    ]);
-
-    // [VIEW-02] POST /api/v1/dashboard/saved-views
-    Route::post('/dashboard/saved-views', SavedViewStoreController::class)->middleware([
-        'auth:sanctum', EnsureActiveIdentity::class,
-        'permission:results.read', 'throttle:auth.authenticated',
-    ]);
-
-    // [VIEW-03] PATCH /api/v1/dashboard/saved-views/{id}
-    Route::patch('/dashboard/saved-views/{view}', SavedViewUpdateController::class)->whereUuid('view')->middleware([
-        'auth:sanctum', EnsureActiveIdentity::class,
-        'permission:results.read', 'throttle:auth.authenticated',
-    ]);
-
-    // [VIEW-04] DELETE /api/v1/dashboard/saved-views/{id}
-    Route::delete('/dashboard/saved-views/{view}', SavedViewDeleteController::class)->whereUuid('view')->middleware([
-        'auth:sanctum', EnsureActiveIdentity::class,
-        'permission:results.read', 'throttle:auth.authenticated',
-    ]);
-
     // [SHARE-01] GET /api/v1/share-links
     Route::get('/share-links', ShareLinkIndexController::class)->middleware([
         'auth:sanctum', EnsureActiveIdentity::class,
@@ -1522,19 +1405,6 @@ Route::prefix('v1')->group(function () {
             'permission:ai_services.manage', 'throttle:auth.authenticated',
         ]);
 
-    // [SYNC-04] POST /api/v1/mobile/sync
-    Route::post('/mobile/sync', MobileSyncController::class)->middleware([
-        'auth:sanctum',
-        EnsureActiveIdentity::class,
-        'throttle:auth.authenticated',
-    ]);
-
-    // [SYNC-05] GET /api/v1/mobile/sync/status
-    Route::get('/mobile/sync/status', MobileSyncStatusController::class)->middleware([
-        'auth:sanctum',
-        EnsureActiveIdentity::class,
-        'throttle:auth.authenticated',
-    ]);
     // [AISVC-05] POST /api/v1/admin/ai-services/{id}/credentials
     Route::post('/admin/ai-services/{service}/credentials', AiServiceCredentialRotateController::class)
         ->whereUuid('service')
@@ -1549,15 +1419,5 @@ Route::prefix('v1')->group(function () {
         ->middleware([
             'auth:sanctum', EnsureActiveIdentity::class,
             'permission:ai_services.manage', 'throttle:auth.authenticated',
-        ]);
-
-    // [ENV-01] POST /api/v1/flights/{flight}/environment-logs
-    Route::post('/flights/{flight}/environment-logs', EnvironmentLogStoreController::class)
-        ->whereUuid('flight')
-        ->middleware([
-            'auth:sanctum',
-            EnsureActiveIdentity::class,
-            'permission:flights.update',
-            'throttle:auth.authenticated',
         ]);
 });

@@ -4,7 +4,7 @@ namespace Tests\Feature\Report;
 
 use App\Exceptions\WorkflowConflictException;
 use App\Jobs\GenerateReportArtifact;
-use App\Models\ReportGenerationJob;
+use App\Models\ReportJob;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Report\ReportGenerationExecutionService;
@@ -39,7 +39,7 @@ class ReportGenerateTest extends TestCase
             ->assertJsonCount(3, 'data')->assertJsonPath('data.report_id', $graph['report'])
             ->assertJsonPath('data.status', 'queued');
         $jobId = $response->json('data.job_id');
-        $job = ReportGenerationJob::query()->findOrFail($jobId);
+        $job = ReportJob::query()->findOrFail($jobId);
         $this->assertSame($graph['organization'], $job->organization_id);
         $this->assertCount(3, $job->options);
         $this->assertFalse($job->options['include_source_summary']);
@@ -60,7 +60,7 @@ class ReportGenerateTest extends TestCase
         $this->assertSame($first->json('data'), $second->json('data'));
         $this->request($graph, 'same-key', ['format' => 'pdf', 'options' => ['orientation' => 'landscape']])
             ->assertConflict()->assertJsonPath('error.details.idempotency_key', 'same-key');
-        $this->assertDatabaseCount('report_generation_jobs', 1);
+        $this->assertDatabaseCount('report_jobs', 1);
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'report.generate.queue')->count());
         Queue::assertPushed(GenerateReportArtifact::class, 1);
     }
@@ -73,7 +73,7 @@ class ReportGenerateTest extends TestCase
         $this->request($graph, 'first', ['format' => 'pdf'])->assertAccepted();
         $this->request($graph, 'second', ['format' => 'pdf'])->assertConflict()
             ->assertJsonPath('error.details.report_id', $graph['report']);
-        $this->assertDatabaseCount('report_generation_jobs', 1);
+        $this->assertDatabaseCount('report_jobs', 1);
     }
 
     // [RPT-05] An active artifact job freezes report content until it completes or fails.
@@ -175,7 +175,7 @@ class ReportGenerateTest extends TestCase
         $audit->shouldReceive('record')->once()->andThrow(new RuntimeException('Audit unavailable'));
         $this->app->instance(AuditLogger::class, $audit);
         $this->request($graph, 'rollback', ['format' => 'pdf'])->assertInternalServerError();
-        $this->assertDatabaseCount('report_generation_jobs', 0);
+        $this->assertDatabaseCount('report_jobs', 0);
         Queue::assertNothingPushed();
     }
 
@@ -191,7 +191,7 @@ class ReportGenerateTest extends TestCase
 
         (new GenerateReportArtifact($jobId))->handle(app(ReportGenerationExecutionService::class));
 
-        $job = ReportGenerationJob::query()->findOrFail($jobId);
+        $job = ReportJob::query()->findOrFail($jobId);
         $this->assertSame('completed', $job->job_status);
         $this->assertNotNull($job->storage_key);
         Storage::disk('local')->assertExists($job->storage_key);
@@ -211,7 +211,7 @@ class ReportGenerateTest extends TestCase
         $graph = $this->graph(prefix: 'limited-');
         $this->request($graph, 'first', ['format' => 'pdf'])->assertAccepted();
         $this->request($graph, 'second', ['format' => 'pdf'])->assertTooManyRequests();
-        $this->assertDatabaseCount('report_generation_jobs', 1);
+        $this->assertDatabaseCount('report_jobs', 1);
     }
 
     // [RPT-05] The route, job invariants, queue worker, and narrow role grants are versioned.
@@ -222,10 +222,10 @@ class ReportGenerateTest extends TestCase
         $this->assertNotNull($route);
         $this->assertContains('auth:sanctum', $route->gatherMiddleware());
         $this->assertContains('permission:reports.generate', $route->gatherMiddleware());
-        $migration = file_get_contents(database_path('migrations/2026_08_25_000500_create_report_generation_jobs_table.php'));
+        $migration = file_get_contents(database_path('migrations/2026_12_10_000003_consolidate_upload_and_report_job_tables.php'));
         $dcl = file_get_contents(database_path('sql/dcl/057_report_generation_grants.sql'));
         $worker = file_get_contents(app_path('Jobs/GenerateReportArtifact.php'));
-        foreach (['report_generation_jobs_format_check', 'report_generation_jobs_status_check', 'report_generation_jobs_artifact_check', 'report_generation_jobs_one_active_per_report', 'trg_report_generation_jobs_touch_updated_at', "['created_by', 'idempotency_key']"] as $fragment) {
+        foreach (['report_jobs_format_check', 'report_jobs_status_check', 'report_jobs_kind_consistency_check', 'report_jobs_one_active_per_report_format', 'trg_report_jobs_touch_updated_at', "['created_by', 'job_kind', 'idempotency_key']"] as $fragment) {
             $this->assertStringContainsString($fragment, $migration);
         }
         $this->assertStringContainsString('implements ShouldQueue', $worker);

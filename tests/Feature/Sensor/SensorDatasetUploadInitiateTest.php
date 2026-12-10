@@ -35,11 +35,11 @@ class SensorDatasetUploadInitiateTest extends TestCase
         $this->assertSame(['upload_id', 'storage_key', 'upload_url'], array_keys($first->json('data')));
         $this->assertStringStartsWith('https://uploads.example.test/missions/', $first->json('data.upload_url'));
         $this->assertStringContainsString('/sensor-datasets/', $first->json('data.storage_key'));
-        $this->assertDatabaseHas('sensor_dataset_upload_sessions', ['upload_id' => $id, 'sensor_id' => $g['sensor'], 'dataset_type' => 'lidar_point_cloud', 'file_format' => 'LAZ', 'file_size_bytes' => 4096, 'upload_status' => 'initiated']);
+        $this->assertDatabaseHas('upload_sessions', ['upload_id' => $id, 'upload_kind' => 'sensor_dataset', 'sensor_id' => $g['sensor'], 'dataset_type' => 'lidar_point_cloud', 'file_format' => 'LAZ', 'file_size_bytes' => 4096, 'upload_status' => 'initiated']);
         $this->assertDatabaseHas('audit_logs', ['action' => 'sensor_dataset.upload.initiate', 'record_id' => $id]);
         $second = $this->postUpload($g, 'sensor-key')->assertCreated();
         $second->assertJsonPath('data.upload_id', $id);
-        $this->assertDatabaseCount('sensor_dataset_upload_sessions', 1);
+        $this->assertDatabaseCount('upload_sessions', 1);
         $this->assertDatabaseCount('audit_logs', 1);
         $changed = $this->payload();
         $changed['file_size_bytes'] = 4097;
@@ -87,10 +87,10 @@ class SensorDatasetUploadInitiateTest extends TestCase
 
     public function test_it_versions_schema_and_initiation_only_dcl(): void
     {
-        $migration = file_get_contents(database_path('migrations/2026_08_12_065800_create_sensor_dataset_upload_sessions.php'));
+        $migration = file_get_contents(database_path('migrations/2026_12_10_000003_consolidate_upload_and_report_job_tables.php'));
         $dcl = file_get_contents(database_path('sql/dcl/039_sensor_dataset_upload_initiation_grants.sql'));
         $this->assertIsString($migration);
-        foreach (['sensor_dataset_upload_type_check', 'sensor_dataset_upload_status_check', 'sensor_dataset_upload_expiry_check'] as $guard) {
+        foreach (['upload_sessions_kind_check', 'upload_sessions_status_check', 'upload_sessions_expiry_check'] as $guard) {
             $this->assertStringContainsString($guard, $migration);
         }$this->assertIsString($dcl);
         $this->assertStringContainsString('GRANT SELECT, INSERT', $dcl);

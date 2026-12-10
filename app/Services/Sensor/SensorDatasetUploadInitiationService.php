@@ -5,7 +5,7 @@ namespace App\Services\Sensor;
 use App\Contracts\Media\PrivateUploadUrlIssuer;
 use App\Exceptions\WorkflowConflictException;
 use App\Models\FlightSession;
-use App\Models\SensorDatasetUploadSession;
+use App\Models\UploadSession;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Carbon\CarbonImmutable;
@@ -27,11 +27,12 @@ class SensorDatasetUploadInitiationService
             if (DB::getDriverName() === 'pgsql') {
                 DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?,0))', [$actor->user_id.'|sensor|'.$key]);
             }
-            $existing = SensorDatasetUploadSession::query()
+            $existing = UploadSession::query()
+                ->ofKind(UploadSession::KIND_SENSOR_DATASET)
                 ->where('initiated_by_user_id', $actor->user_id)
                 ->where('idempotency_key', $key)
                 ->lockForUpdate()->first();
-            if ($existing instanceof SensorDatasetUploadSession) {
+            if ($existing instanceof UploadSession) {
                 if (! hash_equals($existing->request_fingerprint, $fingerprint) || $existing->upload_status !== 'initiated' || $existing->expires_at->isPast()) {
                     throw new WorkflowConflictException('This sensor upload request cannot be replayed.');
                 }
@@ -53,8 +54,8 @@ class SensorDatasetUploadInitiationService
             $ext = strtolower(pathinfo($data['file_name'], PATHINFO_EXTENSION));
             $storageKey = 'missions/'.$current->mission_id.'/flights/'.$current->flight_session_id.'/sensor-datasets/'.$id.($ext === '' ? '' : '.'.$ext);
             $now = CarbonImmutable::now('UTC');
-            DB::table('sensor_dataset_upload_sessions')->insert([
-                'upload_id' => $id, 'flight_session_id' => $current->flight_session_id,
+            DB::table('upload_sessions')->insert([
+                'upload_id' => $id, 'upload_kind' => UploadSession::KIND_SENSOR_DATASET, 'flight_session_id' => $current->flight_session_id,
                 'sensor_id' => $data['sensor_id'], 'initiated_by_user_id' => $actor->user_id,
                 'idempotency_key' => $key, 'request_fingerprint' => $fingerprint,
                 'storage_disk' => $disk, 'storage_key' => $storageKey,
@@ -65,8 +66,8 @@ class SensorDatasetUploadInitiationService
                 'upload_status' => 'initiated', 'expires_at' => $now->addMinutes($ttl)->toIso8601String(),
                 'created_at' => $now->toIso8601String(), 'updated_at' => $now->toIso8601String(),
             ]);
-            $session = SensorDatasetUploadSession::query()->findOrFail($id);
-            $this->audit->record('sensor_dataset.upload.initiate', 'sensor_dataset_upload_sessions', $id, $actor->user_id, null, ['upload_id' => $id, 'flight_session_id' => $current->flight_session_id, 'sensor_id' => $data['sensor_id'], 'dataset_type' => $data['dataset_type'], 'file_size_bytes' => $data['file_size_bytes'], 'storage_key' => $storageKey], $ip, $agent, $requestId);
+            $session = UploadSession::query()->findOrFail($id);
+            $this->audit->record('sensor_dataset.upload.initiate', 'upload_sessions', $id, $actor->user_id, null, ['upload_id' => $id, 'flight_session_id' => $current->flight_session_id, 'sensor_id' => $data['sensor_id'], 'dataset_type' => $data['dataset_type'], 'file_size_bytes' => $data['file_size_bytes'], 'storage_key' => $storageKey], $ip, $agent, $requestId);
 
             return $session;
         });

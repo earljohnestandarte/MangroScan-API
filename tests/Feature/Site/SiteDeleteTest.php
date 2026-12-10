@@ -80,13 +80,12 @@ class SiteDeleteTest extends TestCase
         $response = $this->deleteJson('/api/v1/sites/'.$site->site_id);
         $response->assertNoContent();
 
-        // Database assertions: verify both deleted_at and is_deleted
+        // Database assertions: verify deleted_at
         $rawSite = DB::table('survey_sites')->where('site_id', $site->site_id)->first();
         $this->assertNotNull($rawSite);
         $this->assertNotNull($rawSite->deleted_at);
-        $this->assertTrue((bool) $rawSite->is_deleted);
 
-        // Eloquent query with HasIsDeleted scope should now exclude it
+        // Eloquent SoftDeletes scope should now exclude it
         $this->assertNull(SurveySite::query()->find($site->site_id));
 
         // GET endpoint returns 404
@@ -134,7 +133,6 @@ class SiteDeleteTest extends TestCase
 
         // Verify site was NOT deleted
         $rawSite = DB::table('survey_sites')->where('site_id', $site->site_id)->first();
-        $this->assertFalse((bool) $rawSite->is_deleted);
         $this->assertNull($rawSite->deleted_at);
     }
 

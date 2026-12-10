@@ -31,7 +31,6 @@ class MissionTreeCountTest extends TestCase
             'total_detected_trees', 'validated_tree_count', 'estimated_density_per_hectare',
             'count_confidence_score', 'created_at', 'updated_at',
         ], array_keys($response->json('data.0')));
-        $this->assertDatabaseCount('tree_count_summaries', 0);
         $this->assertDatabaseCount('audit_logs', 0);
     }
 
@@ -99,26 +98,18 @@ class MissionTreeCountTest extends TestCase
         $this->withToken($limited['token'])->getJson($url)->assertTooManyRequests();
     }
 
-    // [COUNT-01] Summary constraints, count routine and split DCL are version controlled.
+    // [COUNT-01] View-backed count routine and split DCL are version controlled.
     public function test_it_versions_count_schema_routine_and_privileges(): void
     {
-        $migration = file_get_contents(database_path('migrations/2026_08_12_065500_create_tree_count_summaries.php'));
+        $migration = file_get_contents(database_path('migrations/2026_12_10_000002_remove_unused_subsystems_and_replace_tree_count_summaries.php'));
         $dcl = file_get_contents(database_path('sql/dcl/036_tree_count_summary_grants.sql'));
         $this->assertIsString($migration);
-        foreach (['mission_tree_counts', 'tree_count_summaries_validated_check', 'tree_count_summaries_confidence_check'] as $guard) {
-            $this->assertStringContainsString($guard, $migration);
-        }
+        $this->assertStringContainsString('CREATE VIEW v_tree_count_summaries AS', $migration);
         $this->assertIsString($dcl);
+        $this->assertStringContainsString('v_tree_count_summaries', $dcl);
         $this->assertStringContainsString('TO mangroscan_api_rw, mangroscan_report_ro;', $dcl);
         $this->assertStringContainsString('TO mangroscan_worker;', $dcl);
         $this->assertStringNotContainsString('DELETE', $dcl);
-
-        if (DB::getDriverName() !== 'pgsql') {
-            return;
-        }
-        $graph = $this->createGraph(prefix: 'constraint-');
-        $this->expectException(QueryException::class);
-        DB::table('tree_count_summaries')->insert(['tree_count_summary_id' => (string) Str::uuid(), 'mission_id' => $graph['mission_id'], 'site_id' => $graph['site_id'], 'total_detected_trees' => 1, 'validated_tree_count' => 2, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     /** @return array<string, string> */

@@ -18,9 +18,6 @@ class AiModelDestroyController extends Controller
         $registryModel = AiModel::query()->findOrFail($model);
 
         DB::transaction(function () use ($registryModel): void {
-            if (Schema::hasColumn('ai_models', 'is_deleted')) {
-                $registryModel->is_deleted = true;
-            }
             $registryModel->versions()->delete();
             $registryModel->delete();
         });

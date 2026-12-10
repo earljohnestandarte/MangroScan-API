@@ -90,7 +90,6 @@ class MediaPreviewStreamTest extends TestCase
             'environment_type' => 'estuarine',
             'status' => 'active',
             'created_by' => $userId,
-            'is_deleted' => false,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -102,7 +101,6 @@ class MediaPreviewStreamTest extends TestCase
             'mission_objective' => 'Test preview',
             'mission_status' => 'completed',
             'created_by' => $userId,
-            'is_deleted' => false,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -112,7 +110,6 @@ class MediaPreviewStreamTest extends TestCase
             'drone_name' => 'Mavic 3',
             'serial_number' => 'SN-001',
             'status' => 'available',
-            'is_deleted' => false,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -124,7 +121,6 @@ class MediaPreviewStreamTest extends TestCase
             'flight_code' => 'FLT-01',
             'flight_status' => 'completed',
             'quality_status' => 'acceptable',
-            'is_deleted' => false,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -144,7 +140,6 @@ class MediaPreviewStreamTest extends TestCase
             'checksum_sha256' => str_repeat('a', 64),
             'quality_status' => 'acceptable',
             'processing_status' => 'completed',
-            'is_deleted' => false,
             'created_at' => $now,
             'updated_at' => $now,
         ]);

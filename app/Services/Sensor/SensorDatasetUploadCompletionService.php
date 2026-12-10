@@ -5,7 +5,7 @@ namespace App\Services\Sensor;
 use App\Contracts\Media\PrivateObjectInspector;
 use App\Exceptions\WorkflowConflictException;
 use App\Models\SensorDataset;
-use App\Models\SensorDatasetUploadSession;
+use App\Models\UploadSession;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +18,7 @@ class SensorDatasetUploadCompletionService
     ) {}
 
     public function complete(
-        SensorDatasetUploadSession $session,
+        UploadSession $session,
         User $actor,
         string $key,
         ?string $checksum,
@@ -31,10 +31,13 @@ class SensorDatasetUploadCompletionService
             'checksum_sha256' => $checksum,
         ], JSON_THROW_ON_ERROR));
 
-        $locked = DB::transaction(function () use ($session, $actor, $key, $fingerprint): SensorDatasetUploadSession {
+        $locked = DB::transaction(function () use ($session, $actor, $key, $fingerprint): UploadSession {
             $this->lock($actor->user_id, $key);
             $this->assertKeyAvailableForSession($actor->user_id, $session->upload_id, $key);
-            $current = SensorDatasetUploadSession::query()->lockForUpdate()->findOrFail($session->upload_id);
+            $current = UploadSession::query()
+                ->ofKind(UploadSession::KIND_SENSOR_DATASET)
+                ->lockForUpdate()
+                ->findOrFail($session->upload_id);
             if ($current->initiated_by_user_id !== $actor->user_id) {
                 abort(404);
             }
@@ -73,7 +76,10 @@ class SensorDatasetUploadCompletionService
         return DB::transaction(function () use ($locked, $actor, $key, $fingerprint, $inspection, $ip, $agent, $requestId): SensorDataset {
             $this->lock($actor->user_id, $key);
             $this->assertKeyAvailableForSession($actor->user_id, $locked->upload_id, $key);
-            $current = SensorDatasetUploadSession::query()->lockForUpdate()->findOrFail($locked->upload_id);
+            $current = UploadSession::query()
+                ->ofKind(UploadSession::KIND_SENSOR_DATASET)
+                ->lockForUpdate()
+                ->findOrFail($locked->upload_id);
             if ($current->upload_status === 'completed') {
                 $this->assertSameCompletion($current, $key, $fingerprint);
 
@@ -96,7 +102,7 @@ class SensorDatasetUploadCompletionService
                 'metadata' => $current->metadata === null ? null : json_encode($current->metadata, JSON_THROW_ON_ERROR),
                 'quality_status' => 'pending', 'created_at' => $now, 'updated_at' => $now,
             ]);
-            DB::table('sensor_dataset_upload_sessions')->where('upload_id', $current->upload_id)->update([
+            DB::table('upload_sessions')->where('upload_id', $current->upload_id)->update([
                 'completion_idempotency_key' => $key, 'completion_fingerprint' => $fingerprint,
                 'checksum_sha256' => $inspection['checksum_sha256'], 'upload_status' => 'completed',
                 'completed_at' => $now, 'sensor_dataset_id' => $id, 'updated_at' => $now,
@@ -120,7 +126,7 @@ class SensorDatasetUploadCompletionService
         ])->findOrFail($id);
     }
 
-    private function assertSameCompletion(SensorDatasetUploadSession $session, string $key, string $fingerprint): void
+    private function assertSameCompletion(UploadSession $session, string $key, string $fingerprint): void
     {
         if ($session->completion_idempotency_key !== $key
             || $session->completion_fingerprint === null
@@ -131,7 +137,8 @@ class SensorDatasetUploadCompletionService
 
     private function assertKeyAvailableForSession(string $userId, string $uploadId, string $key): void
     {
-        $usedByAnotherSession = SensorDatasetUploadSession::query()
+        $usedByAnotherSession = UploadSession::query()
+            ->ofKind(UploadSession::KIND_SENSOR_DATASET)
             ->where('initiated_by_user_id', $userId)
             ->where('completion_idempotency_key', $key)
             ->where('upload_id', '<>', $uploadId)

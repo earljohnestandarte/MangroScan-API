@@ -49,7 +49,7 @@ class OrganizationDeleteService
 
             OrganizationRequest::query()
                 ->where('created_organization_id', $organization->organization_id)
-                ->update(['is_deleted' => true]);
+                ->delete();
 
             $this->auditLogger->record(
                 action: 'organization.delete',
@@ -58,7 +58,6 @@ class OrganizationDeleteService
                 userId: $actor->user_id,
                 oldValues: $oldValues,
                 newValues: [
-                    'is_deleted' => true,
                     'deleted_at' => (string) $organization->deleted_at,
                 ],
                 ipAddress: $ipAddress,

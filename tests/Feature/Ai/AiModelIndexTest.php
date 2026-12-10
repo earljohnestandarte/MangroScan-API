@@ -110,7 +110,7 @@ class AiModelIndexTest extends TestCase
         $dcl = file_get_contents(database_path('sql/dcl/026_ai_model_registry_grants.sql'));
 
         $this->assertIsString($migration);
-        foreach (['training_datasets', 'ai_models', 'ai_model_versions', 'ai_models_type_check'] as $object) {
+        foreach (['ai_models', 'ai_model_versions', 'ai_models_type_check'] as $object) {
             $this->assertStringContainsString($object, $migration);
         }
         $this->assertStringContainsString("->unique(['model_id', 'version_label'])", $migration);

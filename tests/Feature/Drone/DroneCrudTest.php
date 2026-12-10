@@ -101,7 +101,6 @@ class DroneCrudTest extends TestCase
 
         $raw = DB::table('drones')->where('drone_id', $drone->drone_id)->first();
         $this->assertNotNull($raw);
-        $this->assertTrue((bool) $raw->is_deleted);
         $this->assertNotNull($raw->deleted_at);
 
         $this->getJson('/api/v1/drones/'.$drone->drone_id)->assertNotFound();
@@ -151,7 +150,7 @@ class DroneCrudTest extends TestCase
 
         $raw = DB::table('drone_sensors')->where('sensor_id', $sensor->sensor_id)->first();
         $this->assertNotNull($raw);
-        $this->assertTrue((bool) $raw->is_deleted);
+        $this->assertNotNull($raw->deleted_at);
 
         $this->getJson('/api/v1/sensors/'.$sensor->sensor_id)->assertNotFound();
     }

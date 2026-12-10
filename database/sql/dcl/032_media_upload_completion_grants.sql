@@ -9,7 +9,7 @@ GRANT UPDATE (
     completed_at,
     media_asset_id,
     updated_at
-) ON TABLE app.media_upload_sessions TO mangroscan_api_rw;
+) ON TABLE app.upload_sessions TO mangroscan_api_rw;
 
 GRANT INSERT (
     media_asset_id,

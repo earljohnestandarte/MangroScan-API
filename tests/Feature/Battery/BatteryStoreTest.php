@@ -83,7 +83,7 @@ class BatteryStoreTest extends TestCase
             'battery_id' => $batteryId,
             'organization_id' => $user->organization_id,
             'battery_code' => 'BAT-LIPO-4S-01',
-            'is_deleted' => false,
+            'deleted_at' => null,
         ]);
 
         $audit = AuditLog::query()

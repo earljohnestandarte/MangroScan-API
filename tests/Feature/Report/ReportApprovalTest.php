@@ -42,7 +42,7 @@ class ReportApprovalTest extends TestCase
         $this->assertSame('approved', $audit->new_values['decision']);
         $this->assertSame('Reviewed evidence.', $audit->new_values['notes']);
         $this->assertSame($graph['job'], $audit->new_values['generation_job_id']);
-        $this->assertDatabaseHas('report_generation_jobs', ['report_generation_job_id' => $graph['job'], 'job_status' => 'completed']);
+        $this->assertDatabaseHas('report_jobs', ['report_job_id' => $graph['job'], 'job_status' => 'completed']);
     }
 
     // [RPT-06] Rejection returns the definition to draft and clears generation ownership for revision.
@@ -216,9 +216,9 @@ class ReportApprovalTest extends TestCase
         $this->report($ids['inconsistent_report'], $ids['foreign_mission'], $ids['site'], 'generated', $ids['generator']);
         if ($artifact) {
             $storageKey = 'report-artifacts/'.$ids['organization'].'/'.$ids['report'].'/report.pdf';
-            DB::table('report_generation_jobs')->insert([
-                'report_generation_job_id' => $ids['job'], 'organization_id' => $ids['organization'],
-                'report_id' => $ids['report'], 'format' => 'pdf', 'options' => json_encode([]),
+            DB::table('report_jobs')->insert([
+                'report_job_id' => $ids['job'], 'organization_id' => $ids['organization'],
+                'report_id' => $ids['report'], 'job_kind' => 'pdf_report', 'format' => 'pdf', 'options' => json_encode([]),
                 'job_status' => 'completed', 'file_name' => 'report.pdf', 'storage_key' => $storageKey,
                 'file_size_bytes' => 8, 'checksum_sha256' => str_repeat('a', 64), 'created_by' => $ids['generator'],
                 'idempotency_key' => $prefix.'generation', 'request_fingerprint' => str_repeat('b', 64),

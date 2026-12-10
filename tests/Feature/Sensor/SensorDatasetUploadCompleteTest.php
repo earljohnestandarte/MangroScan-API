@@ -47,7 +47,7 @@ class SensorDatasetUploadCompleteTest extends TestCase
         $this->assertSame(['sensor_dataset_id', 'flight_session_id', 'sensor_id', 'dataset_type', 'file_name', 'file_format', 'recorded_start_at', 'recorded_end_at', 'spatial_reference', 'metadata', 'quality_status', 'created_at', 'updated_at'], array_keys($first->json('data')));
         $this->assertStringNotContainsString('storage_key', $first->getContent());
         $this->assertDatabaseHas('sensor_datasets', ['sensor_dataset_id' => $id, 'flight_session_id' => $g['flight'], 'quality_status' => 'pending']);
-        $this->assertDatabaseHas('sensor_dataset_upload_sessions', ['upload_id' => $g['upload'], 'upload_status' => 'completed', 'sensor_dataset_id' => $id, 'checksum_sha256' => $checksum]);
+        $this->assertDatabaseHas('upload_sessions', ['upload_id' => $g['upload'], 'upload_status' => 'completed', 'sensor_dataset_id' => $id, 'checksum_sha256' => $checksum]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'sensor_dataset.upload.complete', 'record_id' => $id]);
         $second = $this->complete($g, 'complete-key', ['checksum_sha256' => $checksum])->assertCreated();
         $second->assertJsonPath('data.sensor_dataset_id', $id);
@@ -84,7 +84,7 @@ class SensorDatasetUploadCompleteTest extends TestCase
         $expired = $this->graph(prefix: 'expired-');
         $this->app['auth']->forgetGuards();
         $createdAt = now('UTC')->subMinutes(2)->toIso8601String();
-        DB::table('sensor_dataset_upload_sessions')->where('upload_id', $expired['upload'])->update([
+        DB::table('upload_sessions')->where('upload_id', $expired['upload'])->update([
             'created_at' => $createdAt,
             'updated_at' => $createdAt,
             'expires_at' => now('UTC')->subMinute()->toIso8601String(),
@@ -147,7 +147,7 @@ class SensorDatasetUploadCompleteTest extends TestCase
             }
         });
         $this->complete($unavailable, 'unavailable')->assertServiceUnavailable();
-        $this->assertDatabaseHas('sensor_dataset_upload_sessions', ['upload_id' => $unavailable['upload'], 'upload_status' => 'initiated']);
+        $this->assertDatabaseHas('upload_sessions', ['upload_id' => $unavailable['upload'], 'upload_status' => 'initiated']);
         $this->assertDatabaseCount('sensor_datasets', 0);
 
         $rollback = $this->graph(prefix: 'rollback-');
@@ -167,7 +167,7 @@ class SensorDatasetUploadCompleteTest extends TestCase
             }
         });
         $this->complete($rollback, 'rollback')->assertInternalServerError();
-        $this->assertDatabaseHas('sensor_dataset_upload_sessions', ['upload_id' => $rollback['upload'], 'upload_status' => 'initiated', 'sensor_dataset_id' => null]);
+        $this->assertDatabaseHas('upload_sessions', ['upload_id' => $rollback['upload'], 'upload_status' => 'initiated', 'sensor_dataset_id' => null]);
         $this->assertDatabaseCount('sensor_datasets', 0);
     }
 
@@ -228,7 +228,7 @@ class SensorDatasetUploadCompleteTest extends TestCase
         $id = (string) Str::uuid();
         $createdAt = now('UTC')->toIso8601String();
         $expiresAt = now('UTC')->addHour()->toIso8601String();
-        DB::table('sensor_dataset_upload_sessions')->insert(['upload_id' => $id, 'flight_session_id' => $lineage['flight'], 'sensor_id' => $lineage['sensor'], 'initiated_by_user_id' => $actor, 'idempotency_key' => $prefix.'init', 'request_fingerprint' => str_repeat('a', 64), 'storage_disk' => 'local', 'storage_key' => 'sensor-complete/'.$id.'.laz', 'file_name' => 'survey.laz', 'dataset_type' => 'lidar_point_cloud', 'file_format' => 'LAZ', 'file_size_bytes' => 12, 'spatial_reference' => 'EPSG:4326', 'metadata' => json_encode(['points' => 12]), 'upload_status' => 'initiated', 'expires_at' => $expiresAt, 'created_at' => $createdAt, 'updated_at' => $createdAt]);
+        DB::table('upload_sessions')->insert(['upload_id' => $id, 'upload_kind' => 'sensor_dataset', 'flight_session_id' => $lineage['flight'], 'sensor_id' => $lineage['sensor'], 'initiated_by_user_id' => $actor, 'idempotency_key' => $prefix.'init', 'request_fingerprint' => str_repeat('a', 64), 'storage_disk' => 'local', 'storage_key' => 'sensor-complete/'.$id.'.laz', 'file_name' => 'survey.laz', 'dataset_type' => 'lidar_point_cloud', 'file_format' => 'LAZ', 'file_size_bytes' => 12, 'spatial_reference' => 'EPSG:4326', 'metadata' => json_encode(['points' => 12]), 'upload_status' => 'initiated', 'expires_at' => $expiresAt, 'created_at' => $createdAt, 'updated_at' => $createdAt]);
 
         return $id;
     }

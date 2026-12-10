@@ -149,9 +149,22 @@ class ReportPreviewCsvPdfTest extends TestCase
             'updated_at' => now(),
         ]);
 
+        $gtId = (string) Str::uuid();
+        DB::table('ground_truth_tree_records')->insert([
+            'ground_truth_id' => $gtId,
+            'validation_session_id' => $sessionId,
+            'species_id' => $speciesId,
+            'ground_location' => DB::getDriverName() === 'pgsql'
+                ? DB::raw("ST_SetSRID(ST_MakePoint(122.5, 10.5), 4326)")
+                : json_encode(['type' => 'Point', 'coordinates' => [122.5, 10.5]]),
+            'health_status' => 'healthy',
+            'created_at' => now(),
+        ]);
+
         DB::table('validation_matches')->insert([
             'validation_match_id' => (string) Str::uuid(),
             'validation_session_id' => $sessionId,
+            'ground_truth_id' => $gtId,
             'tree_observation_id' => $tree1,
             'match_status' => 'matched',
             'notes' => $specialNote,

@@ -155,7 +155,6 @@ class MediaDeleteTest extends TestCase
 
         $raw = DB::table('media_assets')->where('media_asset_id', $mediaId)->first();
         $this->assertNotNull($raw);
-        $this->assertTrue((bool) $raw->is_deleted);
         $this->assertNotNull($raw->deleted_at);
 
         // Eloquent query excludes soft-deleted media asset
@@ -197,7 +196,6 @@ class MediaDeleteTest extends TestCase
         $response->assertStatus(409);
 
         $raw = DB::table('media_assets')->where('media_asset_id', $mediaId)->first();
-        $this->assertFalse((bool) $raw->is_deleted);
         $this->assertNull($raw->deleted_at);
     }
 }

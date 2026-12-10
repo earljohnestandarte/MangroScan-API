@@ -4,7 +4,7 @@ namespace App\Services\Report;
 
 use App\Exceptions\WorkflowConflictException;
 use App\Models\Report;
-use App\Models\ReportGenerationJob;
+use App\Models\ReportJob;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Arr;
@@ -40,7 +40,7 @@ class ReportUpdateService
                     ['report_id' => $report->report_id, 'report_status' => $report->report_status],
                 );
             }
-            if (ReportGenerationJob::query()->where('report_id', $report->report_id)
+            if (ReportJob::query()->ofKind(ReportJob::KIND_PDF_REPORT)->where('report_id', $report->report_id)
                 ->whereIn('job_status', ['queued', 'running'])->exists()) {
                 throw new WorkflowConflictException(
                     'Reports cannot be edited or archived while generation is active.',

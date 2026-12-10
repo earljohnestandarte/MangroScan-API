@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\HasIsDeleted;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SurveyMission extends Model
 {
-    use HasFactory, HasUuids, SoftDeletes, HasIsDeleted;
+    use HasFactory, HasUuids, SoftDeletes;
 
     protected $table = 'survey_missions';
 

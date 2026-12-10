@@ -54,7 +54,6 @@ class MediaAssetDeleteService
                 userId: $actor->user_id,
                 oldValues: $oldValues,
                 newValues: [
-                    'is_deleted' => true,
                     'deleted_at' => (string) $media->deleted_at,
                     'deleted_detections_count' => $deletedDetectionsCount,
                 ],
