@@ -562,13 +562,23 @@ Stores LiDAR, depth, GPS, and raw sensor outputs.
 | sensor\_id | UUID | FK → drone\_sensors.sensor\_id |
 | dataset\_type | VARCHAR(50) | lidar\_point\_cloud, depth\_map, gps\_log, imu\_log |
 | file\_name | VARCHAR(255) |  |
-| file\_path | TEXT |  |
-| file\_format | VARCHAR(50) | LAS, LAZ, CSV, JSON, TIFF |
+| storage\_key | VARCHAR(1024) | Local/object storage path |
+| file\_format | VARCHAR(50) | LAS, LAZ, E57, CSV, JSON, TIFF |
+| file\_size\_bytes | BIGINT | Nullable; verified object byte size |
+| checksum\_sha256 | VARCHAR(64) | Nullable; SHA-256 dataset fingerprint |
 | recorded\_start\_at | TIMESTAMP | Nullable |
 | recorded\_end\_at | TIMESTAMP | Nullable |
 | spatial\_reference | VARCHAR(80) | EPSG:4326, etc. |
 | metadata | JSONB | Sensor metadata |
 | quality\_status | VARCHAR(30) | pending, accepted, rejected |
+| processing\_status | VARCHAR(40) | Default `uploaded` (`uploaded`, `queued`, `validating`, `extracting_scans`, `generating_panoramas`, `processing_point_cloud`, `applying_segmentation`, `calculating_measurements`, `generating_analysis`, `ready`, `failed`) |
+| processing\_stage | VARCHAR(64) | Nullable stage label |
+| progress\_percent | SMALLINT | Default `0` |
+| processing\_profile | VARCHAR(100) | Nullable (e.g. `realsee_site_001_v3` or `unsupported`) |
+| spatial\_dataset\_id | VARCHAR(120) | Nullable; spatial engine dataset identifier (`sd-{uuid}`) |
+| active\_processing\_job\_id | UUID | Nullable; active `processing_jobs.processing_job_id` reference |
+| processing\_error | TEXT | Nullable error message |
+| processed\_at | TIMESTAMP | Nullable completion timestamp |
 | created\_at | TIMESTAMP |  |
 | updated\_at | TIMESTAMP |  |
 | deleted\_at | TIMESTAMP | Nullable |
@@ -802,6 +812,7 @@ This is the central result table for detected individual trees.
 | flight\_session\_id | UUID | FK → flight\_sessions.flight\_session\_id |
 | model\_run\_id | UUID | FK → model\_runs.model\_run\_id, nullable |
 | source\_media\_id | UUID | FK → media\_assets.media\_id, nullable |
+| source\_dataset\_id | UUID | FK → sensor\_datasets.sensor\_dataset\_id, nullable |
 | tree\_code | VARCHAR(80) | Mission-specific tree ID |
 | tree\_location | GEOMETRY(Point, 4326\) | Geotagged tree point |
 | crown\_polygon | GEOMETRY(Polygon, 4326\) | Nullable canopy/crown area |

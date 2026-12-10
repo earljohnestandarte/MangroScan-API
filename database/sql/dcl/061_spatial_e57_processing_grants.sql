@@ -18,3 +18,4 @@ GRANT SELECT, INSERT, UPDATE (
 GRANT SELECT, INSERT, UPDATE ON TABLE app.photogrammetry_products TO mangroscan_api_rw;
 GRANT SELECT, INSERT, UPDATE ON TABLE app.geospatial_layers TO mangroscan_api_rw;
 COMMIT;
+

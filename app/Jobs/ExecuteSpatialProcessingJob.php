@@ -26,3 +26,4 @@ class ExecuteSpatialProcessingJob implements ShouldQueue
         $orchestrator->execute($this->sensorDatasetId, $this->processingJobId);
     }
 }
+

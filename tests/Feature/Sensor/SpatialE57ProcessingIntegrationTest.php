@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -328,6 +329,33 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
             'processing_profile' => 'unsupported',
         ]);
         $this->assertSame(0, DB::table('tree_observations')->where('source_dataset_id', $datasetId)->count());
+    }
+
+    public function test_chunked_range_put_assembles_sensor_dataset(): void
+    {
+        Storage::fake('local');
+        $g = $this->graph('chunk-');
+        $payload = 'ASTM-E57-CHUNKED-PAYLOAD!';
+        $total = strlen($payload);
+        $signedUrl = URL::temporarySignedRoute(
+            'storage.local.upload',
+            now()->addMinutes(15),
+            ['path' => $g['storage_key'], 'upload' => 1],
+            absolute: false,
+        );
+
+        $this->call('PUT', $signedUrl, [], [], [], [
+            'HTTP_CONTENT_RANGE' => "bytes 0-9/{$total}",
+        ], substr($payload, 0, 10))->assertNoContent();
+
+        $this->assertFalse(Storage::disk('local')->exists($g['storage_key']));
+
+        $this->call('PUT', $signedUrl, [], [], [], [
+            'HTTP_CONTENT_RANGE' => 'bytes 10-'.($total - 1)."/{$total}",
+        ], substr($payload, 10))->assertNoContent();
+
+        $this->assertTrue(Storage::disk('local')->exists($g['storage_key']));
+        $this->assertSame($payload, Storage::disk('local')->get($g['storage_key']));
     }
 
     /** @return array<string, string> */

@@ -499,6 +499,21 @@ This section audits all system resources and details the proposed specifications
 - **Authorization:** `permission:media.upload`
 - **Response Structure & Status:** `204 No Content`.
 
+#### 8.8 `GET /api/v1/sensor-datasets` & `/api/v1/missions/{mission}/sensor-datasets` (List Accessible Sensor Datasets)
+- **Method & Path:** `GET /api/v1/sensor-datasets`, `GET /api/v1/missions/{mission}/sensor-datasets`
+- **Function Summary:** Lists organization-scoped sensor datasets (including LiDAR `.e57` uploads, processing status/progress, and profile match state).
+- **Authorization:** `permission:media.read`
+- **Response Structure & Status:** `200 OK`.
+
+#### 8.9 Spatial Intelligence Endpoints for E57 Datasets (`/api/v1/sensor-datasets/{id}/spatial/...`)
+- **Dispatch / Retry Processing (`POST /api/v1/sensor-datasets/{id}/spatial/process`):** Queues asynchronous E57 spatial processing on the Python spatial service (`permission:media.upload`).
+- **Status Polling (`GET /api/v1/sensor-datasets/{id}/spatial/status`):** Returns current pipeline stage, percentage progress, profile match info, and error details (`permission:media.read`).
+- **Manifest & Analysis (`GET .../spatial/manifest`, `GET .../spatial/analysis`):** Returns the dataset-scoped spatial manifest and authoritative parity analysis summary (`permission:media.read`; returns `409 Conflict` while dataset is not yet `ready`).
+- **Scenes & Observations (`GET .../spatial/scenes`, `GET .../spatial/scenes/{sceneId}/tree-observations`):** Returns panoramic cubemap scenes and 2D/3D projected tree overlays (`permission:media.read`).
+- **Point Cloud & Trees (`GET .../spatial/point-cloud`, `GET .../spatial/trees`, `GET .../spatial/trees/{treeId}`, `GET .../spatial/tree-instances-preview`):** Returns point cloud descriptors, segmented tree records (predefined simulation segments for `realsee_site_001_v3` or empty array for unsupported scans), and instance overlays (`permission:media.read`).
+- **Authenticated Asset Proxy (`GET .../spatial/assets/{asset}`):** Streams dataset-scoped cubemap JPEGs, PLY point clouds, and manifests under bearer or short-lived query token authorization without exposing the internal spatial service directly.
+- **Interactive Tree Measurement & Enrichment (`POST .../spatial/trees/{treeId}/measure-height`, `POST .../measure-diameter`, `PUT .../species`, `POST .../age`):** Runs full-resolution point-cloud measurement or provisional species/demo age updates via the Python spatial service (`permission:media.upload`).
+
 ---
 
 ### Module 9: AI Pipeline, Models & Processing Jobs
@@ -888,6 +903,20 @@ The following table categorizes all current and proposed endpoints across the sy
 | **SDS-04** | `GET` | `/api/v1/sensor-datasets/{id}` | *(New)* Sensor dataset detail | `media.read` | Filters `deleted_at IS NULL` |
 | **SDS-05** | `PATCH` | `/api/v1/sensor-datasets/{id}` | *(New)* Update sensor file info| `media.upload` | Active datasets only |
 | **SDS-06** | `DELETE`| `/api/v1/sensor-datasets/{id}` | *(New)* Soft-delete dataset | `media.upload` | Sets `deleted_at IS NOT NULL` |
+| **SDS-07** | `GET` | `/api/v1/sensor-datasets` | List accessible datasets | `media.read` | Org-scoped E57 + sensor files |
+| **SDS-08** | `GET` | `/api/v1/missions/{id}/sensor-datasets` | List mission datasets | `media.read` | Org-scoped mission view |
+| **SDS-09** | `POST` | `/api/v1/sensor-datasets/{id}/spatial/process` | Dispatch/retry E57 processing | `media.upload` | Queues `ExecuteSpatialProcessingJob` |
+| **SDS-10** | `GET` | `/api/v1/sensor-datasets/{id}/spatial/status` | Poll spatial job progress | `media.read` | Syncs status from spatial engine |
+| **SDS-11** | `GET` | `/api/v1/sensor-datasets/{id}/spatial/manifest` | Dataset spatial manifest | `media.read` | Dataset-scoped paths & profile |
+| **SDS-12** | `GET` | `/api/v1/sensor-datasets/{id}/spatial/analysis` | Authoritative spatial analysis | `media.read` | Scans, points, species, stats |
+| **SDS-13** | `GET` | `/api/v1/sensor-datasets/{id}/spatial/scenes` | Panorama cubemap scenes | `media.read` | Scene poses & asset URLs |
+| **SDS-14** | `GET` | `/api/v1/sensor-datasets/{id}/spatial/scenes/{scene}/tree-observations` | Scene projected overlays | `media.read` | Bbox & ray projection per tree |
+| **SDS-15** | `GET` | `/api/v1/sensor-datasets/{id}/spatial/point-cloud` | Point-cloud metadata & bounds | `media.read` | Preview stride & bounds |
+| **SDS-16** | `GET` | `/api/v1/sensor-datasets/{id}/spatial/trees` | Segmented tree records | `media.read` | Active trees & measurements |
+| **SDS-17** | `GET` | `/api/v1/sensor-datasets/{id}/spatial/trees/{tree}` | Single tree detail | `media.read` | Height, DBH, age, provenance |
+| **SDS-18** | `GET` | `/api/v1/sensor-datasets/{id}/spatial/tree-instances-preview` | 3D overlay hulls/points | `media.read` | Normalized overlay geometries |
+| **SDS-19** | `GET` | `/api/v1/sensor-datasets/{id}/spatial/assets/{asset}` | Authenticated artifact stream | Signed / `media.read` | Proxies PLY, JPG, JSON cleanly |
+| **SDS-20** | `POST/PUT` | `/api/v1/sensor-datasets/{id}/spatial/trees/{tree}/{measure-height\|measure-diameter\|species\|age}` | Interactive spatial updates | `media.upload` | Proxies to Python spatial service |
 | **JOB-01** | `GET` | `/api/v1/processing-jobs` | List AI batch jobs | `processing_jobs.manage` | Filters `deleted_at IS NULL` |
 | **JOB-02** | `POST` | `/api/v1/processing-jobs` | Dispatch batch AI job | `processing_jobs.create` | Initializes `deleted_at IS NULL` |
 | **JOB-03** | `GET` | `/api/v1/processing-jobs/{id}` | Job progress & logs | `processing_jobs.manage` | Filters `deleted_at IS NULL` |

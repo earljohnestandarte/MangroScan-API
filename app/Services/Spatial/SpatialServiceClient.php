@@ -242,3 +242,4 @@ class SpatialServiceClient
         throw new DownstreamServiceException((string) $message, 502, 'SPATIAL_SERVICE_ERROR');
     }
 }
+

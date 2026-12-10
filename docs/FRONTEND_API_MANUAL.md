@@ -142,7 +142,9 @@ All hardware operations (`DRONE-04`, `SENSOR-02`, `CAL-01`, `CAL-02`, `BAT-01`),
 | `MEDIA-07` | DELETE | `/api/v1/media/{id}` | P2 | Done | ✅ AVAILABLE |
 | `SDS-01` | POST | `/api/v1/flights/{id}/sensor-datasets/uploads` | P1 | Done | ✅ AVAILABLE |
 | `SDS-02` | POST | `/api/v1/sensor-datasets/uploads/{uploadId}/complete` | P1 | Done | ✅ AVAILABLE |
-| `SDS-02` | POST | `/api/v1/sensor-datasets/uploads/{uploadId}/complete` | P1 | Done | ✅ AVAILABLE |
+| `SDS-03..08` | GET | `/api/v1/sensor-datasets`, `/missions/{id}/sensor-datasets`, `/flights/{id}/sensor-datasets`, `/sensor-datasets/{id}` | P1 | Done | ✅ AVAILABLE |
+| `SDS-09..10` | POST/GET | `/api/v1/sensor-datasets/{id}/spatial/process`, `/spatial/status` | P1 | Done | ✅ AVAILABLE |
+| `SDS-11..20` | GET/POST/PUT | `/api/v1/sensor-datasets/{id}/spatial/{manifest,analysis,scenes,point-cloud,trees,assets/{asset}}` | P1 | Done | ✅ AVAILABLE |
 | `AISVC-01` | GET | `/api/v1/admin/ai-services` | P1 | Done | ✅ AVAILABLE |
 | `AISVC-02` | POST | `/api/v1/admin/ai-services` | P1 | Done | ✅ AVAILABLE |
 | `AISVC-03` | POST | `/api/v1/admin/ai-services/{id}/test` | P1 | Done | ✅ AVAILABLE |
@@ -6254,7 +6256,19 @@ Representative response using only implemented keys (full resource fields are li
 ```
 
 **Workflow / UI integration note:** Finalizes the sensor upload only after object inspection succeeds.
- Show upload progress separately from finalization. A successful byte upload is not complete until the finalize endpoint succeeds.
+ Show upload progress separately from finalization. A successful byte upload is not complete until the finalize endpoint succeeds. For `.e57` files (`dataset_type = lidar_point_cloud`), uploads larger than 16 MB can be uploaded in 16 MB slices via `Content-Range: bytes start-end/total` `PUT` requests against the signed local storage upload URL, and finalization automatically queues `ExecuteSpatialProcessingJob` to process the dataset via the Python spatial service.
+
+### Spatial Intelligence Proxy Endpoints (`SDS-07` .. `SDS-20`)
+
+All spatial dataset reads, artifact streams, and measurement actions are exposed exclusively through organization-scoped Laravel endpoints so internal spatial service credentials (`X-API-Key` / `SPATIAL_SERVICE_API_KEY`) never reach browser clients:
+
+- `GET /api/v1/sensor-datasets`, `GET /api/v1/missions/{mission}/sensor-datasets`, `GET /api/v1/flights/{flight}/sensor-datasets`, `GET /api/v1/sensor-datasets/{sensorDataset}` (`media.read`)
+- `POST /api/v1/sensor-datasets/{sensorDataset}/spatial/process` (`media.upload`) — queues/retries asynchronous spatial processing; idempotent if already `queued`/`processing`
+- `GET /api/v1/sensor-datasets/{sensorDataset}/spatial/status` (`media.read`) — polls processing stage, percent progress, profile match, and failures
+- `GET /api/v1/sensor-datasets/{sensorDataset}/spatial/manifest` & `/spatial/analysis` (`media.read`) — dataset manifest and parity analysis contract (`409 Conflict` if not yet `ready`)
+- `GET /api/v1/sensor-datasets/{sensorDataset}/spatial/scenes`, `/spatial/scenes/{sceneId}/tree-observations`, `/spatial/point-cloud`, `/spatial/trees`, `/spatial/trees/{treeId}`, `/spatial/tree-instances-preview` (`media.read`)
+- `GET /api/v1/sensor-datasets/{sensorDataset}/spatial/assets/{asset}` — streams cubemap JPEGs, PLY point clouds, and manifests under bearer auth or short-lived HMAC-signed query parameters
+- `POST /api/v1/sensor-datasets/{sensorDataset}/spatial/trees/{treeId}/measure-height`, `/measure-diameter`, `/age` and `PUT /species` (`media.upload`) — proxies interactive full-resolution spatial updates to the Python engine (`POST/PUT /api/v1/spatial/datasets/{dataset_id}/trees/{tree_id}/...`)
 
 ## AI Service, Model Registry & Processing Jobs
 

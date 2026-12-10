@@ -21,3 +21,4 @@ class ProcessSpatialDatasetCommand extends Command
         return self::SUCCESS;
     }
 }
+

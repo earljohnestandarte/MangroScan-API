@@ -57,7 +57,7 @@ return [
         'connect_timeout_seconds' => (int) env('SPATIAL_SERVICE_CONNECT_TIMEOUT_SECONDS', 5),
         'timeout_seconds' => (int) env('SPATIAL_SERVICE_TIMEOUT_SECONDS', 1800),
         'poll_interval_ms' => (int) env('SPATIAL_POLL_INTERVAL_MS', 1500),
-        'max_visualization_points' => (int) env('SPATIAL_VISUALIZATION_POINTS', 750_000),
+        'max_visualization_points' => (int) env('SPATIAL_VISUALIZATION_POINTS', 500_000),
         'auto_process_on_complete' => (bool) env('SPATIAL_AUTO_PROCESS_ON_COMPLETE', true),
     ],
 ];

@@ -81,14 +81,105 @@ class AppServiceProvider extends ServiceProvider
 
             Route::put('storage/{path}', function (Request $request, string $path) {
                 abort_unless($request->boolean('upload') && $request->hasValidRelativeSignature(), 403);
+                abort_if(str_contains($path, '..'), 404);
                 @set_time_limit(0);
 
                 $stream = $request->getContent(true);
                 abort_unless(is_resource($stream), 400, 'Unable to open upload stream.');
+
+                $disk = Storage::disk('local');
+                $directory = dirname($path);
+                if ($directory !== '.' && $directory !== '') {
+                    $disk->makeDirectory($directory);
+                }
+
+                $targetPath = $disk->path($path);
+                $contentRange = trim((string) $request->header('Content-Range', ''));
+
+                if ($contentRange !== '') {
+                    abort_unless(
+                        preg_match('/^bytes\s+(\d+)-(\d+)\/(\d+)$/i', $contentRange, $matches) === 1,
+                        400,
+                        'Malformed Content-Range header.',
+                    );
+                    $start = (int) $matches[1];
+                    $end = (int) $matches[2];
+                    $total = (int) $matches[3];
+                    abort_unless($start >= 0 && $end >= $start && $total > $end, 400, 'Invalid Content-Range bounds.');
+
+                    $partialPath = $targetPath.'.chunks';
+                    $out = @fopen($partialPath, 'c+b');
+                    abort_unless(is_resource($out), 503, 'Private storage could not open chunk buffer.');
+
+                    $copied = 0;
+                    try {
+                        abort_unless(@fseek($out, $start) === 0, 503, 'Failed seeking chunk offset.');
+                        while (! feof($stream)) {
+                            $chunk = fread($stream, 1048576);
+                            if ($chunk === false) {
+                                abort(503, 'Failed reading upload chunk stream.');
+                            }
+                            if ($chunk !== '') {
+                                $written = fwrite($out, $chunk);
+                                if ($written === false || $written !== strlen($chunk)) {
+                                    abort(503, 'Failed writing upload chunk.');
+                                }
+                                $copied += $written;
+                            }
+                        }
+                        fflush($out);
+                    } finally {
+                        fclose($out);
+                        fclose($stream);
+                    }
+
+                    $expectedLen = $end - $start + 1;
+                    abort_unless($copied === $expectedLen, 400, 'Uploaded chunk length mismatch.');
+
+                    clearstatcache(true, $partialPath);
+                    if ($end + 1 === $total && filesize($partialPath) === $total) {
+                        if (is_file($targetPath)) {
+                            @unlink($targetPath);
+                        }
+                        abort_unless(@rename($partialPath, $targetPath), 503, 'Private storage could not finalize the chunked upload.');
+                    }
+
+                    return response()->noContent()
+                        ->header('Access-Control-Allow-Origin', '*')
+                        ->header('Access-Control-Allow-Headers', '*');
+                }
+
+                $tempPath = $targetPath.'.part.'.bin2hex(random_bytes(6));
+                $out = @fopen($tempPath, 'wb');
+                abort_unless(is_resource($out), 503, 'Private storage could not store the file.');
+
                 try {
-                    $stored = Storage::disk('local')->put($path, $stream);
-                    abort_unless($stored, 503, 'Private storage could not store the file.');
+                    while (! feof($stream)) {
+                        $chunk = fread($stream, 1048576);
+                        if ($chunk === false) {
+                            abort(503, 'Failed reading upload stream.');
+                        }
+                        if ($chunk !== '') {
+                            $written = fwrite($out, $chunk);
+                            if ($written === false || $written !== strlen($chunk)) {
+                                abort(503, 'Failed writing upload stream to private storage.');
+                            }
+                        }
+                    }
+                    fflush($out);
+                    fclose($out);
+                    $out = null;
+                    if (is_file($targetPath)) {
+                        @unlink($targetPath);
+                    }
+                    abort_unless(@rename($tempPath, $targetPath), 503, 'Private storage could not finalize the uploaded file.');
                 } finally {
+                    if (is_resource($out)) {
+                        fclose($out);
+                    }
+                    if (is_file($tempPath)) {
+                        @unlink($tempPath);
+                    }
                     fclose($stream);
                 }
 
