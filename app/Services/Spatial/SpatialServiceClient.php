@@ -23,12 +23,20 @@ class SpatialServiceClient
     {
         $timeout = $timeoutSeconds ?? max(5, (int) config('mangroscan.spatial.timeout_seconds', 1800));
         $connectTimeout = max(1, (int) config('mangroscan.spatial.connect_timeout_seconds', 5));
+        $apiKey = trim($this->apiKey());
+        if ($apiKey === '') {
+            throw new DownstreamServiceException(
+                'SPATIAL_SERVICE_API_KEY is not configured.',
+                503,
+                'SPATIAL_CONFIGURATION_ERROR',
+            );
+        }
 
         return Http::connectTimeout($connectTimeout)
             ->timeout($timeout)
             ->acceptJson()
             ->withHeaders([
-                'X-API-Key' => $this->apiKey(),
+                'X-API-Key' => $apiKey,
             ]);
     }
 
@@ -242,4 +250,3 @@ class SpatialServiceClient
         throw new DownstreamServiceException((string) $message, 502, 'SPATIAL_SERVICE_ERROR');
     }
 }
-

@@ -303,16 +303,14 @@ class SpatialDatasetController extends Controller
         $spatialId = $this->spatialId($dataset);
         $result = $client->mutateTree($spatialId, $method, $suffix, $request->all());
 
-        if ($dataset->active_processing_job_id) {
-            $job = ProcessingJob::query()->find($dataset->active_processing_job_id);
-            if ($job instanceof ProcessingJob) {
-                $orchestrator->persistSpatialResults(
-                    $dataset,
-                    $job,
-                    $client->analysis($spatialId),
-                    $client->manifest($spatialId),
-                );
-            }
+        $job = $this->processingJobFor($dataset);
+        if ($job instanceof ProcessingJob) {
+            $orchestrator->persistSpatialResults(
+                $dataset,
+                $job,
+                $client->analysis($spatialId),
+                $client->manifest($spatialId),
+            );
         }
 
         return response()->json($result);
@@ -346,5 +344,27 @@ class SpatialDatasetController extends Controller
     {
         return $dataset->spatial_dataset_id ?: 'sd-'.$dataset->sensor_dataset_id;
     }
-}
 
+    private function processingJobFor(SensorDataset $dataset): ?ProcessingJob
+    {
+        if ($dataset->active_processing_job_id) {
+            $active = ProcessingJob::query()->find($dataset->active_processing_job_id);
+            if ($active instanceof ProcessingJob) {
+                return $active;
+            }
+        }
+
+        $missionId = $dataset->flight?->mission_id;
+        if (! is_string($missionId) || $missionId === '') {
+            return null;
+        }
+
+        return ProcessingJob::query()
+            ->where('mission_id', $missionId)
+            ->where('job_type', 'photogrammetry')
+            ->latest('created_at')
+            ->get()
+            ->first(static fn (ProcessingJob $job): bool => ($job->input_summary['sensor_dataset_id'] ?? null) === $dataset->sensor_dataset_id
+            );
+    }
+}

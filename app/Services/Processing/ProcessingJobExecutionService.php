@@ -10,6 +10,7 @@ use App\Models\ProcessingJob;
 use App\Services\Audit\AuditLogger;
 use App\Services\Dashboard\DashboardReadModelRefresher;
 use App\Services\Setting\RuntimeConfigService;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -368,7 +369,7 @@ class ProcessingJobExecutionService
         }
     }
 
-    private function dispatchMultipartFile(string $url, string $apiKey, string $filePath, string $fileName): \Illuminate\Http\Client\Response
+    private function dispatchMultipartFile(string $url, string $apiKey, string $filePath, string $fileName): Response
     {
         $stream = fopen($filePath, 'r');
         if ($stream === false) {
@@ -785,7 +786,7 @@ class ProcessingJobExecutionService
             }
         }
 
-        return (string) config('mangroscan.ai_services.default_key', '0310a5c58be36379f315b497959e1871e0a2af9ebf710aac5f5a0f2f1fa3d134');
+        return (string) config('mangroscan.ai_services.default_key', '');
     }
 
     private function copyAnnotatedArtifact(?string $relativeArtifactPath): ?string

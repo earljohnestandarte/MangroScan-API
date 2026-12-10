@@ -55,10 +55,10 @@ return new class extends Migration
             $table->uuid('source_media_id')->nullable();
             $table->string('tree_code', 80);
             if ($driver === 'pgsql') {
-                $table->geometry('tree_location', 'point', 4326);
+                $table->geometry('tree_location', 'point', 4326)->nullable();
                 $table->geometry('crown_polygon', 'polygon', 4326)->nullable();
             } else {
-                $table->json('tree_location');
+                $table->json('tree_location')->nullable();
                 $table->json('crown_polygon')->nullable();
             }
             $table->jsonb('bounding_box')->nullable();

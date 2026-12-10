@@ -30,7 +30,7 @@ return [
         'base_url' => env('AI_SERVICE_URL'),
         'connect_timeout_seconds' => (int) env('AI_SERVICE_CONNECT_TIMEOUT_SECONDS', 3),
         'timeout_seconds' => (int) env('AI_SERVICE_TIMEOUT_SECONDS', 10),
-        'default_key' => env('AI_SERVICE_DEFAULT_KEY', '0310a5c58be36379f315b497959e1871e0a2af9ebf710aac5f5a0f2f1fa3d134'),
+        'default_key' => env('AI_SERVICE_DEFAULT_KEY', ''),
     ],
 
     'ai_processing' => [
@@ -53,7 +53,7 @@ return [
 
     'spatial' => [
         'service_url' => env('SPATIAL_SERVICE_URL', env('AI_SERVICE_URL', 'http://127.0.0.1:8001')),
-        'api_key' => env('SPATIAL_SERVICE_API_KEY', env('AI_SERVICE_DEFAULT_KEY', '0310a5c58be36379f315b497959e1871e0a2af9ebf710aac5f5a0f2f1fa3d134')),
+        'api_key' => env('SPATIAL_SERVICE_API_KEY', env('AI_SERVICE_DEFAULT_KEY', '')),
         'connect_timeout_seconds' => (int) env('SPATIAL_SERVICE_CONNECT_TIMEOUT_SECONDS', 5),
         'timeout_seconds' => (int) env('SPATIAL_SERVICE_TIMEOUT_SECONDS', 1800),
         'poll_interval_ms' => (int) env('SPATIAL_POLL_INTERVAL_MS', 1500),

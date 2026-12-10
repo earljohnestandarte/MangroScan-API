@@ -3,12 +3,15 @@
 namespace Tests\Feature\Sensor;
 
 use App\Contracts\Media\PrivateObjectInspector;
+use App\Exceptions\DownstreamServiceException;
 use App\Jobs\ExecuteSpatialProcessingJob;
 use App\Models\ProcessingJob;
 use App\Models\SensorDataset;
 use App\Models\User;
 use App\Services\Spatial\SpatialProcessingOrchestrator;
+use App\Services\Spatial\SpatialServiceClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -23,6 +26,22 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
     use RefreshDatabase;
 
     private string $demoSha = '2c0fd31efecd43adde72dc4d62b7f85e681e8c826bdb44680a7c03d2f2935fff';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['mangroscan.spatial.api_key' => 'test-spatial-key']);
+    }
+
+    public function test_spatial_client_fails_closed_without_an_internal_api_key(): void
+    {
+        config(['mangroscan.spatial.api_key' => '']);
+
+        $this->expectException(DownstreamServiceException::class);
+        $this->expectExceptionMessage('SPATIAL_SERVICE_API_KEY is not configured.');
+
+        app(SpatialServiceClient::class)->status('sd-test');
+    }
 
     public function test_e57_upload_completion_auto_enqueues_spatial_job_without_exposing_storage_key(): void
     {
@@ -145,7 +164,7 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
         ];
 
         Http::fake([
-            "*/api/v1/spatial/datasets/upload" => Http::response(['dataset_id' => $spatialId, 'status' => 'queued'], 202),
+            '*/api/v1/spatial/datasets/upload' => Http::response(['dataset_id' => $spatialId, 'status' => 'queued'], 202),
             "*/api/v1/spatial/datasets/{$spatialId}/status" => Http::response([
                 'dataset_id' => $spatialId,
                 'status' => 'ready',
@@ -165,6 +184,11 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
 
         $orchestrator = app(SpatialProcessingOrchestrator::class);
         $queued = $orchestrator->enqueue($dataset, $actor);
+        $duplicateWhileActive = $orchestrator->enqueue($dataset->refresh(), $actor, force: true);
+        $this->assertSame(
+            $queued['processing_job']->processing_job_id,
+            $duplicateWhileActive['processing_job']->processing_job_id,
+        );
         $orchestrator->execute($datasetId, $queued['processing_job']->processing_job_id);
 
         $this->assertDatabaseHas('sensor_datasets', [
@@ -189,8 +213,15 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
         $this->assertDatabaseHas('tree_observations', [
             'mission_id' => $ctx['mission'],
             'source_dataset_id' => $datasetId,
-            'final_height_meters' => 5.68,
-            'final_estimated_age_years' => 44.0,
+            'tree_location' => null,
+            'final_species_id' => null,
+            'final_height_meters' => null,
+            'final_estimated_age_years' => null,
+        ]);
+        $this->assertDatabaseHas('canopy_height_estimations', [
+            'source_dataset_id' => $datasetId,
+            'height_meters' => 5.68,
+            'is_final' => false,
         ]);
 
         // Authorized user reads analysis & asset proxy
@@ -253,7 +284,7 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
 
         // Scenario D: First run fails on spatial service, then Retry finishes unsupported generic E57 with 0 trees
         $phase = 'fail';
-        Http::fake(function (\Illuminate\Http\Client\Request $request) use (&$phase, $spatialId) {
+        Http::fake(function (Request $request) use (&$phase, $spatialId) {
             $url = $request->url();
             if ($phase === 'fail') {
                 if (str_contains($url, '/datasets/upload')) {
@@ -343,6 +374,14 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
             ['path' => $g['storage_key'], 'upload' => 1],
             absolute: false,
         );
+
+        $this->call('PUT', $signedUrl, [], [], [], [
+            'HTTP_CONTENT_RANGE' => 'bytes 10-'.($total - 1)."/{$total}",
+        ], substr($payload, 10))->assertConflict();
+
+        $this->call('PUT', $signedUrl, [], [], [], [
+            'HTTP_CONTENT_RANGE' => 'bytes 0-9/'.($total + 1),
+        ], substr($payload, 0, 10))->assertBadRequest();
 
         $this->call('PUT', $signedUrl, [], [], [], [
             'HTTP_CONTENT_RANGE' => "bytes 0-9/{$total}",

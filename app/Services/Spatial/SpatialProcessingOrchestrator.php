@@ -61,7 +61,7 @@ class SpatialProcessingOrchestrator
                 throw new RuntimeException('Sensor dataset lacks an associated flight session.');
             }
 
-            if (in_array($locked->processing_status, self::ACTIVE_STATUSES, true) && ! $force && $locked->active_processing_job_id) {
+            if (in_array($locked->processing_status, self::ACTIVE_STATUSES, true) && $locked->active_processing_job_id) {
                 $existingJob = ProcessingJob::query()->find($locked->active_processing_job_id);
                 if ($existingJob instanceof ProcessingJob) {
                     return ['dataset' => $locked, 'processing_job' => $existingJob, 'dispatch' => false];
@@ -318,13 +318,11 @@ class SpatialProcessingOrchestrator
         $flight = $dataset->flight()->with('mission.site')->firstOrFail();
         /** @var SurveyMission $mission */
         $mission = $flight->mission;
-        $site = $mission->site;
         $profile = is_array($analysis['profile'] ?? null) ? $analysis['profile'] : [];
         $summary = is_array($analysis['dataset_analysis'] ?? null) ? $analysis['dataset_analysis'] : [];
         $profileMatched = (bool) ($profile['matched'] ?? false);
         $profileId = $profileMatched ? (string) ($profile['profile_id'] ?? 'realsee_site_001_v3') : 'unsupported';
 
-        [$lng, $lat] = $this->resolveReferenceCoordinates($flight, $site);
         $now = now('UTC')->toIso8601String();
 
         DB::transaction(function () use (
@@ -338,8 +336,6 @@ class SpatialProcessingOrchestrator
             $summary,
             $profileMatched,
             $profileId,
-            $lng,
-            $lat,
             $now,
         ): void {
             // Preserve existing aerial/mission observations; only replace observations previously derived from THIS sensor dataset.
@@ -362,19 +358,27 @@ class SpatialProcessingOrchestrator
                     $treeCode = "E57-{$datasetTag}-".substr($treeId, -8);
                     $obsId = (string) Str::uuid();
 
-                    $speciesName = $tree['species']['scientific_name'] ?? $tree['species']['name'] ?? null;
+                    $species = is_array($tree['species'] ?? null) ? $tree['species'] : [];
+                    $speciesName = $species['scientific_name'] ?? $species['name'] ?? null;
+                    $speciesIsFinal = ($species['identification_status'] ?? null) === 'confirmed'
+                        && in_array(
+                            $species['verification_status'] ?? null,
+                            ['operator_verified', 'field_verified'],
+                            true,
+                        );
                     $speciesId = null;
-                    if (is_string($speciesName) && trim($speciesName) !== '') {
+                    if ($speciesIsFinal && is_string($speciesName) && trim($speciesName) !== '') {
                         $speciesId = $speciesCache[$speciesName] ??= $this->resolveSpeciesId($speciesName, $now);
                     }
 
                     $heightVal = $tree['measurements']['height']['value_m'] ?? null;
                     $diamVal = $tree['measurements']['trunk_diameter']['value_m'] ?? null;
-                    $ageVal = $tree['presentation_age']['value_years'] ?? ($tree['age']['value_years'] ?? null);
-
-                    $loc = DB::getDriverName() === 'pgsql'
-                        ? DB::raw("ST_SetSRID(ST_MakePoint({$lng}, {$lat}), 4326)")
-                        : json_encode(['type' => 'Point', 'coordinates' => [$lng, $lat]], JSON_THROW_ON_ERROR);
+                    $heightStatus = $tree['measurements']['height']['status'] ?? null;
+                    $heightIsFinal = is_numeric($heightVal) && $heightStatus === 'complete';
+                    $age = is_array($tree['age'] ?? null) ? $tree['age'] : [];
+                    $ageVal = $age['value_years'] ?? null;
+                    $ageIsFinal = is_numeric($ageVal)
+                        && ($age['validation_status'] ?? null) === 'approved_for_individual_estimation';
 
                     $observationRows[] = [
                         'tree_observation_id' => $obsId,
@@ -382,7 +386,9 @@ class SpatialProcessingOrchestrator
                         'flight_session_id' => $flight->flight_session_id,
                         'source_dataset_id' => $dataset->sensor_dataset_id,
                         'tree_code' => $treeCode,
-                        'tree_location' => $loc,
+                        // The E57 profile has no persisted ENU-to-EPSG:4326 transform. A site or
+                        // takeoff coordinate is not an individual-tree location.
+                        'tree_location' => null,
                         'bounding_box' => json_encode([
                             'source' => 'e57_spatial_pipeline',
                             'spatial_dataset_id' => $dataset->spatial_dataset_id,
@@ -391,6 +397,9 @@ class SpatialProcessingOrchestrator
                             'height_status' => $tree['measurements']['height']['status'] ?? null,
                             'trunk_diameter_m' => is_numeric($diamVal) ? round((float) $diamVal, 3) : null,
                             'trunk_diameter_status' => $tree['measurements']['trunk_diameter']['status'] ?? null,
+                            'species_assignment' => $species,
+                            'presentation_age' => $tree['presentation_age'] ?? null,
+                            'scientific_age' => $age,
                             'georeferenced' => false,
                             'provenance_disclosure' => $tree['provenance_disclosure'] ?? [
                                 'segmentation_source' => 'predefined_simulation_profile',
@@ -402,8 +411,8 @@ class SpatialProcessingOrchestrator
                         'ai_confidence' => null,
                         'requires_manual_verification' => true,
                         'final_species_id' => $speciesId,
-                        'final_height_meters' => is_numeric($heightVal) ? round((float) $heightVal, 2) : null,
-                        'final_estimated_age_years' => is_numeric($ageVal) ? round((float) $ageVal, 2) : null,
+                        'final_height_meters' => $heightIsFinal ? round((float) $heightVal, 2) : null,
+                        'final_estimated_age_years' => $ageIsFinal ? round((float) $ageVal, 2) : null,
                         'validation_status' => 'unvalidated',
                         'created_at' => $now,
                         'updated_at' => $now,
@@ -418,7 +427,7 @@ class SpatialProcessingOrchestrator
                             'height_confidence_score' => null,
                             'source_dataset_id' => $dataset->sensor_dataset_id,
                             'measurement_notes' => 'Full-resolution E57 scan cache vertical separation ('.($tree['measurements']['height']['status'] ?? 'lower_bound').')',
-                            'is_final' => true,
+                            'is_final' => $heightIsFinal,
                             'created_at' => $now,
                         ];
                     }
@@ -529,27 +538,6 @@ class SpatialProcessingOrchestrator
         });
 
         $this->readModelRefresher->refresh();
-    }
-
-    /** @return array{0: float, 1: float} */
-    private function resolveReferenceCoordinates(FlightSession $flight, mixed $site): array
-    {
-        if (DB::getDriverName() === 'pgsql') {
-            $row = DB::selectOne(
-                'SELECT COALESCE(ST_X(f.takeoff_location), ST_X(s.center_point), 123.3065) AS lng,
-                        COALESCE(ST_Y(f.takeoff_location), ST_Y(s.center_point), 9.3068) AS lat
-                 FROM flight_sessions f
-                 JOIN survey_missions m ON m.mission_id = f.mission_id
-                 JOIN survey_sites s ON s.site_id = m.site_id
-                 WHERE f.flight_session_id = ?',
-                [$flight->flight_session_id]
-            );
-            if ($row !== null) {
-                return [(float) $row->lng, (float) $row->lat];
-            }
-        }
-
-        return [123.3065, 9.3068];
     }
 
     private function resolveSpeciesId(string $name, string $now): string

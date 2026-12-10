@@ -16,6 +16,7 @@ use App\Services\Media\FilesystemPrivateUploadUrlIssuer;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -84,6 +85,20 @@ class AppServiceProvider extends ServiceProvider
                 abort_if(str_contains($path, '..'), 404);
                 @set_time_limit(0);
 
+                $uploadSession = DB::table('upload_sessions')
+                    ->where('storage_key', $path)
+                    ->where('upload_status', 'initiated')
+                    ->first(['file_size_bytes', 'upload_kind']);
+                abort_unless($uploadSession !== null, 404, 'Upload session was not found or is no longer active.');
+                $expectedTotal = (int) $uploadSession->file_size_bytes;
+                $enforceExactSize = $uploadSession->upload_kind === 'sensor_dataset';
+                $maximumTotal = max(1, (int) config('mangroscan.media.max_upload_bytes'));
+                abort_unless(
+                    $expectedTotal > 0 && $expectedTotal <= $maximumTotal,
+                    413,
+                    'Upload exceeds the configured storage limit.',
+                );
+
                 $stream = $request->getContent(true);
                 abort_unless(is_resource($stream), 400, 'Unable to open upload stream.');
 
@@ -106,13 +121,36 @@ class AppServiceProvider extends ServiceProvider
                     $end = (int) $matches[2];
                     $total = (int) $matches[3];
                     abort_unless($start >= 0 && $end >= $start && $total > $end, 400, 'Invalid Content-Range bounds.');
+                    abort_unless($total === $expectedTotal, 400, 'Content-Range total does not match the upload session.');
+                    $expectedLen = $end - $start + 1;
+                    abort_unless(
+                        $expectedLen <= 32 * 1024 * 1024,
+                        413,
+                        'Upload chunk exceeds the 32 MiB limit.',
+                    );
 
                     $partialPath = $targetPath.'.chunks';
                     $out = @fopen($partialPath, 'c+b');
                     abort_unless(is_resource($out), 503, 'Private storage could not open chunk buffer.');
 
                     $copied = 0;
+                    $locked = @flock($out, LOCK_EX);
+                    if (! $locked) {
+                        fclose($out);
+                        fclose($stream);
+                        abort(503, 'Private storage could not lock the chunk buffer.');
+                    }
                     try {
+                        if ($start === 0) {
+                            abort_unless(@ftruncate($out, 0), 503, 'Failed resetting chunk buffer.');
+                        } else {
+                            $stats = fstat($out);
+                            abort_unless(
+                                is_array($stats) && (int) $stats['size'] === $start,
+                                409,
+                                'Upload chunks must be sent once in contiguous order.',
+                            );
+                        }
                         abort_unless(@fseek($out, $start) === 0, 503, 'Failed seeking chunk offset.');
                         while (! feof($stream)) {
                             $chunk = fread($stream, 1048576);
@@ -120,6 +158,11 @@ class AppServiceProvider extends ServiceProvider
                                 abort(503, 'Failed reading upload chunk stream.');
                             }
                             if ($chunk !== '') {
+                                abort_if(
+                                    $copied + strlen($chunk) > $expectedLen,
+                                    400,
+                                    'Uploaded chunk length exceeds Content-Range.',
+                                );
                                 $written = fwrite($out, $chunk);
                                 if ($written === false || $written !== strlen($chunk)) {
                                     abort(503, 'Failed writing upload chunk.');
@@ -129,11 +172,11 @@ class AppServiceProvider extends ServiceProvider
                         }
                         fflush($out);
                     } finally {
+                        @flock($out, LOCK_UN);
                         fclose($out);
                         fclose($stream);
                     }
 
-                    $expectedLen = $end - $start + 1;
                     abort_unless($copied === $expectedLen, 400, 'Uploaded chunk length mismatch.');
 
                     clearstatcache(true, $partialPath);
@@ -153,6 +196,7 @@ class AppServiceProvider extends ServiceProvider
                 $out = @fopen($tempPath, 'wb');
                 abort_unless(is_resource($out), 503, 'Private storage could not store the file.');
 
+                $copied = 0;
                 try {
                     while (! feof($stream)) {
                         $chunk = fread($stream, 1048576);
@@ -160,11 +204,20 @@ class AppServiceProvider extends ServiceProvider
                             abort(503, 'Failed reading upload stream.');
                         }
                         if ($chunk !== '') {
+                            abort_if(
+                                $copied + strlen($chunk) > $expectedTotal,
+                                413,
+                                'Uploaded body exceeds the declared upload size.',
+                            );
                             $written = fwrite($out, $chunk);
                             if ($written === false || $written !== strlen($chunk)) {
                                 abort(503, 'Failed writing upload stream to private storage.');
                             }
+                            $copied += $written;
                         }
+                    }
+                    if ($enforceExactSize) {
+                        abort_unless($copied === $expectedTotal, 400, 'Uploaded body length mismatch.');
                     }
                     fflush($out);
                     fclose($out);
