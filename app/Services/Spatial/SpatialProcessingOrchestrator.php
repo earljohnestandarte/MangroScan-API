@@ -344,15 +344,27 @@ class SpatialProcessingOrchestrator
             $profileId,
             $now,
         ): void {
-            // Preserve existing aerial/mission observations; only replace observations previously derived from THIS sensor dataset.
-            DB::table('canopy_height_estimations')->where('source_dataset_id', $dataset->sensor_dataset_id)->delete();
-            DB::table('tree_observations')->where('source_dataset_id', $dataset->sensor_dataset_id)->delete();
+            DB::table('sensor_datasets')->where('sensor_dataset_id', $dataset->sensor_dataset_id)
+                ->lockForUpdate()->first(['sensor_dataset_id']);
+            $previousObservations = DB::table('tree_observations')
+                ->where('source_dataset_id', $dataset->sensor_dataset_id)
+                ->where('bounding_box->source', 'e57_spatial_pipeline')
+                ->lockForUpdate()
+                ->get(['tree_observation_id', 'tree_code', 'validation_status', 'deleted_at'])
+                ->keyBy('tree_code');
+            $previousHeights = DB::table('canopy_height_estimations')
+                ->where('source_dataset_id', $dataset->sensor_dataset_id)
+                ->where('method', 'lidar')
+                ->where('measurement_notes', 'like', 'Full-resolution E57 scan cache vertical separation (%)')
+                ->get(['height_estimation_id', 'tree_observation_id'])
+                ->keyBy('tree_observation_id');
 
             $activeTrees = array_values(array_filter(
                 is_array($analysis['trees'] ?? null) ? $analysis['trees'] : [],
                 static fn (mixed $item): bool => is_array($item) && (($item['lifecycle_status'] ?? 'active') === 'active')
             ));
 
+            $activeCodes = [];
             if ($profileMatched && $activeTrees !== []) {
                 $speciesCache = [];
                 $observationRows = [];
@@ -362,7 +374,12 @@ class SpatialProcessingOrchestrator
                 foreach ($activeTrees as $tree) {
                     $treeId = (string) ($tree['tree_id'] ?? Str::uuid());
                     $treeCode = "E57-{$datasetTag}-".substr($treeId, -8);
-                    $obsId = (string) Str::uuid();
+                    $activeCodes[] = $treeCode;
+                    $previous = $previousObservations->get($treeCode);
+                    if ($previous && ($previous->validation_status !== 'unvalidated' || $previous->deleted_at !== null)) {
+                        continue;
+                    }
+                    $obsId = $previous->tree_observation_id ?? (string) Str::uuid();
 
                     $species = is_array($tree['species'] ?? null) ? $tree['species'] : [];
                     $speciesName = $species['scientific_name'] ?? $species['name'] ?? null;
@@ -374,7 +391,7 @@ class SpatialProcessingOrchestrator
                         );
                     $speciesId = null;
                     if ($speciesIsFinal && is_string($speciesName) && trim($speciesName) !== '') {
-                        $speciesId = $speciesCache[$speciesName] ??= $this->resolveSpeciesId($speciesName, $now);
+                        $speciesId = $speciesCache[$speciesName] ??= $this->resolveSpeciesId($speciesName);
                     }
 
                     $heightVal = $tree['measurements']['height']['value_m'] ?? null;
@@ -419,14 +436,13 @@ class SpatialProcessingOrchestrator
                         'final_species_id' => $speciesId,
                         'final_height_meters' => $heightIsFinal ? round((float) $heightVal, 2) : null,
                         'final_estimated_age_years' => $ageIsFinal ? round((float) $ageVal, 2) : null,
-                        'validation_status' => 'unvalidated',
                         'created_at' => $now,
                         'updated_at' => $now,
                     ];
 
                     if (is_numeric($heightVal) && (float) $heightVal >= 0) {
                         $heightRows[] = [
-                            'height_estimation_id' => (string) Str::uuid(),
+                            'height_estimation_id' => $previousHeights->get($obsId)?->height_estimation_id ?? (string) Str::uuid(),
                             'tree_observation_id' => $obsId,
                             'method' => 'lidar',
                             'height_meters' => round((float) $heightVal, 2),
@@ -436,15 +452,33 @@ class SpatialProcessingOrchestrator
                             'is_final' => $heightIsFinal,
                             'created_at' => $now,
                         ];
+                    } elseif ($previousHeight = $previousHeights->get($obsId)) {
+                        DB::table('canopy_height_estimations')
+                            ->where('height_estimation_id', $previousHeight->height_estimation_id)
+                            ->update(['is_final' => false]);
                     }
                 }
 
                 if ($observationRows !== []) {
-                    DB::table('tree_observations')->insert($observationRows);
+                    DB::table('tree_observations')->upsert($observationRows, ['tree_observation_id'], [
+                        'bounding_box', 'ai_category', 'final_species_id', 'final_height_meters',
+                        'final_estimated_age_years', 'updated_at',
+                    ]);
                 }
                 if ($heightRows !== []) {
-                    DB::table('canopy_height_estimations')->insert($heightRows);
+                    DB::table('canopy_height_estimations')->upsert($heightRows, ['height_estimation_id'], [
+                        'height_meters', 'measurement_notes', 'is_final',
+                    ]);
                 }
+            }
+
+            // Retain IDs and linked evidence. Reviewed or manually archived observations remain intact.
+            $inactiveIds = $previousObservations->except($activeCodes)
+                ->where('validation_status', 'unvalidated')->whereNull('deleted_at')
+                ->pluck('tree_observation_id');
+            if ($inactiveIds->isNotEmpty()) {
+                DB::table('tree_observations')->whereIn('tree_observation_id', $inactiveIds)
+                    ->update(['deleted_at' => $now, 'updated_at' => $now]);
             }
 
             // Upsert photogrammetry product record for point cloud preview
@@ -456,7 +490,7 @@ class SpatialProcessingOrchestrator
                 'product_type' => 'point_cloud',
                 'file_name' => 'point-cloud-preview.ply',
                 'file_format' => 'PLY',
-                'spatial_reference' => 'LOCAL-E57-ENU',
+                'spatial_reference' => 'LOCAL-E57',
                 'updated_at' => $now,
             ];
             if ($existingProduct) {
@@ -471,10 +505,13 @@ class SpatialProcessingOrchestrator
             }
 
             // Upsert geospatial layer record referencing the spatial analysis manifest
-            $layerKey = "spatial/datasets/{$dataset->spatial_dataset_id}/analysis-manifest.json";
-            $existingLayer = DB::table('geospatial_layers')->where('storage_key', $layerKey)->first();
+            $layerPrefix = "spatial/datasets/{$dataset->spatial_dataset_id}";
+            $layerKey = "{$layerPrefix}/analysis/analysis-manifest.json";
+            $existingLayer = DB::table('geospatial_layers')->where('storage_key', $layerKey)->first()
+                ?? DB::table('geospatial_layers')->where('storage_key', "{$layerPrefix}/analysis-manifest.json")->first();
             $layerData = [
                 'mission_id' => $mission->mission_id,
+                'storage_key' => $layerKey,
                 'layer_name' => "E57 Spatial Intelligence · {$dataset->file_name}",
                 'layer_type' => 'tree_points',
                 'style_config' => json_encode([
@@ -484,7 +521,7 @@ class SpatialProcessingOrchestrator
                     'profile_matched' => $profileMatched,
                     'profile_id' => $profileId,
                 ], JSON_THROW_ON_ERROR),
-                'is_visible_default' => true,
+                'is_visible_default' => false,
                 'created_by' => $job->created_by,
                 'updated_at' => $now,
             ];
@@ -493,7 +530,6 @@ class SpatialProcessingOrchestrator
             } else {
                 DB::table('geospatial_layers')->insert([
                     'layer_id' => (string) Str::uuid(),
-                    'storage_key' => $layerKey,
                     ...$layerData,
                     'created_at' => $now,
                 ]);
@@ -546,28 +582,14 @@ class SpatialProcessingOrchestrator
         $this->readModelRefresher->refresh();
     }
 
-    private function resolveSpeciesId(string $name, string $now): string
+    private function resolveSpeciesId(string $name): ?string
     {
-        $clean = trim($name);
-        $existing = DB::table('mangrove_species')
-            ->whereRaw('LOWER(scientific_name) = ?', [Str::lower($clean)])
+        $speciesId = DB::table('mangrove_species')
+            ->where('is_active', true)
+            ->whereRaw('LOWER(scientific_name) = ?', [Str::lower(trim($name))])
             ->value('species_id');
-        if (is_string($existing) && $existing !== '') {
-            return $existing;
-        }
 
-        $id = (string) Str::uuid();
-        DB::table('mangrove_species')->insert([
-            'species_id' => $id,
-            'scientific_name' => Str::limit($clean, 150, ''),
-            'common_name' => Str::limit($clean, 150, ''),
-            'description' => 'Registered from provisional terrestrial spatial classification.',
-            'is_active' => true,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-
-        return $id;
+        return is_string($speciesId) && $speciesId !== '' ? $speciesId : null;
     }
 
     public static function dispatchBackground(string $sensorDatasetId, string $processingJobId): void

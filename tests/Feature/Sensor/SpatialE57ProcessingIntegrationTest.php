@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Spatial\SpatialProcessingOrchestrator;
 use App\Services\Spatial\SpatialServiceClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -237,6 +238,30 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
             'height_meters' => 5.68,
             'is_final' => false,
         ]);
+        $observation = DB::table('tree_observations')->where('source_dataset_id', $datasetId)->first();
+        $estimation = DB::table('canopy_height_estimations')->where('source_dataset_id', $datasetId)->first();
+        $demoAnalysis['trees'][0]['measurements']['height']['value_m'] = 4.56;
+        $orchestrator->persistSpatialResults($dataset->refresh(), $queued['processing_job'], $demoAnalysis, []);
+        $this->assertDatabaseHas('canopy_height_estimations', [
+            'height_estimation_id' => $estimation->height_estimation_id,
+            'tree_observation_id' => $observation->tree_observation_id,
+            'height_meters' => 4.56,
+        ]);
+
+        DB::table('tree_observations')->where('tree_observation_id', $observation->tree_observation_id)
+            ->update(['validation_status' => 'corrected', 'final_height_meters' => 6.25]);
+        $orchestrator->persistSpatialResults($dataset->refresh(), $queued['processing_job'], $demoAnalysis, []);
+        $this->assertDatabaseHas('tree_observations', [
+            'tree_observation_id' => $observation->tree_observation_id,
+            'validation_status' => 'corrected',
+            'final_height_meters' => 6.25,
+        ]);
+        $this->assertSame(1, DB::table('tree_observations')->where('source_dataset_id', $datasetId)->count());
+        $this->assertSame(1, DB::table('canopy_height_estimations')->where('source_dataset_id', $datasetId)->count());
+        $this->assertDatabaseHas('geospatial_layers', [
+            'storage_key' => "spatial/datasets/{$spatialId}/analysis/analysis-manifest.json",
+            'is_visible_default' => false,
+        ]);
 
         // Authorized user reads analysis & asset proxy
         $analysisResponse = $this->withToken($ctx['token'])
@@ -310,6 +335,9 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
         $phase = 'fail';
         Http::fake(function (Request $request) use (&$phase, $spatialId) {
             $url = $request->url();
+            if ($phase === 'unavailable') {
+                throw new ConnectionException('Simulated spatial service connection failure');
+            }
             if ($phase === 'fail') {
                 if (str_contains($url, '/datasets/upload')) {
                     return Http::response(['dataset_id' => $spatialId, 'status' => 'queued'], 202);
@@ -368,6 +396,19 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
             'job_status' => 'failed',
         ]);
 
+        $phase = 'unavailable';
+        $outageJob = $orchestrator->enqueue($dataset->refresh(), $actor, force: true)['processing_job'];
+        $orchestrator->execute($datasetId, $outageJob->processing_job_id);
+        $this->assertDatabaseHas('processing_jobs', [
+            'processing_job_id' => $outageJob->processing_job_id,
+            'job_status' => 'failed',
+        ]);
+        $this->assertDatabaseHas('sensor_datasets', [
+            'sensor_dataset_id' => $datasetId,
+            'processing_status' => 'failed',
+            'progress_percent' => 0,
+        ]);
+
         // Scenario C + D Retry: Retry finishes unsupported generic E57 with 0 trees
         $phase = 'succeed';
         Queue::fake();
@@ -376,6 +417,7 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
             ->assertAccepted();
         $retryJobId = $retryResp->json('meta.processing_job_id');
         $this->assertNotSame($job1['processing_job']->processing_job_id, $retryJobId);
+        $this->assertNotSame($outageJob->processing_job_id, $retryJobId);
 
         $orchestrator->execute($datasetId, $retryJobId);
         $this->assertDatabaseHas('sensor_datasets', [
