@@ -145,11 +145,13 @@ class SpatialDatasetController extends Controller
     public function analysis(Request $request, string $sensorDataset, SpatialServiceClient $client): JsonResponse
     {
         $dataset = $this->findReadyDataset($request->user(), $sensorDataset);
+        $analysis = $client->analysis($this->spatialId($dataset), preserveObjects: true);
+        if (isset($analysis['source']) && is_object($analysis['source'])) {
+            unset($analysis['source']->path, $analysis['source']->preserved_path);
+        }
 
         return response()->json([
-            'data' => Arr::except($client->analysis($this->spatialId($dataset)), [
-                'source.path', 'source.preserved_path',
-            ]),
+            'data' => $analysis,
             'meta' => ['request_id' => $request->attributes->get('request_id')],
         ]);
     }

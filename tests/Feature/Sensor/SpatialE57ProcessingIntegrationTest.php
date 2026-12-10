@@ -159,6 +159,7 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
                         'trunk_diameter' => ['status' => 'experimental', 'value_m' => 0.414],
                     ],
                     'presentation_age' => ['status' => 'illustrative_unverified', 'value_years' => 44],
+                    'age' => ['status' => 'unavailable', 'measurement_inputs' => new \stdClass],
                 ],
             ],
         ];
@@ -238,7 +239,7 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
         ]);
 
         // Authorized user reads analysis & asset proxy
-        $this->withToken($ctx['token'])
+        $analysisResponse = $this->withToken($ctx['token'])
             ->getJson("/api/v1/sensor-datasets/{$datasetId}/spatial/analysis")
             ->assertOk()
             ->assertJsonPath('data.dataset_analysis.scan_count', 14)
@@ -246,6 +247,8 @@ class SpatialE57ProcessingIntegrationTest extends TestCase
             ->assertJsonPath('data.source.size_bytes', 375249920)
             ->assertJsonMissingPath('data.source.path')
             ->assertJsonMissingPath('data.source.preserved_path');
+        $document = json_decode($analysisResponse->getContent(), flags: JSON_THROW_ON_ERROR);
+        $this->assertInstanceOf(\stdClass::class, $document->data->trees[0]->age->measurement_inputs);
 
         $this->withToken($ctx['token'])->getJson("/api/v1/sensor-datasets/{$datasetId}/spatial/manifest")
             ->assertOk()

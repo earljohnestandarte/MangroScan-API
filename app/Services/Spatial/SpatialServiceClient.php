@@ -138,10 +138,11 @@ class SpatialServiceClient
     }
 
     /** @return array<string, mixed> */
-    public function analysis(string $spatialDatasetId): array
+    public function analysis(string $spatialDatasetId, bool $preserveObjects = false): array
     {
         return $this->decodeOrThrow(
-            $this->client(60)->get($this->endpoint("datasets/{$spatialDatasetId}/analysis"))
+            $this->client(60)->get($this->endpoint("datasets/{$spatialDatasetId}/analysis")),
+            preserveObjects: $preserveObjects,
         );
     }
 
@@ -174,7 +175,8 @@ class SpatialServiceClient
     public function trees(string $spatialDatasetId, array $query = []): array
     {
         return $this->decodeOrThrow(
-            $this->client(30)->get($this->endpoint("datasets/{$spatialDatasetId}/trees"), $query)
+            $this->client(30)->get($this->endpoint("datasets/{$spatialDatasetId}/trees"), $query),
+            preserveObjects: true,
         );
     }
 
@@ -182,7 +184,8 @@ class SpatialServiceClient
     public function tree(string $spatialDatasetId, string $treeId): array
     {
         return $this->decodeOrThrow(
-            $this->client(20)->get($this->endpoint("datasets/{$spatialDatasetId}/trees/{$treeId}"))
+            $this->client(20)->get($this->endpoint("datasets/{$spatialDatasetId}/trees/{$treeId}")),
+            preserveObjects: true,
         );
     }
 
@@ -207,7 +210,7 @@ class SpatialServiceClient
             default => $req->post($url, $payload ?? []),
         };
 
-        return $this->decodeOrThrow($response);
+        return $this->decodeOrThrow($response, preserveObjects: true);
     }
 
     public function assetResponse(string $spatialDatasetId, string $assetPath): Response
@@ -226,9 +229,13 @@ class SpatialServiceClient
     }
 
     /** @return array<string, mixed> */
-    private function decodeOrThrow(Response $response, bool $allowConflict = false): array
+    private function decodeOrThrow(Response $response, bool $allowConflict = false, bool $preserveObjects = false): array
     {
         if ($response->successful() || ($allowConflict && $response->status() === 409)) {
+            if ($preserveObjects) {
+                // Preserve empty maps and other JSON objects for viewer clients.
+                return (array) $response->object();
+            }
             $json = $response->json();
 
             return is_array($json) ? $json : [];
