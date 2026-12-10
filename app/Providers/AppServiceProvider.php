@@ -68,6 +68,11 @@ class AppServiceProvider extends ServiceProvider
                 ->by(($request->user()?->getAuthIdentifier() ?? 'guest').'|'.$request->ip());
         });
 
+        RateLimiter::for('spatial.read', function (Request $request): Limit {
+            return Limit::perMinute(600)
+                ->by(($request->user()?->getAuthIdentifier() ?? 'guest').'|spatial|'.$request->ip());
+        });
+
         // Override Laravel's local receiver to stream the body instead of reading it into a string.
         $this->app->booted(function (): void {
             if ($this->app->routesAreCached()) {
@@ -76,6 +81,7 @@ class AppServiceProvider extends ServiceProvider
 
             Route::put('storage/{path}', function (Request $request, string $path) {
                 abort_unless($request->boolean('upload') && $request->hasValidRelativeSignature(), 403);
+                @set_time_limit(0);
 
                 $stream = $request->getContent(true);
                 abort_unless(is_resource($stream), 400, 'Unable to open upload stream.');

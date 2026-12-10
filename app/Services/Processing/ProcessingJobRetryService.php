@@ -7,9 +7,11 @@ use App\Exceptions\WorkflowConflictException;
 use App\Models\AiModelVersion;
 use App\Models\MediaAsset;
 use App\Models\ProcessingJob;
+use App\Models\SensorDataset;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Services\Setting\RuntimeConfigService;
+use App\Services\Spatial\SpatialProcessingOrchestrator;
 use Illuminate\Support\Facades\DB;
 
 class ProcessingJobRetryService
@@ -17,6 +19,7 @@ class ProcessingJobRetryService
     public function __construct(
         private readonly AuditLogger $auditLogger,
         private readonly RuntimeConfigService $runtimeConfig,
+        private readonly SpatialProcessingOrchestrator $spatialOrchestrator,
     ) {}
 
     public function retry(ProcessingJob $source, User $actor, string $key, ?string $reason, ?string $ipAddress, ?string $userAgent, ?string $requestId): ProcessingJob
@@ -38,6 +41,19 @@ class ProcessingJobRetryService
             $failed = ProcessingJob::query()->with('modelRuns')->lockForUpdate()->findOrFail($source->processing_job_id);
             if ($failed->job_status !== 'failed') {
                 throw new WorkflowConflictException('Only a failed processing job can be retried.', ['job_status' => $failed->job_status]);
+            }
+            $sensorDatasetId = $failed->input_summary['sensor_dataset_id'] ?? null;
+            if ($failed->job_type === 'photogrammetry' && is_string($sensorDatasetId) && $sensorDatasetId !== '') {
+                $dataset = SensorDataset::query()->findOrFail($sensorDatasetId);
+
+                return $this->spatialOrchestrator->enqueue(
+                    dataset: $dataset,
+                    actor: $actor,
+                    force: true,
+                    ipAddress: $ipAddress,
+                    userAgent: $userAgent,
+                    requestId: $requestId,
+                )['processing_job'];
             }
             if ($failed->modelRuns->isEmpty()) {
                 throw new WorkflowConflictException('The failed job has no execution plan to retry.');

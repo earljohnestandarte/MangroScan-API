@@ -50,4 +50,14 @@ return [
         'disk' => env('EXPORT_DISK', env('FILESYSTEM_DISK', 'local')),
         'download_url_ttl_minutes' => (int) env('EXPORT_DOWNLOAD_URL_TTL_MINUTES', 10),
     ],
+
+    'spatial' => [
+        'service_url' => env('SPATIAL_SERVICE_URL', env('AI_SERVICE_URL', 'http://127.0.0.1:8001')),
+        'api_key' => env('SPATIAL_SERVICE_API_KEY', env('AI_SERVICE_DEFAULT_KEY', '0310a5c58be36379f315b497959e1871e0a2af9ebf710aac5f5a0f2f1fa3d134')),
+        'connect_timeout_seconds' => (int) env('SPATIAL_SERVICE_CONNECT_TIMEOUT_SECONDS', 5),
+        'timeout_seconds' => (int) env('SPATIAL_SERVICE_TIMEOUT_SECONDS', 1800),
+        'poll_interval_ms' => (int) env('SPATIAL_POLL_INTERVAL_MS', 1500),
+        'max_visualization_points' => (int) env('SPATIAL_VISUALIZATION_POINTS', 750_000),
+        'auto_process_on_complete' => (bool) env('SPATIAL_AUTO_PROCESS_ON_COMPLETE', true),
+    ],
 ];

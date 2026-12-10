@@ -118,6 +118,7 @@ use App\Http\Controllers\Api\V1\Report\ReportStoreController;
 use App\Http\Controllers\Api\V1\Report\ReportUpdateController;
 use App\Http\Controllers\Api\V1\Sensor\SensorDatasetUploadCompleteController;
 use App\Http\Controllers\Api\V1\Sensor\SensorDatasetUploadInitiateController;
+use App\Http\Controllers\Api\V1\Sensor\SpatialDatasetController;
 use App\Http\Controllers\Api\V1\Setting\RuntimeSettingController;
 use App\Http\Controllers\Api\V1\Setting\SystemSettingIndexController;
 use App\Http\Controllers\Api\V1\Setting\SystemSettingUpdateController;
@@ -1168,6 +1169,65 @@ Route::prefix('v1')->group(function () {
     // [SDS-02] POST /api/v1/sensor-datasets/uploads/{uploadId}/complete
     Route::post('/sensor-datasets/uploads/{upload}/complete', SensorDatasetUploadCompleteController::class)
         ->whereUuid('upload')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.upload', 'throttle:auth.authenticated']);
+
+    // [SDS-03..14] Sensor dataset reads, spatial processing, and authenticated spatial viewer proxy endpoints
+    Route::get('/sensor-datasets', [SpatialDatasetController::class, 'index'])
+        ->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::get('/flights/{flight}/sensor-datasets', [SpatialDatasetController::class, 'byFlight'])
+        ->whereUuid('flight')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::get('/missions/{mission}/sensor-datasets', [SpatialDatasetController::class, 'byMission'])
+        ->whereUuid('mission')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::get('/sensor-datasets/{sensorDataset}', [SpatialDatasetController::class, 'show'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::post('/sensor-datasets/{sensorDataset}/spatial/process', [SpatialDatasetController::class, 'process'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.upload', 'throttle:auth.authenticated']);
+
+    Route::get('/sensor-datasets/{sensorDataset}/spatial/status', [SpatialDatasetController::class, 'status'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::get('/sensor-datasets/{sensorDataset}/spatial/manifest', [SpatialDatasetController::class, 'manifest'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::get('/sensor-datasets/{sensorDataset}/spatial/analysis', [SpatialDatasetController::class, 'analysis'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::get('/sensor-datasets/{sensorDataset}/spatial/scenes', [SpatialDatasetController::class, 'scenes'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::get('/sensor-datasets/{sensorDataset}/spatial/scenes/{sceneId}/tree-observations', [SpatialDatasetController::class, 'sceneObservations'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::get('/sensor-datasets/{sensorDataset}/spatial/point-cloud', [SpatialDatasetController::class, 'pointCloud'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::get('/sensor-datasets/{sensorDataset}/spatial/trees', [SpatialDatasetController::class, 'trees'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::get('/sensor-datasets/{sensorDataset}/spatial/trees/{treeId}', [SpatialDatasetController::class, 'tree'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::get('/sensor-datasets/{sensorDataset}/spatial/tree-instances-preview', [SpatialDatasetController::class, 'treeInstancesPreview'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::get('/sensor-datasets/{sensorDataset}/spatial/assets/{asset}', [SpatialDatasetController::class, 'asset'])
+        ->whereUuid('sensorDataset')->where('asset', '.*')
+        ->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.read', 'throttle:spatial.read']);
+
+    Route::post('/sensor-datasets/{sensorDataset}/spatial/trees/{treeId}/measure-height', [SpatialDatasetController::class, 'measureHeight'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.upload', 'throttle:auth.authenticated']);
+
+    Route::post('/sensor-datasets/{sensorDataset}/spatial/trees/{treeId}/measure-diameter', [SpatialDatasetController::class, 'measureDiameter'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.upload', 'throttle:auth.authenticated']);
+
+    Route::put('/sensor-datasets/{sensorDataset}/spatial/trees/{treeId}/species', [SpatialDatasetController::class, 'assignSpecies'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.upload', 'throttle:auth.authenticated']);
+
+    Route::post('/sensor-datasets/{sensorDataset}/spatial/trees/{treeId}/age', [SpatialDatasetController::class, 'recalculateAge'])
+        ->whereUuid('sensorDataset')->middleware(['auth:sanctum', EnsureActiveIdentity::class, 'permission:media.upload', 'throttle:auth.authenticated']);
 
     // [AUD-01] GET /api/v1/audit-logs
     Route::get('/audit-logs', AuditLogIndexController::class)->middleware([

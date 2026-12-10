@@ -1,0 +1,591 @@
+<?php
+
+namespace App\Services\Spatial;
+
+use App\Exceptions\DownstreamServiceException;
+use App\Exceptions\WorkflowConflictException;
+use App\Jobs\ExecuteSpatialProcessingJob;
+use App\Models\FlightSession;
+use App\Models\ProcessingJob;
+use App\Models\SensorDataset;
+use App\Models\SurveyMission;
+use App\Models\User;
+use App\Services\Audit\AuditLogger;
+use App\Services\Dashboard\DashboardReadModelRefresher;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Throwable;
+
+class SpatialProcessingOrchestrator
+{
+    public const ACTIVE_STATUSES = [
+        'queued',
+        'validating',
+        'extracting_scans',
+        'generating_panoramas',
+        'processing_point_cloud',
+        'applying_segmentation',
+        'calculating_measurements',
+        'generating_analysis',
+    ];
+
+    public function __construct(
+        private readonly SpatialServiceClient $client,
+        private readonly AuditLogger $auditLogger,
+        private readonly DashboardReadModelRefresher $readModelRefresher,
+    ) {}
+
+    /** @return array{dataset: SensorDataset, processing_job: ProcessingJob} */
+    public function enqueue(
+        SensorDataset $dataset,
+        User $actor,
+        bool $force = false,
+        ?string $ipAddress = null,
+        ?string $userAgent = null,
+        ?string $requestId = null,
+    ): array {
+        if (! $dataset->isE57()) {
+            throw new WorkflowConflictException(
+                'Spatial intelligence processing currently supports .e57 LiDAR archives.',
+                ['file_format' => $dataset->file_format],
+            );
+        }
+
+        $result = DB::transaction(function () use ($dataset, $actor, $force, $ipAddress, $userAgent, $requestId): array {
+            $locked = SensorDataset::query()->with('flight.mission.site')->lockForUpdate()->findOrFail($dataset->sensor_dataset_id);
+            $flight = $locked->flight;
+            if (! $flight instanceof FlightSession) {
+                throw new RuntimeException('Sensor dataset lacks an associated flight session.');
+            }
+
+            if (in_array($locked->processing_status, self::ACTIVE_STATUSES, true) && ! $force && $locked->active_processing_job_id) {
+                $existingJob = ProcessingJob::query()->find($locked->active_processing_job_id);
+                if ($existingJob instanceof ProcessingJob) {
+                    return ['dataset' => $locked, 'processing_job' => $existingJob, 'dispatch' => false];
+                }
+            }
+
+            if ($locked->processing_status === 'ready' && ! $force && $locked->active_processing_job_id) {
+                $existingJob = ProcessingJob::query()->find($locked->active_processing_job_id);
+                if ($existingJob instanceof ProcessingJob) {
+                    return ['dataset' => $locked, 'processing_job' => $existingJob, 'dispatch' => false];
+                }
+            }
+
+            $spatialId = $locked->spatial_dataset_id ?: 'sd-'.$locked->sensor_dataset_id;
+            $previousJobId = $locked->active_processing_job_id;
+            $attempt = $previousJobId ? ((int) DB::table('processing_jobs')->where('processing_job_id', $previousJobId)->value('attempt_number')) + 1 : 1;
+
+            $jobId = (string) Str::uuid();
+            $now = now('UTC')->toIso8601String();
+
+            DB::table('processing_jobs')->insert([
+                'processing_job_id' => $jobId,
+                'mission_id' => $flight->mission_id,
+                'flight_session_id' => $flight->flight_session_id,
+                'job_type' => 'photogrammetry',
+                'job_status' => 'queued',
+                'input_summary' => json_encode([
+                    'sensor_dataset_id' => $locked->sensor_dataset_id,
+                    'spatial_dataset_id' => $spatialId,
+                    'file_name' => $locked->file_name,
+                    'checksum_sha256' => $locked->checksum_sha256,
+                    'file_size_bytes' => $locked->file_size_bytes,
+                ], JSON_THROW_ON_ERROR),
+                'retry_of_job_id' => $force ? $previousJobId : null,
+                'retry_reason' => $force ? 'Operator requested spatial processing retry/reprocess' : null,
+                'attempt_number' => $attempt,
+                'created_by' => $actor->user_id,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('sensor_datasets')->where('sensor_dataset_id', $locked->sensor_dataset_id)->update([
+                'spatial_dataset_id' => $spatialId,
+                'active_processing_job_id' => $jobId,
+                'processing_status' => 'queued',
+                'processing_stage' => 'queued',
+                'progress_percent' => 10,
+                'processing_error' => null,
+                'updated_at' => $now,
+            ]);
+
+            $this->auditLogger->record(
+                action: 'sensor_dataset.spatial.enqueue',
+                tableName: 'sensor_datasets',
+                recordId: $locked->sensor_dataset_id,
+                userId: $actor->user_id,
+                oldValues: null,
+                newValues: [
+                    'sensor_dataset_id' => $locked->sensor_dataset_id,
+                    'processing_job_id' => $jobId,
+                    'spatial_dataset_id' => $spatialId,
+                    'force' => $force,
+                ],
+                ipAddress: $ipAddress,
+                userAgent: $userAgent,
+                requestId: $requestId,
+            );
+
+            $locked->refresh();
+            $job = ProcessingJob::query()->findOrFail($jobId);
+
+            return [
+                'dataset' => $locked,
+                'processing_job' => $job,
+                'dispatch' => true,
+            ];
+        });
+
+        if ($result['dispatch']) {
+            if (config('queue.default') !== 'sync') {
+                ExecuteSpatialProcessingJob::dispatch(
+                    $result['dataset']->sensor_dataset_id,
+                    $result['processing_job']->processing_job_id,
+                );
+            } elseif (! app()->runningUnitTests()) {
+                self::dispatchBackground(
+                    $result['dataset']->sensor_dataset_id,
+                    $result['processing_job']->processing_job_id,
+                );
+            }
+        }
+
+        return ['dataset' => $result['dataset'], 'processing_job' => $result['processing_job']];
+    }
+
+    public function execute(string $sensorDatasetId, string $processingJobId): void
+    {
+        $dataset = SensorDataset::query()->with('flight.mission.site')->find($sensorDatasetId);
+        $job = ProcessingJob::query()->find($processingJobId);
+        if (! $dataset instanceof SensorDataset || ! $job instanceof ProcessingJob) {
+            return;
+        }
+
+        if ($job->job_status === 'completed') {
+            return;
+        }
+
+        $spatialId = $dataset->spatial_dataset_id ?: 'sd-'.$dataset->sensor_dataset_id;
+
+        DB::transaction(function () use ($dataset, $job, $spatialId): void {
+            $now = now('UTC')->toIso8601String();
+            DB::table('processing_jobs')->where('processing_job_id', $job->processing_job_id)->update([
+                'job_status' => 'running',
+                'started_at' => $job->started_at ?? $now,
+                'error_message' => null,
+                'failed_at' => null,
+                'updated_at' => $now,
+            ]);
+            DB::table('sensor_datasets')->where('sensor_dataset_id', $dataset->sensor_dataset_id)->update([
+                'spatial_dataset_id' => $spatialId,
+                'processing_status' => 'validating',
+                'processing_stage' => 'validating',
+                'progress_percent' => 15,
+                'processing_error' => null,
+                'updated_at' => $now,
+            ]);
+        });
+
+        try {
+            $disk = (string) ($dataset->metadata['storage_disk'] ?? config('mangroscan.media.disk', 'local'));
+            $filePath = Storage::disk($disk)->path($dataset->storage_key);
+            if (! is_file($filePath)) {
+                throw new DownstreamServiceException("Uploaded E57 file was not found in private storage: {$dataset->storage_key}", 500, 'FILE_NOT_FOUND');
+            }
+
+            $maxPoints = (int) config('mangroscan.spatial.max_visualization_points', 750_000);
+            $uploadResponse = $this->client->uploadDataset(
+                spatialDatasetId: $spatialId,
+                filePath: $filePath,
+                fileName: $dataset->file_name,
+                expectedSha256: $dataset->checksum_sha256,
+                maxPoints: $maxPoints,
+                autoProcess: true,
+            );
+
+            // If dataset already existed on spatial service (HTTP 409), explicitly trigger processing/reprocess cleanly.
+            if (($uploadResponse['status'] ?? null) === 'ready' || array_key_exists('detail', $uploadResponse)) {
+                $this->client->processDataset($spatialId, force: true, expectedSha256: $dataset->checksum_sha256, maxPoints: $maxPoints);
+            }
+
+            $deadline = microtime(true) + max(60, (int) config('mangroscan.spatial.timeout_seconds', 1800));
+            $pollMs = max(250, (int) config('mangroscan.spatial.poll_interval_ms', 1500));
+            $status = null;
+
+            while (microtime(true) < $deadline) {
+                $status = $this->client->status($spatialId);
+                $state = (string) ($status['status'] ?? 'validating');
+                $this->syncStatusFields($dataset->sensor_dataset_id, $status);
+
+                if (in_array($state, ['ready', 'completed', 'failed'], true)) {
+                    break;
+                }
+
+                usleep($pollMs * 1000);
+            }
+
+            if ($status === null) {
+                throw new DownstreamServiceException('Spatial processing did not return a status response.', 504, 'SPATIAL_TIMEOUT');
+            }
+
+            $finalState = (string) ($status['status'] ?? '');
+            if ($finalState === 'failed') {
+                throw new DownstreamServiceException(
+                    (string) ($status['error'] ?? 'Spatial engine failed to process E57 dataset.'),
+                    422,
+                    'SPATIAL_PROCESSING_FAILED',
+                );
+            }
+            if (! in_array($finalState, ['ready', 'completed'], true)) {
+                throw new DownstreamServiceException('Spatial processing exceeded configured execution timeout.', 504, 'SPATIAL_TIMEOUT');
+            }
+
+            $analysis = $this->client->analysis($spatialId);
+            $manifest = $this->client->manifest($spatialId);
+
+            $this->persistSpatialResults($dataset->refresh(), $job->refresh(), $analysis, $manifest);
+        } catch (Throwable $exception) {
+            Log::error("Spatial processing failed for sensor dataset {$sensorDatasetId}: {$exception->getMessage()}", [
+                'sensor_dataset_id' => $sensorDatasetId,
+                'processing_job_id' => $processingJobId,
+                'exception' => $exception,
+            ]);
+            $now = now('UTC')->toIso8601String();
+            DB::transaction(function () use ($dataset, $job, $exception, $now): void {
+                DB::table('processing_jobs')->where('processing_job_id', $job->processing_job_id)->update([
+                    'job_status' => 'failed',
+                    'error_message' => Str::limit($exception->getMessage(), 2000),
+                    'failed_at' => $now,
+                    'completed_at' => $now,
+                    'updated_at' => $now,
+                ]);
+                DB::table('sensor_datasets')->where('sensor_dataset_id', $dataset->sensor_dataset_id)->update([
+                    'processing_status' => 'failed',
+                    'processing_stage' => 'failed',
+                    'progress_percent' => 0,
+                    'processing_error' => Str::limit($exception->getMessage(), 2000),
+                    'updated_at' => $now,
+                ]);
+            });
+        }
+    }
+
+    /** @param array<string, mixed> $status */
+    public function syncStatusFields(string $sensorDatasetId, array $status): void
+    {
+        $state = (string) ($status['status'] ?? 'uploaded');
+        if ($state === 'completed') {
+            $state = 'ready';
+        }
+        $allowed = [
+            'uploaded', 'queued', 'validating', 'extracting_scans',
+            'generating_panoramas', 'processing_point_cloud',
+            'applying_segmentation', 'calculating_measurements',
+            'generating_analysis', 'ready', 'failed',
+        ];
+        if (! in_array($state, $allowed, true)) {
+            $state = 'validating';
+        }
+
+        $update = [
+            'processing_status' => $state,
+            'processing_stage' => (string) ($status['stage'] ?? $state),
+            'progress_percent' => max(0, min(100, (int) ($status['progress_percent'] ?? 0))),
+            'processing_error' => $status['error'] ?? null,
+            'updated_at' => now('UTC')->toIso8601String(),
+        ];
+        if (! empty($status['profile_id'])) {
+            $update['processing_profile'] = (string) $status['profile_id'];
+        } elseif (($status['profile_matched'] ?? null) === false) {
+            $update['processing_profile'] = 'unsupported';
+        }
+
+        DB::table('sensor_datasets')->where('sensor_dataset_id', $sensorDatasetId)->update($update);
+    }
+
+    /** @param array<string, mixed> $analysis
+     *  @param array<string, mixed> $manifest */
+    public function persistSpatialResults(
+        SensorDataset $dataset,
+        ProcessingJob $job,
+        array $analysis,
+        array $manifest,
+    ): void {
+        $flight = $dataset->flight()->with('mission.site')->firstOrFail();
+        /** @var SurveyMission $mission */
+        $mission = $flight->mission;
+        $site = $mission->site;
+        $profile = is_array($analysis['profile'] ?? null) ? $analysis['profile'] : [];
+        $summary = is_array($analysis['dataset_analysis'] ?? null) ? $analysis['dataset_analysis'] : [];
+        $profileMatched = (bool) ($profile['matched'] ?? false);
+        $profileId = $profileMatched ? (string) ($profile['profile_id'] ?? 'realsee_site_001_v3') : 'unsupported';
+
+        [$lng, $lat] = $this->resolveReferenceCoordinates($flight, $site);
+        $now = now('UTC')->toIso8601String();
+
+        DB::transaction(function () use (
+            $dataset,
+            $job,
+            $flight,
+            $mission,
+            $analysis,
+            $manifest,
+            $profile,
+            $summary,
+            $profileMatched,
+            $profileId,
+            $lng,
+            $lat,
+            $now,
+        ): void {
+            // Preserve existing aerial/mission observations; only replace observations previously derived from THIS sensor dataset.
+            DB::table('canopy_height_estimations')->where('source_dataset_id', $dataset->sensor_dataset_id)->delete();
+            DB::table('tree_observations')->where('source_dataset_id', $dataset->sensor_dataset_id)->delete();
+
+            $activeTrees = array_values(array_filter(
+                is_array($analysis['trees'] ?? null) ? $analysis['trees'] : [],
+                static fn (mixed $item): bool => is_array($item) && (($item['lifecycle_status'] ?? 'active') === 'active')
+            ));
+
+            if ($profileMatched && $activeTrees !== []) {
+                $speciesCache = [];
+                $observationRows = [];
+                $heightRows = [];
+                $datasetTag = strtoupper(substr(str_replace('-', '', $dataset->sensor_dataset_id), 0, 6));
+
+                foreach ($activeTrees as $tree) {
+                    $treeId = (string) ($tree['tree_id'] ?? Str::uuid());
+                    $treeCode = "E57-{$datasetTag}-".substr($treeId, -8);
+                    $obsId = (string) Str::uuid();
+
+                    $speciesName = $tree['species']['scientific_name'] ?? $tree['species']['name'] ?? null;
+                    $speciesId = null;
+                    if (is_string($speciesName) && trim($speciesName) !== '') {
+                        $speciesId = $speciesCache[$speciesName] ??= $this->resolveSpeciesId($speciesName, $now);
+                    }
+
+                    $heightVal = $tree['measurements']['height']['value_m'] ?? null;
+                    $diamVal = $tree['measurements']['trunk_diameter']['value_m'] ?? null;
+                    $ageVal = $tree['presentation_age']['value_years'] ?? ($tree['age']['value_years'] ?? null);
+
+                    $loc = DB::getDriverName() === 'pgsql'
+                        ? DB::raw("ST_SetSRID(ST_MakePoint({$lng}, {$lat}), 4326)")
+                        : json_encode(['type' => 'Point', 'coordinates' => [$lng, $lat]], JSON_THROW_ON_ERROR);
+
+                    $observationRows[] = [
+                        'tree_observation_id' => $obsId,
+                        'mission_id' => $mission->mission_id,
+                        'flight_session_id' => $flight->flight_session_id,
+                        'source_dataset_id' => $dataset->sensor_dataset_id,
+                        'tree_code' => $treeCode,
+                        'tree_location' => $loc,
+                        'bounding_box' => json_encode([
+                            'source' => 'e57_spatial_pipeline',
+                            'spatial_dataset_id' => $dataset->spatial_dataset_id,
+                            'spatial_tree_id' => $treeId,
+                            'measured_bounds_m' => $tree['measured_bounds_m'] ?? null,
+                            'height_status' => $tree['measurements']['height']['status'] ?? null,
+                            'trunk_diameter_m' => is_numeric($diamVal) ? round((float) $diamVal, 3) : null,
+                            'trunk_diameter_status' => $tree['measurements']['trunk_diameter']['status'] ?? null,
+                            'georeferenced' => false,
+                            'provenance_disclosure' => $tree['provenance_disclosure'] ?? [
+                                'segmentation_source' => 'predefined_simulation_profile',
+                                'profile_id' => $profileId,
+                            ],
+                        ], JSON_THROW_ON_ERROR),
+                        'detection_confidence' => null,
+                        'ai_category' => is_string($speciesName) ? "{$speciesName} (provisional manual assessment)" : 'Terrestrial LiDAR Tree (unidentified)',
+                        'ai_confidence' => null,
+                        'requires_manual_verification' => true,
+                        'final_species_id' => $speciesId,
+                        'final_height_meters' => is_numeric($heightVal) ? round((float) $heightVal, 2) : null,
+                        'final_estimated_age_years' => is_numeric($ageVal) ? round((float) $ageVal, 2) : null,
+                        'validation_status' => 'unvalidated',
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+
+                    if (is_numeric($heightVal) && (float) $heightVal >= 0) {
+                        $heightRows[] = [
+                            'height_estimation_id' => (string) Str::uuid(),
+                            'tree_observation_id' => $obsId,
+                            'method' => 'lidar',
+                            'height_meters' => round((float) $heightVal, 2),
+                            'height_confidence_score' => null,
+                            'source_dataset_id' => $dataset->sensor_dataset_id,
+                            'measurement_notes' => 'Full-resolution E57 scan cache vertical separation ('.($tree['measurements']['height']['status'] ?? 'lower_bound').')',
+                            'is_final' => true,
+                            'created_at' => $now,
+                        ];
+                    }
+                }
+
+                if ($observationRows !== []) {
+                    DB::table('tree_observations')->insert($observationRows);
+                }
+                if ($heightRows !== []) {
+                    DB::table('canopy_height_estimations')->insert($heightRows);
+                }
+            }
+
+            // Upsert photogrammetry product record for point cloud preview
+            $pcStorageKey = "spatial/datasets/{$dataset->spatial_dataset_id}/point-cloud-preview.ply";
+            $existingProduct = DB::table('photogrammetry_products')->where('storage_key', $pcStorageKey)->first();
+            $productData = [
+                'mission_id' => $mission->mission_id,
+                'processing_job_id' => $job->processing_job_id,
+                'product_type' => 'point_cloud',
+                'file_name' => 'point-cloud-preview.ply',
+                'file_format' => 'PLY',
+                'spatial_reference' => 'LOCAL-E57-ENU',
+                'updated_at' => $now,
+            ];
+            if ($existingProduct) {
+                DB::table('photogrammetry_products')->where('product_id', $existingProduct->product_id)->update($productData);
+            } else {
+                DB::table('photogrammetry_products')->insert([
+                    'product_id' => (string) Str::uuid(),
+                    'storage_key' => $pcStorageKey,
+                    ...$productData,
+                    'created_at' => $now,
+                ]);
+            }
+
+            // Upsert geospatial layer record referencing the spatial analysis manifest
+            $layerKey = "spatial/datasets/{$dataset->spatial_dataset_id}/analysis-manifest.json";
+            $existingLayer = DB::table('geospatial_layers')->where('storage_key', $layerKey)->first();
+            $layerData = [
+                'mission_id' => $mission->mission_id,
+                'layer_name' => "E57 Spatial Intelligence · {$dataset->file_name}",
+                'layer_type' => 'tree_points',
+                'style_config' => json_encode([
+                    'source' => 'e57_spatial_pipeline',
+                    'sensor_dataset_id' => $dataset->sensor_dataset_id,
+                    'spatial_dataset_id' => $dataset->spatial_dataset_id,
+                    'profile_matched' => $profileMatched,
+                    'profile_id' => $profileId,
+                ], JSON_THROW_ON_ERROR),
+                'is_visible_default' => true,
+                'created_by' => $job->created_by,
+                'updated_at' => $now,
+            ];
+            if ($existingLayer) {
+                DB::table('geospatial_layers')->where('layer_id', $existingLayer->layer_id)->update($layerData);
+            } else {
+                DB::table('geospatial_layers')->insert([
+                    'layer_id' => (string) Str::uuid(),
+                    'storage_key' => $layerKey,
+                    ...$layerData,
+                    'created_at' => $now,
+                ]);
+            }
+
+            $existingMeta = is_array($dataset->metadata) ? $dataset->metadata : [];
+            $mergedMeta = array_merge($existingMeta, [
+                'spatial_profile' => $profile,
+                'spatial_summary' => [
+                    'scan_count' => $summary['scan_count'] ?? 0,
+                    'recorded_point_count' => $summary['recorded_point_count'] ?? 0,
+                    'renderable_point_count' => $summary['renderable_point_count'] ?? 0,
+                    'scene_count' => $summary['scene_count'] ?? 0,
+                    'active_tree_count' => $summary['active_tree_count'] ?? 0,
+                    'dimensions_m' => $summary['dimensions_m'] ?? null,
+                    'pipeline_version' => $manifest['dataset']['pipeline_version'] ?? null,
+                ],
+                'provenance_disclosures' => $analysis['provenance_disclosures'] ?? null,
+            ]);
+
+            DB::table('processing_jobs')->where('processing_job_id', $job->processing_job_id)->update([
+                'job_status' => 'completed',
+                'output_summary' => json_encode([
+                    'sensor_dataset_id' => $dataset->sensor_dataset_id,
+                    'spatial_dataset_id' => $dataset->spatial_dataset_id,
+                    'profile_matched' => $profileMatched,
+                    'profile_id' => $profileId,
+                    'scan_count' => $summary['scan_count'] ?? 0,
+                    'recorded_point_count' => $summary['recorded_point_count'] ?? 0,
+                    'scene_count' => $summary['scene_count'] ?? 0,
+                    'active_tree_count' => $summary['active_tree_count'] ?? 0,
+                ], JSON_THROW_ON_ERROR),
+                'completed_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('sensor_datasets')->where('sensor_dataset_id', $dataset->sensor_dataset_id)->update([
+                'processing_status' => 'ready',
+                'processing_stage' => 'ready',
+                'progress_percent' => 100,
+                'processing_profile' => $profileId,
+                'processing_error' => null,
+                'processed_at' => $now,
+                'quality_status' => 'acceptable',
+                'metadata' => json_encode($mergedMeta, JSON_THROW_ON_ERROR),
+                'updated_at' => $now,
+            ]);
+        });
+
+        $this->readModelRefresher->refresh();
+    }
+
+    /** @return array{0: float, 1: float} */
+    private function resolveReferenceCoordinates(FlightSession $flight, mixed $site): array
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            $row = DB::selectOne(
+                'SELECT COALESCE(ST_X(f.takeoff_location), ST_X(s.center_point), 123.3065) AS lng,
+                        COALESCE(ST_Y(f.takeoff_location), ST_Y(s.center_point), 9.3068) AS lat
+                 FROM flight_sessions f
+                 JOIN survey_missions m ON m.mission_id = f.mission_id
+                 JOIN survey_sites s ON s.site_id = m.site_id
+                 WHERE f.flight_session_id = ?',
+                [$flight->flight_session_id]
+            );
+            if ($row !== null) {
+                return [(float) $row->lng, (float) $row->lat];
+            }
+        }
+
+        return [123.3065, 9.3068];
+    }
+
+    private function resolveSpeciesId(string $name, string $now): string
+    {
+        $clean = trim($name);
+        $existing = DB::table('mangrove_species')
+            ->whereRaw('LOWER(scientific_name) = ?', [Str::lower($clean)])
+            ->value('species_id');
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        $id = (string) Str::uuid();
+        DB::table('mangrove_species')->insert([
+            'species_id' => $id,
+            'scientific_name' => Str::limit($clean, 150, ''),
+            'common_name' => Str::limit($clean, 150, ''),
+            'description' => 'Registered from provisional terrestrial spatial classification.',
+            'is_active' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $id;
+    }
+
+    public static function dispatchBackground(string $sensorDatasetId, string $processingJobId): void
+    {
+        $php = PHP_BINARY;
+        $artisan = base_path('artisan');
+        if (str_starts_with(strtoupper(PHP_OS), 'WIN')) {
+            $cmd = sprintf('cmd /c start /B "" "%s" "%s" spatial:process "%s" "%s"', $php, $artisan, $sensorDatasetId, $processingJobId);
+            pclose(popen($cmd, 'r'));
+        } else {
+            $cmd = sprintf('%s %s spatial:process %s %s > /dev/null 2>&1 &', escapeshellarg($php), escapeshellarg($artisan), escapeshellarg($sensorDatasetId), escapeshellarg($processingJobId));
+            exec($cmd);
+        }
+    }
+}

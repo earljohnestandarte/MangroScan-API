@@ -8,6 +8,7 @@ use App\Models\SensorDataset;
 use App\Models\UploadSession;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Spatial\SpatialProcessingOrchestrator;
 use Illuminate\Support\Facades\DB;
 
 class SensorDatasetUploadCompletionService
@@ -15,6 +16,7 @@ class SensorDatasetUploadCompletionService
     public function __construct(
         private readonly PrivateObjectInspector $inspector,
         private readonly AuditLogger $audit,
+        private readonly SpatialProcessingOrchestrator $spatialOrchestrator,
     ) {}
 
     public function complete(
@@ -73,7 +75,7 @@ class SensorDatasetUploadCompletionService
             );
         }
 
-        return DB::transaction(function () use ($locked, $actor, $key, $fingerprint, $inspection, $ip, $agent, $requestId): SensorDataset {
+        $dataset = DB::transaction(function () use ($locked, $actor, $key, $fingerprint, $inspection, $ip, $agent, $requestId): SensorDataset {
             $this->lock($actor->user_id, $key);
             $this->assertKeyAvailableForSession($actor->user_id, $locked->upload_id, $key);
             $current = UploadSession::query()
@@ -94,13 +96,30 @@ class SensorDatasetUploadCompletionService
 
             $id = (string) str()->uuid();
             $now = now('UTC')->toIso8601String();
+            $isE57 = strcasecmp((string) $current->file_format, 'E57') === 0
+                || str_ends_with(strtolower((string) $current->file_name), '.e57');
+            $decodedMeta = is_array($current->metadata) ? $current->metadata : [];
+            $decodedMeta['storage_disk'] = $current->storage_disk;
+
             DB::table('sensor_datasets')->insert([
-                'sensor_dataset_id' => $id, 'flight_session_id' => $current->flight_session_id,
-                'sensor_id' => $current->sensor_id, 'dataset_type' => $current->dataset_type,
-                'file_name' => $current->file_name, 'storage_key' => $current->storage_key,
-                'file_format' => $current->file_format, 'spatial_reference' => $current->spatial_reference,
-                'metadata' => $current->metadata === null ? null : json_encode($current->metadata, JSON_THROW_ON_ERROR),
-                'quality_status' => 'pending', 'created_at' => $now, 'updated_at' => $now,
+                'sensor_dataset_id' => $id,
+                'flight_session_id' => $current->flight_session_id,
+                'sensor_id' => $current->sensor_id,
+                'dataset_type' => $current->dataset_type,
+                'file_name' => $current->file_name,
+                'storage_key' => $current->storage_key,
+                'file_format' => $current->file_format,
+                'checksum_sha256' => $inspection['checksum_sha256'],
+                'file_size_bytes' => $inspection['size'],
+                'spatial_reference' => $current->spatial_reference,
+                'metadata' => json_encode($decodedMeta, JSON_THROW_ON_ERROR),
+                'quality_status' => 'pending',
+                'processing_status' => 'uploaded',
+                'processing_stage' => 'uploaded',
+                'progress_percent' => 5,
+                'spatial_dataset_id' => $isE57 ? 'sd-'.$id : null,
+                'created_at' => $now,
+                'updated_at' => $now,
             ]);
             DB::table('upload_sessions')->where('upload_id', $current->upload_id)->update([
                 'completion_idempotency_key' => $key, 'completion_fingerprint' => $fingerprint,
@@ -115,6 +134,22 @@ class SensorDatasetUploadCompletionService
 
             return $this->dataset($id);
         });
+
+        if (config('mangroscan.spatial.auto_process_on_complete', true)) {
+            $persisted = SensorDataset::query()->find($dataset->sensor_dataset_id);
+            if ($persisted instanceof SensorDataset && $persisted->isE57()) {
+                $this->spatialOrchestrator->enqueue(
+                    dataset: $persisted,
+                    actor: $actor,
+                    force: false,
+                    ipAddress: $ip,
+                    userAgent: $agent,
+                    requestId: $requestId,
+                );
+            }
+        }
+
+        return $dataset;
     }
 
     private function dataset(string $id): SensorDataset
