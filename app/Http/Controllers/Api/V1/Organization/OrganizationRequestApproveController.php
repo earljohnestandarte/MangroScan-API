@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1\Organization;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OrganizationRequestResource;
 use App\Models\OrganizationRequest;
-use App\Services\Organization\OrganizationRequestApprovalService;
+use App\Services\Organization\OrganizationRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -14,7 +14,7 @@ class OrganizationRequestApproveController extends Controller
     public function __invoke(
         Request $request,
         string $id,
-        OrganizationRequestApprovalService $approval,
+        OrganizationRequestService $approval,
     ): JsonResponse {
         /** @var OrganizationRequest $organizationRequest */
         $organizationRequest = OrganizationRequest::findOrFail($id);

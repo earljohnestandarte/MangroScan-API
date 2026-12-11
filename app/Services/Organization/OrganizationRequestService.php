@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-class OrganizationRequestApprovalService
+class OrganizationRequestService
 {
     private const ROLE_POSITION_TITLES = [
         'environmental_specialist' => 'Environmental Specialist',
@@ -27,6 +27,24 @@ class OrganizationRequestApprovalService
         private readonly AuditLogger $auditLogger,
         private readonly AccountActivationService $accountActivation,
     ) {}
+
+    /** @param array<string, mixed> $attributes */
+    public function submit(array $attributes): OrganizationRequest
+    {
+        return DB::transaction(function () use ($attributes): OrganizationRequest {
+            $name = Str::lower(trim((string) $attributes['organization_name']));
+            $this->lockName($name);
+
+            if ($this->organizationExists($name) || OrganizationRequest::query()
+                ->where('status', 'pending')
+                ->whereRaw('LOWER(TRIM(organization_name)) = ?', [$name])
+                ->exists()) {
+                throw new WorkflowConflictException('An organization or pending application already uses this name. Contact your institution or the administrator for help.');
+            }
+
+            return OrganizationRequest::query()->create($attributes);
+        });
+    }
 
     /**
      * @return array{
@@ -48,29 +66,30 @@ class OrganizationRequestApprovalService
             );
         }
 
-        $personnel = $this->normalizePersonnel($organizationRequest->personnel);
-        $this->validatePersonnelEmails($personnel);
-
         /** @var array{organization: Organization, users: list<array{user: User, role_label: string, role_code: string}>} $provisioned */
         $provisioned = DB::transaction(function () use (
             $organizationRequest,
-            $personnel,
             $actor,
             $ipAddress,
             $userAgent,
             $requestId,
         ): array {
-            $normalizedName = Str::lower($organizationRequest->organization_name);
+            $normalizedName = Str::lower(trim($organizationRequest->organization_name));
             $this->lockName($normalizedName);
+            $organizationRequest = OrganizationRequest::query()->lockForUpdate()->findOrFail($organizationRequest->request_id);
 
-            if (Organization::withTrashed()
-                ->whereRaw('LOWER(organization_name) = ?', [$normalizedName])
-                ->exists()) {
+            if ($organizationRequest->status !== 'pending') {
+                throw new WorkflowConflictException('This organization application has already been reviewed.');
+            }
+            if ($this->organizationExists($normalizedName)) {
                 throw new WorkflowConflictException(
                     'An organization with this name already exists.',
                     ['organization_name' => $organizationRequest->organization_name],
                 );
             }
+
+            $personnel = $this->normalizePersonnel($organizationRequest->personnel);
+            $this->validatePersonnelEmails($personnel);
 
             $organization = Organization::query()->create([
                 'organization_name' => $organizationRequest->organization_name,
@@ -358,5 +377,10 @@ class OrganizationRequestApprovalService
                 [$normalizedName],
             );
         }
+    }
+
+    private function organizationExists(string $normalizedName): bool
+    {
+        return Organization::withTrashed()->whereRaw('LOWER(TRIM(organization_name)) = ?', [$normalizedName])->exists();
     }
 }

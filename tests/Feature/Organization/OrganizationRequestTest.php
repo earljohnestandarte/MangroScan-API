@@ -90,6 +90,31 @@ class OrganizationRequestTest extends TestCase
         ]);
     }
 
+    public function test_public_submission_blocks_duplicate_pending_applications_without_provisioning(): void
+    {
+        $payload = [
+            'organization_name' => 'Coastal Research Institute',
+            'organization_type' => 'academic',
+            'contact_name' => 'Test Applicant',
+            'contact_email' => 'applicant@example.test',
+        ];
+
+        $this->postJson('/api/v1/organizations/register', $payload)->assertCreated();
+        $this->postJson('/api/v1/organization-requests', [
+            ...$payload,
+            'organization_name' => '  COASTAL Research institute  ',
+            'contact_email' => 'different@example.test',
+        ])->assertConflict()->assertJsonPath('error.code', 'CONFLICT');
+
+        $this->assertDatabaseCount('organization_requests', 1);
+        $this->assertDatabaseMissing('organizations', ['organization_name' => $payload['organization_name']]);
+        $this->assertDatabaseMissing('users', ['email' => $payload['contact_email']]);
+
+        OrganizationRequest::query()->where('organization_name', $payload['organization_name'])->update(['status' => 'rejected']);
+        $this->postJson('/api/v1/organization-requests', $payload)->assertCreated();
+        $this->assertDatabaseCount('organization_requests', 2);
+    }
+
     public function test_it_submits_organization_request_with_long_rich_text_and_sanitizes_unsafe_content(): void
     {
         $longBackground = "## Institutional Overview\n\n"

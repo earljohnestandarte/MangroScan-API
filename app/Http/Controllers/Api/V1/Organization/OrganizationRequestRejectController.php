@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Organization;
 
+use App\Exceptions\WorkflowConflictException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Concerns\SanitizesRichTextInput;
 use App\Http\Resources\OrganizationRequestResource;
@@ -34,12 +35,16 @@ class OrganizationRequestRejectController extends Controller
         $rawReason = $validated['rejection_reason'] ?? null;
         $sanitizedReason = is_string($rawReason) ? $this->sanitizeRichText($rawReason) : null;
 
-        $organizationRequest->update([
+        $updated = OrganizationRequest::query()->whereKey($id)->where('status', 'pending')->update([
             'status' => 'rejected',
             'rejection_reason' => $sanitizedReason,
             'reviewed_by' => $request->user()?->user_id,
             'reviewed_at' => now(),
         ]);
+        if ($updated === 0) {
+            throw new WorkflowConflictException('This organization application has already been reviewed.');
+        }
+        $organizationRequest->refresh();
 
         return response()->json([
             'data' => (new OrganizationRequestResource($organizationRequest))->resolve($request),

@@ -383,6 +383,10 @@ flowchart LR
 4. Only after finalization succeeds should the UI treat the asset/dataset as registered.
 5. `MEDIA-04` returns metadata only. `MEDIA-05` is the sole planned temporary download URL/token endpoint and is currently unavailable.
 
+### Institutional registration
+
+`POST /api/v1/organization-requests` and its `/api/v1/organizations/register` alias create a pending application. An existing organization or pending application with the same trimmed, case-insensitive name returns `409 CONFLICT`. An application may be resubmitted after rejection. Public submissions create neither an organization nor a user. The authorized approval route provisions the organization, associates submitted personnel with their designated roles, and sends the existing account activation instructions.
+
 ### AI processing
 
 1. Call `JOB-02`; a successful response is `202 Accepted` with `job_status=queued`.
