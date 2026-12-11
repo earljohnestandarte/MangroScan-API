@@ -21,7 +21,7 @@ class RegisterUserRequest extends FormRequest
             'organization_id' => [
                 'required',
                 'uuid',
-                Rule::exists('organizations', 'organization_id')->where('status', 'active'),
+                Rule::exists('organizations', 'organization_id')->where('status', 'active')->whereNull('deleted_at'),
             ],
             'first_name' => ['required', 'string', 'max:100'],
             'middle_name' => ['sometimes', 'nullable', 'string', 'max:100'],

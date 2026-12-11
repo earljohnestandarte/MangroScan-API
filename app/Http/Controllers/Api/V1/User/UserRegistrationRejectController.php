@@ -27,7 +27,7 @@ class UserRegistrationRejectController extends Controller
         $canCrossOrg = in_array('organizations.manage', $permissions, true);
 
         $validated = $request->validate([
-            'rejection_reason' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'rejection_reason' => ['required', 'string', 'min:3', 'max:1000'],
         ]);
 
         $record = DB::transaction(function () use ($request, $registration, $actor, $canCrossOrg, $validated, $auditLogger): UserRegistrationRequest {
@@ -39,6 +39,10 @@ class UserRegistrationRejectController extends Controller
                 abort(404);
             }
 
+            $reason = trim($validated['rejection_reason']);
+            if ($req->status === 'rejected' && $req->rejection_reason === $reason) {
+                return $req->load(['organization', 'reviewer']);
+            }
             if ($req->status !== 'pending') {
                 throw new WorkflowConflictException(
                     'Only pending user registrations can be rejected.',
@@ -46,9 +50,6 @@ class UserRegistrationRejectController extends Controller
                 );
             }
 
-            $reason = isset($validated['rejection_reason']) && is_string($validated['rejection_reason'])
-                ? (trim($validated['rejection_reason']) ?: null)
-                : null;
 
             $req->update([
                 'status' => 'rejected',

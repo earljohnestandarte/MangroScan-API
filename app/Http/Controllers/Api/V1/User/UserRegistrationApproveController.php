@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\User;
 use App\Exceptions\WorkflowConflictException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserRegistrationResource;
+use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserRegistrationRequest;
@@ -28,6 +29,7 @@ class UserRegistrationApproveController extends Controller
         $actor = $request->user();
         $permissions = $effectiveAccess->rolesAndPermissions($actor)['permissions'];
         $canCrossOrg = in_array('organizations.manage', $permissions, true);
+        $canGrantAdmin = $canCrossOrg && in_array('roles.manage', $permissions, true);
 
         $validated = $request->validate([
             'role_code' => ['sometimes', 'required', 'string', 'in:researcher,environmental_specialist,drone_operator,system_administrator'],
@@ -38,7 +40,7 @@ class UserRegistrationApproveController extends Controller
             'department.required' => 'This field is required.',
         ]);
 
-        $record = DB::transaction(function () use ($request, $registration, $actor, $canCrossOrg, $validated, $auditLogger): UserRegistrationRequest {
+        $record = DB::transaction(function () use ($request, $registration, $actor, $canCrossOrg, $canGrantAdmin, $validated, $auditLogger): UserRegistrationRequest {
             $req = UserRegistrationRequest::query()
                 ->lockForUpdate()
                 ->findOrFail($registration);
@@ -47,6 +49,14 @@ class UserRegistrationApproveController extends Controller
                 abort(404);
             }
 
+            $roleCode = trim((string) ($validated['role_code'] ?? $req->requested_role_code));
+            $department = trim((string) ($validated['department'] ?? $req->requested_department));
+            if ($roleCode === 'system_administrator' && ! $canGrantAdmin) {
+                abort(403);
+            }
+            if ($req->status === 'approved' && $roleCode === $req->requested_role_code && $department === $req->requested_department) {
+                return $req->load(['organization', 'reviewer']);
+            }
             if ($req->status !== 'pending') {
                 throw new WorkflowConflictException(
                     'Only pending user registrations can be approved.',
@@ -54,8 +64,9 @@ class UserRegistrationApproveController extends Controller
                 );
             }
 
-            $roleCode = trim((string) ($validated['role_code'] ?? $req->requested_role_code));
-            $department = trim((string) ($validated['department'] ?? $req->requested_department));
+            if (! Organization::query()->where('status', 'active')->sharedLock()->find($req->organization_id)) {
+                throw new WorkflowConflictException('This organization is no longer accepting membership requests.');
+            }
 
             if ($roleCode === '' || $department === '') {
                 throw ValidationException::withMessages([

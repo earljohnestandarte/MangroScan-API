@@ -387,6 +387,14 @@ flowchart LR
 
 `POST /api/v1/organization-requests` and its `/api/v1/organizations/register` alias create a pending application. An existing organization or pending application with the same trimmed, case-insensitive name returns `409 CONFLICT`. An application may be resubmitted after rejection. Public submissions create neither an organization nor a user. The authorized approval route provisions the organization, associates submitted personnel with their designated roles, and sends the existing account activation instructions.
 
+### Membership requests
+
+`GET /api/v1/registration/options?q=estuary&limit=20` searches active organizations by name. The optional `limit` also bounds results for an empty search. The response exposes the organization ID, name and type alongside the existing role and department options. Requests with neither query parameter retain the original options contract.
+
+`POST /api/v1/auth/register` creates a pending membership request for an active, non-deleted organization. Enrollment and duplicate checks run in one transaction. PostgreSQL serializes concurrent submissions for matching email or username. An approved applicant can sign in with the submitted password. Rejection requires a reason and creates no account.
+
+`GET /api/v1/user-registrations` accepts `status` and `q`. Search covers applicant name, email, username, department, and organization name. Review requires `users.manage` and defaults to the reviewer's organization. `organizations.manage` permits cross-organization review and `roles.manage` is also required for system administrator assignment. Approvals and rejections hold a row lock. A repeat of the same decision returns the persisted request and conflicting changes return `409`.
+
 ### AI processing
 
 1. Call `JOB-02`; a successful response is `202 Accepted` with `job_status=queued`.

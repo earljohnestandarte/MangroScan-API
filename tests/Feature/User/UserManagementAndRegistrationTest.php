@@ -3,6 +3,9 @@
 namespace Tests\Feature\User;
 
 use App\Models\AuditLog;
+use App\Models\Organization;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\UserRegistrationRequest;
 use Database\Seeders\OrganizationSeeder;
@@ -95,6 +98,11 @@ class UserManagementAndRegistrationTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data');
 
+        $this->withToken($adminToken)->getJson('/api/v1/user-registrations?status=pending&q=Elena%20Reyes')
+            ->assertOk()->assertJsonPath('data.0.registration_id', $reg['registration_id']);
+        $this->withToken($adminToken)->getJson('/api/v1/user-registrations?status=rejected&q=Elena')
+            ->assertOk()->assertJsonCount(0, 'data');
+
         $this->withToken($adminToken)
             ->postJson('/api/v1/user-registrations/'.$reg['registration_id'].'/approve', [
                 'role_code' => 'environmental_specialist',
@@ -103,6 +111,12 @@ class UserManagementAndRegistrationTest extends TestCase
             ->assertJsonPath('data.status', 'approved')
             ->assertJsonPath('data.requested_role_code', 'environmental_specialist')
             ->assertJsonPath('data.requested_department', 'Marine Ecology & Forestry');
+
+        $this->withToken($adminToken)->postJson('/api/v1/user-registrations/'.$reg['registration_id'].'/approve', [
+            'role_code' => 'environmental_specialist',
+            'department' => 'Marine Ecology & Forestry',
+        ])->assertOk()->assertJsonPath('data.status', 'approved');
+        $this->assertSame(1, User::query()->where('email', 'elena.reyes@example.test')->count());
 
         // Approved user can log in immediately with their chosen password & receives approved role
         $this->postJson('/api/v1/auth/login', [
@@ -117,6 +131,55 @@ class UserManagementAndRegistrationTest extends TestCase
             'department' => 'Marine Ecology & Forestry',
             'status' => 'active',
         ]);
+    }
+
+    public function test_public_organization_search_returns_only_eligible_minimal_records(): void
+    {
+        $active = Organization::factory()->create(['status' => 'active', 'organization_name' => 'Tidal Research 100% Group']);
+        Organization::factory()->create(['status' => 'active', 'organization_name' => 'Tidal Research 1000 Group']);
+        Organization::factory()->create(['status' => 'inactive', 'organization_name' => 'Closed Tidal Research 100% Group']);
+        $deleted = Organization::factory()->create(['status' => 'active', 'organization_name' => 'Former Tidal Research 100% Group']);
+        $deleted->delete();
+
+        $this->getJson('/api/v1/registration/options?q=tidal%20research%20100%25')
+            ->assertOk()->assertJsonCount(1, 'data.organizations')
+            ->assertJsonPath('data.organizations.0.organization_id', $active->organization_id)
+            ->assertJsonMissingPath('data.organizations.0.contact_email')
+            ->assertJsonMissingPath('data.organizations.0.address');
+
+        $this->postJson('/api/v1/auth/register', ['organization_id' => $deleted->organization_id])
+            ->assertUnprocessable()->assertJsonValidationErrors(['organization_id'], 'error.details');
+    }
+
+    public function test_membership_review_respects_tenant_scope_and_privileged_role_permissions(): void
+    {
+        $reviewer = $this->makeUser('membership-reviewer@example.test', 'researcher');
+        $reviewRole = Role::query()->create([
+            'organization_id' => $reviewer->organization_id,
+            'role_name' => 'Membership reviewer',
+            'role_code' => 'membership_reviewer',
+        ]);
+        $reviewRole->permissions()->sync([Permission::query()->where('permission_code', 'users.manage')->value('permission_id')]);
+        $reviewer->roles()->sync([$reviewRole->role_id]);
+        $other = Organization::factory()->create(['status' => 'active']);
+        $requestFor = static fn (string $org, string $name) => UserRegistrationRequest::query()->create([
+            'organization_id' => $org, 'first_name' => 'Test', 'last_name' => $name,
+            'username' => $name, 'email' => $name.'@example.test', 'password' => Hash::make('ExamplePass42!'),
+            'requested_role_code' => 'researcher', 'requested_department' => 'Field research', 'status' => 'pending',
+        ]);
+        $local = $requestFor($reviewer->organization_id, 'local-member');
+        $foreign = $requestFor($other->organization_id, 'foreign-member');
+        $this->withToken($reviewer->createToken('test')->plainTextToken);
+
+        $this->getJson('/api/v1/user-registrations?q=foreign-member')->assertOk()->assertJsonCount(0, 'data');
+        $this->postJson('/api/v1/user-registrations/'.$foreign->registration_id.'/approve')->assertNotFound();
+        $this->postJson('/api/v1/user-registrations/'.$local->registration_id.'/approve', ['role_code' => 'system_administrator'])->assertForbidden();
+        $this->postJson('/api/v1/user-registrations/'.$local->registration_id.'/reject', ['rejection_reason' => ' '])
+            ->assertUnprocessable()->assertJsonValidationErrors(['rejection_reason'], 'error.details');
+        $this->postJson('/api/v1/user-registrations/'.$local->registration_id.'/reject', ['rejection_reason' => 'Membership could not be confirmed.'])
+            ->assertOk()->assertJsonPath('data.status', 'rejected');
+        $this->assertDatabaseMissing('users', ['email' => $local->email]);
+        $this->assertSame('pending', $foreign->refresh()->status);
     }
 
     public function test_role_change_revokes_active_tokens_and_deactivated_user_receives_clear_message(): void

@@ -9,6 +9,7 @@ use App\Models\UserRegistrationRequest;
 use App\Services\Auth\EffectiveAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class UserRegistrationIndexController extends Controller
 {
@@ -18,6 +19,7 @@ class UserRegistrationIndexController extends Controller
         $actor = $request->user();
         $permissions = $effectiveAccess->rolesAndPermissions($actor)['permissions'];
         $canCrossOrg = in_array('organizations.manage', $permissions, true);
+        $input = $request->validate(['q' => ['sometimes', 'nullable', 'string', 'max:120']]);
 
         $query = UserRegistrationRequest::query()
             ->with(['organization', 'reviewer'])
@@ -32,6 +34,20 @@ class UserRegistrationIndexController extends Controller
 
         if ($request->filled('status')) {
             $query->where('status', $request->string('status')->toString());
+        }
+
+        $term = Str::lower(trim($input['q'] ?? ''));
+        if ($term !== '') {
+            $pattern = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->where(function ($matches) use ($pattern): void {
+                $matches->whereRaw("LOWER(first_name || ' ' || last_name) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(email) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(username) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(requested_department) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereHas('organization', function ($organization) use ($pattern): void {
+                        $organization->whereRaw("LOWER(organization_name) LIKE ? ESCAPE '!'", [$pattern]);
+                    });
+            });
         }
 
         $items = $query->limit(100)->get();
