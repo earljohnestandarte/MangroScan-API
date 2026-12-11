@@ -178,7 +178,7 @@ class ProcessingJobExecutionService
                 $assetDuration = (float) ($data['processing_time_ms'] ?? 0.0);
 
                 $annotatedRel = $isVideo ? ($data['annotated_video'] ?? null) : ($data['annotated_image'] ?? null);
-                $annotatedUrl = $this->copyAnnotatedArtifact(is_string($annotatedRel) ? $annotatedRel : null);
+                $annotatedUrl = $this->copyAnnotatedArtifact(is_string($annotatedRel) ? $annotatedRel : null, $baseUrl, $apiKey);
                 if ($annotatedUrl) {
                     $lastAnnotatedUrl = $annotatedUrl;
                 }
@@ -935,31 +935,40 @@ class ProcessingJobExecutionService
         return (string) config('mangroscan.ai_services.default_key', '');
     }
 
-    private function copyAnnotatedArtifact(?string $relativeArtifactPath): ?string
+    private function copyAnnotatedArtifact(?string $relativeArtifactPath, string $baseUrl, string $apiKey): ?string
     {
-        if (! $relativeArtifactPath) {
+        if (! is_string($relativeArtifactPath)
+            || ! preg_match('#^/outputs/(?:images|videos)/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|mp4)$#D', $relativeArtifactPath)) {
             return null;
         }
 
-        $aiModuleDir = base_path('../MangroScan AI Module');
-        $resolvedSource = realpath($aiModuleDir.'/'.ltrim($relativeArtifactPath, '/'));
-
-        if ($resolvedSource && file_exists($resolvedSource)) {
-            $destFileName = basename($resolvedSource);
-            $destKey = 'annotated/'.$destFileName;
-            $stream = fopen($resolvedSource, 'r');
-            if ($stream !== false) {
-                try {
-                    Storage::disk('public')->put($destKey, $stream);
-
-                    return '/storage/'.$destKey;
-                } finally {
-                    fclose($stream);
+        $destKey = 'annotated/'.basename($relativeArtifactPath);
+        $local = base_path('../MangroScan AI Module'.$relativeArtifactPath);
+        $stream = null;
+        try {
+            if (is_file($local)) {
+                $stream = fopen($local, 'rb');
+            } else {
+                $response = Http::connectTimeout(5)->timeout(120)
+                    ->withoutRedirecting()->withOptions(['stream' => true, 'read_timeout' => 15])
+                    ->withHeader('X-API-Key', $apiKey)->get(rtrim($baseUrl, '/').$relativeArtifactPath);
+                if ($response->successful()) {
+                    $stream = $response->toPsrResponse()->getBody()->detach();
                 }
+            }
+
+            if (is_resource($stream) && Storage::disk('public')->put($destKey, $stream)) {
+                return '/storage/'.$destKey;
+            }
+        } catch (Throwable $exception) {
+            Log::warning('Could not copy AI annotated artifact', ['error' => $exception->getMessage()]);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
             }
         }
 
-        return $relativeArtifactPath;
+        return null;
     }
 
     public static function dispatchBackground(string $jobId): void

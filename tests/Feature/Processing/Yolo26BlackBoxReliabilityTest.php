@@ -163,6 +163,7 @@ class Yolo26BlackBoxReliabilityTest extends TestCase
     public function test_video_jobs_persist_canonical_tracks_once_and_preserve_reviewed_observations(): void
     {
         Storage::fake('local');
+        Storage::fake('public');
         $graph = $this->createGraph(withSecondMedia: true);
         $media = [$graph['media_id'], $graph['second_media_id']];
         DB::table('media_assets')->whereIn('media_asset_id', $media)->update([
@@ -172,13 +173,19 @@ class Yolo26BlackBoxReliabilityTest extends TestCase
         Storage::disk('local')->put($graph['second_storage_key'], 'video-fixture');
 
         $payload = $this->trackedVideoPayload(65);
-        Http::fake(['*/api/v1/analyze/video' => function () use (&$payload) {
-            return Http::response($payload);
-        }]);
+        $payload['annotated_video'] = '/outputs/videos/detection-video-fixture.mp4';
+        Http::fake([
+            '*/api/v1/analyze/video' => function () use (&$payload) {
+                return Http::response($payload);
+            },
+            '*/outputs/videos/detection-video-fixture.mp4' => Http::response('annotated-video-bytes', 200, ['Content-Type' => 'video/mp4']),
+        ]);
 
         $first = $this->executeVideoJob($graph, $media, 'video-first');
         $this->assertSame(65, $first['trees_detected']);
         $this->assertSame('estimated_unique_video_local_trees', $first['tree_count_semantics']);
+        $this->assertSame('/storage/annotated/detection-video-fixture.mp4', $first['video_tracking'][0]['annotated_artifact']);
+        Storage::disk('public')->assertExists('annotated/detection-video-fixture.mp4');
         $this->assertSame(['replaced', 'duplicate_source'], array_column($first['video_tracking'], 'observation_persistence'));
         $active = DB::table('tree_observations')->where('mission_id', $graph['mission_id'])->whereNull('deleted_at');
         $this->assertSame(65, $active->count());

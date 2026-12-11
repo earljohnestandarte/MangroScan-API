@@ -390,6 +390,14 @@ flowchart LR
 3. Read tree/result endpoints only after processing completes.
 4. Use `JOB-04` only for failed jobs. It creates a new queued job and preserves failed history.
 
+For current video jobs, `output_summary.tree_count_semantics` is `estimated_unique_video_local_trees`. The existing `trees_detected` field contains the job's per-video estimates summed across distinct sources. A job with both video and image sources uses `mixed_image_detections_and_video_tracks`. Older job summaries keep their original meaning, and historical video counts can include repeated frame detections.
+
+`output_summary.video_tracking` contains one entry per submitted video, identified by `media_asset_id` and `model_run_id`. Each entry includes `unique_tree_count`, frame and tracking diagnostics, `species_summary`, and `annotated_artifact` when available. `observation_persistence` reports whether Laravel wrote a replacement set (`replaced`), reused the same identities (`reused`), found a byte-identical source (`duplicate_source`), or retained a previously reviewed set (`reviewed_set_retained`). Duplicate video inputs do not add a second set of observations or a second contribution to the job total.
+
+The worker copies each annotated artifact into Laravel storage. When the worker and AI service run in separate containers, it streams the artifact from the configured AI service. Clients displaying a specific video use that video's `annotated_artifact` from the summary.
+
+`GET /api/v1/tree-observations` returns one observation per persisted accepted track. Existing `bounding_box` JSON includes `video_tracking.track_id` and `video_tracking.member_track_ids`, along with source frame and timestamp. Video-local IDs repeat across independent runs or clips. Video observations have a null `tree_location` and any catalog-matched species prediction awaits review. Reprocessing can supersede historical frame-based observations that have no review decision. Deploy the tracking-capable AI service before deploying the Laravel worker. The worker rejects legacy frame-sum responses and malformed canonical track lists.
+
 ## Endpoint catalog
 
 ## Platform & Authentication
