@@ -106,7 +106,6 @@ class ProcessingJobExecutionService
                 ->get()
                 ->groupBy('input_media_id');
 
-            /** @var list<array{asset: MediaAsset, runId: ?string, isVideo: bool, treeCount: int, framesProcessed: int, processingMs: float, annotatedUrl: ?string, detections: list<array<string, mixed>>}> $staged */
             $staged = [];
 
             // Stage 1: Perform all downstream AI HTTP calls in memory before writing any detection rows (IP-004c atomicity).
@@ -171,8 +170,9 @@ class ProcessingJobExecutionService
                     );
                 }
 
-                $assetTrees = $isVideo
-                    ? (int) ($data['trees_detected'] ?? 0)
+                $videoTracking = $isVideo ? $this->validateVideoTracking($data) : null;
+                $assetTrees = $videoTracking !== null
+                    ? $videoTracking['unique_tree_count']
                     : (int) ($data['tree_count'] ?? count($data['detections'] ?? []));
                 $assetFrames = $isVideo ? (int) ($data['frames_processed'] ?? 1) : 1;
                 $assetDuration = (float) ($data['processing_time_ms'] ?? 0.0);
@@ -195,6 +195,23 @@ class ProcessingJobExecutionService
 
                 $detections = $this->extractNormalizedDetections($data, $isVideo, $frameWidth, $frameHeight);
                 $mediaRun = $runs->get($mediaId)?->first();
+                if ($videoTracking !== null) {
+                    $identityContext = [
+                        $asset->checksum_sha256 ?: $asset->media_asset_id,
+                        $mediaRun?->model_version_id,
+                        $videoTracking['tracking']['algorithm'],
+                        $videoTracking['tracking']['version'],
+                        $videoTracking['tracking']['configuration'] ?? [],
+                        $data['frame_interval'] ?? null,
+                    ];
+                    foreach ($detections as &$detection) {
+                        $detection['video_tracking']['identity_key'] = hash('sha256', json_encode([
+                            $identityContext, $detection['video_tracking']['track_id'], $detection['frame_number'],
+                            $detection['bbox'], $detection['video_tracking']['member_track_ids'],
+                        ], JSON_THROW_ON_ERROR));
+                    }
+                    unset($detection);
+                }
 
                 $totalTrees += $assetTrees;
                 $totalFrames += $assetFrames;
@@ -203,7 +220,7 @@ class ProcessingJobExecutionService
                 $staged[] = [
                     'asset' => $asset,
                     'runId' => $mediaRun?->model_run_id,
-                    'isVideo' => $isVideo,
+                    'videoTracking' => $videoTracking,
                     'treeCount' => $assetTrees,
                     'framesProcessed' => $assetFrames,
                     'processingMs' => $assetDuration,
@@ -215,20 +232,36 @@ class ProcessingJobExecutionService
             // Stage 2: Single atomic transaction persists observations, species, confidence flags, and job status (IP-004c).
             $completedAt = now('UTC');
             DB::transaction(function () use ($job, $jobId, $staged, $confThreshold, $completedAt, &$totalTrees, $totalFrames, $totalProcessingMs, $lastAnnotatedUrl, &$flaggedCount): void {
+                // Serialize observation sets and tree codes from concurrent jobs for this mission.
+                DB::table('survey_missions')->where('mission_id', $job->mission_id)->lockForUpdate()->first();
+                $videos = [];
                 foreach ($staged as $entry) {
-                    $assetFlags = $this->persistAssetObservations(
+                    $video = $entry['videoTracking'];
+                    $persistence = $video === null ? null : $this->prepareVideoObservationSet(
+                        $job, $entry['asset'], $entry['detections'], $completedAt,
+                    );
+                    $assetFlags = $persistence !== null && $persistence !== 'replaced' ? null : $this->persistAssetObservations(
                         job: $job,
                         asset: $entry['asset'],
                         runId: $entry['runId'],
-                        treeCount: $entry['treeCount'],
                         detections: $entry['detections'],
                         confThreshold: $confThreshold,
                         now: $completedAt,
+                        trackedVideo: $video !== null,
                     );
-                    if ($assetFlags === null) {
+                    if ($persistence === 'duplicate_source' || ($video === null && $assetFlags === null)) {
                         $totalTrees -= $entry['treeCount'];
-                    } else {
+                    }
+                    if ($assetFlags !== null) {
                         $flaggedCount += $assetFlags;
+                    }
+                    if ($video !== null) {
+                        $videos[] = $video + [
+                            'media_asset_id' => $entry['asset']->media_asset_id,
+                            'model_run_id' => $entry['runId'],
+                            'observation_persistence' => $persistence,
+                            'annotated_artifact' => $entry['annotatedUrl'],
+                        ];
                     }
 
                     DB::table('model_runs')
@@ -260,6 +293,12 @@ class ProcessingJobExecutionService
                     'attempt_number' => (int) ($job->attempt_number ?? 1),
                     'completed_at' => $completedAt->toIso8601String(),
                 ];
+                if ($videos !== []) {
+                    $outputSummary['tree_count_semantics'] = count($videos) === count($staged)
+                        ? 'estimated_unique_video_local_trees'
+                        : 'mixed_image_detections_and_video_tracks';
+                    $outputSummary['video_tracking'] = $videos;
+                }
 
                 DB::table('processing_jobs')
                     ->where('processing_job_id', $jobId)
@@ -411,6 +450,65 @@ class ProcessingJobExecutionService
         return 'The uploaded image failed pre-inference quality checks.';
     }
 
+    /** @return array<string, mixed> */
+    private function validateVideoTracking(array $data): array
+    {
+        $tracking = $data['tracking'] ?? null;
+        $trees = $data['trees'] ?? null;
+        $count = $data['unique_tree_count'] ?? null;
+        $sourceFrames = $data['source_frames'] ?? null;
+        $width = $data['frame_width'] ?? null;
+        $height = $data['frame_height'] ?? null;
+        $invalid = static fn (string $reason) => new DownstreamServiceException(
+            'Analysis failed. Please retry. AI video tracking response: '.$reason,
+            502,
+            'DOWNSTREAM_INVALID_RESPONSE',
+        );
+        if (! is_array($tracking) || ($tracking['schema_version'] ?? null) !== 1
+            || ($tracking['count_semantics'] ?? null) !== 'estimated_unique_video_local_trees'
+            || ! is_string($tracking['algorithm'] ?? null) || ! is_string($tracking['version'] ?? null)
+            || ! is_array($trees) || ! array_is_list($trees)
+            || $count !== count($trees) || ($data['trees_detected'] ?? null) !== $count
+            || ! is_int($sourceFrames) || $sourceFrames < 1 || ! is_int($width) || $width < 1 || ! is_int($height) || $height < 1) {
+            throw $invalid('a consistent track-based result with video dimensions is required.');
+        }
+
+        $seen = [];
+        foreach ($trees as $tree) {
+            $id = $tree['track_id'] ?? null;
+            $members = $tree['member_track_ids'] ?? null;
+            $frame = $tree['frame_number'] ?? null;
+            $seconds = $tree['timestamp_seconds'] ?? null;
+            $bbox = $tree['bbox'] ?? null;
+            $x1 = $bbox['x1'] ?? null;
+            $y1 = $bbox['y1'] ?? null;
+            $x2 = $bbox['x2'] ?? null;
+            $y2 = $bbox['y2'] ?? null;
+            $species = $tree['species'] ?? null;
+            if (! is_int($id) || $id < 1 || ! is_array($members) || ! array_is_list($members) || ! in_array($id, $members, true)
+                || ! is_int($frame) || $frame < 1 || $frame > $sourceFrames || ! is_numeric($seconds) || ! is_finite((float) $seconds) || $seconds < 0
+                || ! is_int($x1) || ! is_int($y1) || ! is_int($x2) || ! is_int($y2)
+                || $x1 < 0 || $y1 < 0 || $x2 <= $x1 || $y2 <= $y1 || $x2 > $width || $y2 > $height
+                || ($tree['is_non_mangrove'] ?? false) !== false
+                || ! is_string($species['name'] ?? null) || ! is_numeric($species['confidence'] ?? null)) {
+                throw $invalid('each canonical track requires valid members, coordinates, time, and species evidence.');
+            }
+
+            foreach ($members as $member) {
+                if (! is_int($member) || $member < 1 || isset($seen[$member])) {
+                    throw $invalid('a tracker identity may belong to only one tree.');
+                }
+                $seen[$member] = true;
+            }
+        }
+
+        return array_intersect_key($data, array_flip([
+            'unique_tree_count', 'raw_prediction_count', 'post_nms_detection_count', 'total_track_identities',
+            'confirmed_track_count', 'merged_track_count', 'rejected_track_count', 'tracking', 'species_summary',
+            'source_frames', 'frames_processed', 'frame_interval', 'processing_time_ms',
+        ]));
+    }
+
     /**
      * @param  array<string, mixed>  $data
      * @return list<array<string, mixed>>
@@ -451,25 +549,15 @@ class ProcessingJobExecutionService
             ];
         };
 
-        if ($isVideo && ! empty($data['per_frame_statistics']) && is_array($data['per_frame_statistics'])) {
-            $sourceFrames = isset($data['source_frames']) ? (int) $data['source_frames'] : null;
-            foreach ($data['per_frame_statistics'] as $frameStat) {
-                $frameNum = isset($frameStat['frame_number']) ? (int) $frameStat['frame_number'] : null;
-                $ts = isset($frameStat['timestamp_seconds']) ? (float) $frameStat['timestamp_seconds'] : null;
-                foreach (($frameStat['detections'] ?? []) as $det) {
-                    if (is_array($det)) {
-                        $push($det, $frameNum, $ts, $sourceFrames);
-                    }
-                }
-            }
-            if (count($detections) > 60) {
-                $sampled = [];
-                $step = count($detections) / 60;
-                for ($idx = 0; $idx < 60; $idx++) {
-                    $sampled[] = $detections[(int) floor($idx * $step)];
-                }
-
-                return $sampled;
+        if ($isVideo) {
+            foreach ($data['trees'] as $index => $tree) {
+                $push($tree, $tree['frame_number'], (float) $tree['timestamp_seconds'], $data['source_frames']);
+                $detections[$index]['video_tracking'] = [
+                    'schema_version' => 1,
+                    'track_id' => $tree['track_id'],
+                    'member_track_ids' => $tree['member_track_ids'],
+                    'species_evidence' => $tree['species_evidence'] ?? [],
+                ];
             }
 
             return $detections;
@@ -489,6 +577,57 @@ class ProcessingJobExecutionService
         return $detections;
     }
 
+    /** @param list<array<string, mixed>> $detections */
+    private function prepareVideoObservationSet(ProcessingJob $job, MediaAsset $asset, array $detections, mixed $now): string
+    {
+        $mediaIds = [$asset->media_asset_id];
+        if ($asset->checksum_sha256) {
+            $mediaIds = DB::table('media_assets')->where('file_type', 'video')
+                ->where('checksum_sha256', $asset->checksum_sha256)->pluck('media_asset_id')->push($asset->media_asset_id)->all();
+        }
+        $prior = DB::table('tree_observations')->where('mission_id', $job->mission_id)
+            ->whereIn('source_media_id', $mediaIds)->whereNull('deleted_at')->lockForUpdate()
+            ->get(['tree_observation_id', 'source_media_id', 'bounding_box', 'validation_status', 'verified_at']);
+
+        $expected = array_column(array_column($detections, 'video_tracking'), 'identity_key');
+        $tracked = [];
+        $replaceable = [];
+        $legacyUnreviewed = [];
+        $reviewed = false;
+        $duplicate = false;
+        foreach ($prior as $row) {
+            $box = json_decode($row->bounding_box ?? '{}', true);
+            $identity = $box['video_tracking']['identity_key'] ?? null;
+            $isReviewed = $row->validation_status !== 'unvalidated' || $row->verified_at !== null;
+            $reviewed = $reviewed || $isReviewed;
+            if (is_string($identity)) {
+                $tracked[] = $identity;
+                $duplicate = $duplicate || $row->source_media_id !== $asset->media_asset_id;
+            } elseif (! $isReviewed) {
+                $legacyUnreviewed[] = $row->tree_observation_id;
+            }
+            if (! $isReviewed) {
+                $replaceable[] = $row->tree_observation_id;
+            }
+        }
+        sort($expected);
+        sort($tracked);
+
+        if ($duplicate || $expected === $tracked && count($prior) === count($tracked) || $reviewed) {
+            $this->supersedeObservations($legacyUnreviewed, $job, $now);
+
+            return match (true) {
+                $duplicate => 'duplicate_source',
+                $expected === $tracked && count($prior) === count($tracked) => 'reused',
+                default => 'reviewed_set_retained',
+            };
+        }
+
+        $this->supersedeObservations($replaceable, $job, $now);
+
+        return 'replaced';
+    }
+
     /**
      * @param  list<array<string, mixed>>  $detections
      */
@@ -496,10 +635,10 @@ class ProcessingJobExecutionService
         ProcessingJob $job,
         MediaAsset $asset,
         ?string $runId,
-        int $treeCount,
         array $detections,
         float $confThreshold,
         mixed $now,
+        bool $trackedVideo,
     ): ?int {
         $mission = $job->mission;
         $siteId = $mission?->site_id;
@@ -508,7 +647,7 @@ class ProcessingJobExecutionService
         }
 
         // Older uploads can contain duplicate asset rows. Keep one active observation set per source image.
-        if ($asset->file_type === 'image' && $asset->checksum_sha256 !== null
+        if (! $trackedVideo && $asset->file_type === 'image' && $asset->checksum_sha256 !== null
             && DB::table('tree_observations as observation')
                 ->join('media_assets as source', 'source.media_asset_id', '=', 'observation.source_media_id')
                 ->where('observation.mission_id', $job->mission_id)
@@ -523,7 +662,7 @@ class ProcessingJobExecutionService
         $baseLng = 123.154055;
         $baseLat = 9.074296;
 
-        if (DB::getDriverName() === 'pgsql') {
+        if (! $trackedVideo && DB::getDriverName() === 'pgsql') {
             $geo = DB::table('media_assets')
                 ->where('media_asset_id', $asset->media_asset_id)
                 ->whereNotNull('capture_location')
@@ -542,7 +681,7 @@ class ProcessingJobExecutionService
                 $baseLng = (float) $geo->lng;
                 $baseLat = (float) $geo->lat;
             }
-        } elseif ($asset->capture_location) {
+        } elseif (! $trackedVideo && $asset->capture_location) {
             $decodedGeo = is_string($asset->capture_location)
                 ? json_decode($asset->capture_location, true)
                 : (is_array($asset->capture_location) ? $asset->capture_location : null);
@@ -553,33 +692,16 @@ class ProcessingJobExecutionService
         }
 
         // IP-004 & AI-002: Replace/version prior unvalidated AI observations for this image without duplicating or overwriting manually verified records.
-        $priorUnvalidatedIds = DB::table('tree_observations')
-            ->where('source_media_id', $asset->media_asset_id)
-            ->where('validation_status', 'unvalidated')
-            ->whereNull('deleted_at')
-            ->pluck('tree_observation_id')
-            ->all();
-
-        if ($priorUnvalidatedIds !== []) {
-            DB::table('tree_observations')
-                ->whereIn('tree_observation_id', $priorUnvalidatedIds)
-                ->update([
-                    'deleted_at' => $now,
-                    'updated_at' => $now,
-                ]);
-
-            DB::table('confidence_flags')
-                ->where('result_type', 'detection')
-                ->whereIn('result_id', $priorUnvalidatedIds)
-                ->whereIn('status', ['open', 'in_review'])
-                ->update([
-                    'status' => 'dismissed',
-                    'resolution_notes' => 'Superseded by reprocessing run '.$job->processing_job_id,
-                    'updated_at' => $now,
-                ]);
+        if (! $trackedVideo) {
+            $priorUnvalidatedIds = DB::table('tree_observations')
+                ->where('source_media_id', $asset->media_asset_id)
+                ->where('validation_status', 'unvalidated')
+                ->whereNull('deleted_at')
+                ->pluck('tree_observation_id')->all();
+            $this->supersedeObservations($priorUnvalidatedIds, $job, $now);
         }
 
-        $effectiveDetections = array_slice($detections, 0, 60);
+        $effectiveDetections = $trackedVideo ? $detections : array_slice($detections, 0, 60);
         // AI-001 & AI-005: If inference detected 0 objects, store 0 observations (never fabricate a placeholder row).
         $missionPrefix = strtoupper(substr(str_replace('-', '', $job->mission_id), 0, 6));
         $existingSeqBase = DB::table('tree_observations')->where('mission_id', $job->mission_id)->count();
@@ -597,9 +719,12 @@ class ProcessingJobExecutionService
             $jitterLng = $baseLng + ((($index + 1) % 10 - 5) * 0.00005);
             $jitterLat = $baseLat + ((floor(($index + 1) / 10) - 2) * 0.00005);
 
-            $loc = DB::getDriverName() === 'pgsql'
-                ? DB::raw("ST_SetSRID(ST_MakePoint({$jitterLng}, {$jitterLat}), 4326)")
-                : json_encode(['type' => 'Point', 'coordinates' => [$jitterLng, $jitterLat]], JSON_THROW_ON_ERROR);
+            $loc = null;
+            if (! $trackedVideo) {
+                $loc = DB::getDriverName() === 'pgsql'
+                    ? DB::raw("ST_SetSRID(ST_MakePoint({$jitterLng}, {$jitterLat}), 4326)")
+                    : json_encode(['type' => 'Point', 'coordinates' => [$jitterLng, $jitterLat]], JSON_THROW_ON_ERROR);
+            }
 
             $bbox = $this->encodeBoundingBoxPayload($det);
             $conf = (float) $det['confidence'];
@@ -612,7 +737,7 @@ class ProcessingJobExecutionService
                 $flaggedCount++;
             }
 
-            $speciesId = $this->resolveSpeciesId($aiCategory, $isNonMangrove, $now);
+            $speciesId = $this->resolveSpeciesId($aiCategory, $isNonMangrove, $now, $trackedVideo);
 
             $observations[] = [
                 'tree_observation_id' => $obsId,
@@ -627,7 +752,7 @@ class ProcessingJobExecutionService
                 'ai_category' => $aiCategory,
                 'ai_confidence' => (float) ($det['category_confidence'] ?? $conf),
                 'requires_manual_verification' => $requiresManual,
-                'final_species_id' => $speciesId,
+                'final_species_id' => $trackedVideo ? null : $speciesId,
                 'final_height_meters' => null,
                 'final_estimated_age_years' => null,
                 'validation_status' => 'unvalidated',
@@ -648,7 +773,7 @@ class ProcessingJobExecutionService
                         'ai_category' => $aiCategory,
                         'requires_manual_verification' => $requiresManual,
                     ], JSON_THROW_ON_ERROR),
-                    'is_final' => true,
+                    'is_final' => ! $trackedVideo,
                     'created_at' => $now,
                 ];
             }
@@ -676,17 +801,31 @@ class ProcessingJobExecutionService
             }
         }
 
-        if ($observations !== []) {
-            DB::table('tree_observations')->insert($observations);
+        foreach (array_chunk($observations, 100) as $batch) {
+            DB::table('tree_observations')->insert($batch);
         }
-        if ($speciesResults !== []) {
-            DB::table('species_classification_results')->insert($speciesResults);
+        foreach (array_chunk($speciesResults, 100) as $batch) {
+            DB::table('species_classification_results')->insert($batch);
         }
-        if ($confidenceFlags !== []) {
-            DB::table('confidence_flags')->insert($confidenceFlags);
+        foreach (array_chunk($confidenceFlags, 100) as $batch) {
+            DB::table('confidence_flags')->insert($batch);
         }
 
         return $flaggedCount;
+    }
+
+    private function supersedeObservations(array $ids, ProcessingJob $job, mixed $now): void
+    {
+        foreach (array_chunk($ids, 500) as $batch) {
+            DB::table('tree_observations')->whereIn('tree_observation_id', $batch)
+                ->update(['deleted_at' => $now, 'updated_at' => $now]);
+            DB::table('confidence_flags')->where('result_type', 'detection')->whereIn('result_id', $batch)
+                ->whereIn('status', ['open', 'in_review'])->update([
+                    'status' => 'dismissed',
+                    'resolution_notes' => 'Superseded by reprocessing run '.$job->processing_job_id,
+                    'updated_at' => $now,
+                ]);
+        }
     }
 
     /** @param array<string, mixed> $det */
@@ -725,16 +864,23 @@ class ProcessingJobExecutionService
             'frame_width' => $det['frame_width'] ?? null,
             'frame_height' => $det['frame_height'] ?? null,
             'segmentation_polygon' => $det['segmentation_polygon'] ?? null,
+            'video_tracking' => $det['video_tracking'] ?? null,
         ], static fn (mixed $value): bool => $value !== null);
 
         return $boxPayload !== [] ? json_encode($boxPayload, JSON_THROW_ON_ERROR) : null;
     }
 
-    private function resolveSpeciesId(string $category, bool $isNonMangrove, mixed $now): ?string
+    private function resolveSpeciesId(string $category, bool $isNonMangrove, mixed $now, bool $trackedVideo): ?string
     {
         $clean = trim($category);
         if ($clean === '' || $isNonMangrove || strcasecmp($clean, 'Mangrove Canopy') === 0 || strcasecmp($clean, 'Mangrove crown') === 0) {
             return null;
+        }
+
+        if ($trackedVideo) {
+            return strcasecmp($clean, 'Unknown') === 0 ? null : DB::table('mangrove_species')
+                ->where('is_active', true)->whereRaw('LOWER(scientific_name) = ?', [Str::lower($clean)])
+                ->value('species_id');
         }
 
         $existing = DB::table('mangrove_species')

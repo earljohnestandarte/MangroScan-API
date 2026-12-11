@@ -160,6 +160,129 @@ class Yolo26BlackBoxReliabilityTest extends TestCase
         $this->assertSame(1, json_decode($summary, true, flags: JSON_THROW_ON_ERROR)['trees_detected']);
     }
 
+    public function test_video_jobs_persist_canonical_tracks_once_and_preserve_reviewed_observations(): void
+    {
+        Storage::fake('local');
+        $graph = $this->createGraph(withSecondMedia: true);
+        $media = [$graph['media_id'], $graph['second_media_id']];
+        DB::table('media_assets')->whereIn('media_asset_id', $media)->update([
+            'file_type' => 'video', 'mime_type' => 'video/mp4', 'checksum_sha256' => hash('sha256', 'video-fixture'),
+        ]);
+        Storage::disk('local')->put($graph['storage_key'], 'video-fixture');
+        Storage::disk('local')->put($graph['second_storage_key'], 'video-fixture');
+
+        $payload = $this->trackedVideoPayload(65);
+        Http::fake(['*/api/v1/analyze/video' => function () use (&$payload) {
+            return Http::response($payload);
+        }]);
+
+        $first = $this->executeVideoJob($graph, $media, 'video-first');
+        $this->assertSame(65, $first['trees_detected']);
+        $this->assertSame('estimated_unique_video_local_trees', $first['tree_count_semantics']);
+        $this->assertSame(['replaced', 'duplicate_source'], array_column($first['video_tracking'], 'observation_persistence'));
+        $active = DB::table('tree_observations')->where('mission_id', $graph['mission_id'])->whereNull('deleted_at');
+        $this->assertSame(65, $active->count());
+        $this->assertSame(65, (clone $active)->whereNull('tree_location')->whereNull('final_species_id')->count());
+        $this->assertSame(65, DB::table('species_classification_results')->where('is_final', false)->count());
+
+        $example = (clone $active)->orderBy('tree_code')->first();
+        $box = json_decode($example->bounding_box, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([1, 1001], $box['video_tracking']['member_track_ids']);
+        $this->assertSame(1, $box['video_tracking']['track_id']);
+        $this->assertSame(5, $box['frame_number']);
+        $this->assertSame($first['video_tracking'][0]['media_asset_id'], $example->source_media_id);
+        $this->assertNotNull($example->model_run_id);
+        DB::table('tree_observations')->where('tree_observation_id', $example->tree_observation_id)
+            ->update(['validation_status' => 'validated', 'verified_by' => $graph['actor_id'], 'verified_at' => now()]);
+
+        $repeat = $this->executeVideoJob($graph, [$example->source_media_id], 'video-repeat');
+        $this->assertSame('reused', $repeat['video_tracking'][0]['observation_persistence']);
+        $this->assertSame(65, DB::table('tree_observations')->count());
+        $payload = $this->trackedVideoPayload(1);
+        $changed = $this->executeVideoJob($graph, [$example->source_media_id], 'video-changed');
+        $this->assertSame('reviewed_set_retained', $changed['video_tracking'][0]['observation_persistence']);
+        $this->assertSame(65, $active->count());
+        $this->assertDatabaseHas('tree_observations', [
+            'tree_observation_id' => $example->tree_observation_id,
+            'validation_status' => 'validated',
+            'model_run_id' => $example->model_run_id,
+        ]);
+    }
+
+    public function test_video_jobs_reject_frame_sums_and_duplicate_track_members_then_accept_empty_tracking(): void
+    {
+        Storage::fake('local');
+        $graph = $this->createGraph();
+        $media = [$graph['media_id']];
+        DB::table('media_assets')->where('media_asset_id', $graph['media_id'])
+            ->update(['file_type' => 'video', 'mime_type' => 'video/mp4']);
+        Storage::disk('local')->put($graph['storage_key'], 'video-fixture');
+
+        $payload = ['trees_detected' => 60, 'per_frame_statistics' => [['tree_count' => 60]]];
+        Http::fake([
+            '*/api/v1/analyze/video' => Http::response([], 404),
+            '*/api/v1/detection/video' => function () use (&$payload) {
+                return Http::response($payload);
+            },
+        ]);
+        $legacy = $this->executeVideoJob($graph, $media, 'video-legacy');
+        $this->assertSame('failed', $legacy['status']);
+        $this->assertStringContainsString('track-based result', $legacy['failure_reason']);
+
+        $payload = $this->trackedVideoPayload(2);
+        $payload['trees'][1]['member_track_ids'][] = 1001;
+        $invalid = $this->executeVideoJob($graph, $media, 'video-invalid');
+        $this->assertSame('failed', $invalid['status']);
+        $this->assertStringContainsString('only one tree', $invalid['failure_reason']);
+        $this->assertDatabaseEmpty('tree_observations');
+
+        $payload = $this->trackedVideoPayload(0);
+        $empty = $this->executeVideoJob($graph, $media, 'video-empty');
+        $this->assertSame('success', $empty['status']);
+        $this->assertSame(0, $empty['trees_detected']);
+        $this->assertDatabaseEmpty('tree_observations');
+    }
+
+    private function trackedVideoPayload(int $count): array
+    {
+        $trees = [];
+        for ($id = 1; $id <= $count; $id++) {
+            $trees[] = [
+                'track_id' => $id, 'member_track_ids' => $id === 1 ? [1, 1001] : [$id],
+                'frame_number' => 5, 'timestamp_seconds' => 0.133,
+                'bbox' => ['x1' => $id, 'y1' => 20, 'x2' => $id + 11, 'y2' => 38],
+                'confidence' => 0.92, 'species' => ['name' => 'Avicennia marina', 'confidence' => 0.89],
+                'species_evidence' => [['source' => 'detector_class', 'frame_number' => 5, 'confidence' => 0.89]],
+            ];
+        }
+
+        return [
+            'trees_detected' => $count, 'unique_tree_count' => $count, 'trees' => $trees,
+            'frame_width' => 160, 'frame_height' => 120, 'source_frames' => 30, 'frames_processed' => 10,
+            'frame_interval' => 3, 'post_nms_detection_count' => 900,
+            'per_frame_statistics' => [['detections' => [['confidence' => 'diagnostic data only']]]],
+            'tracking' => [
+                'schema_version' => 1, 'count_semantics' => 'estimated_unique_video_local_trees',
+                'algorithm' => 'botsort', 'version' => '8.4.108', 'configuration' => [],
+            ],
+        ];
+    }
+
+    private function executeVideoJob(array $graph, array $media, string $key): array
+    {
+        $job = $this->withToken($graph['token'])->withHeader('Idempotency-Key', $key)->postJson('/api/v1/processing-jobs', [
+            'mission_id' => $graph['mission_id'], 'flight_session_id' => $graph['flight_id'],
+            'job_type' => 'detection', 'media_ids' => $media,
+        ])->assertAccepted()->json('data.processing_job_id');
+        try {
+            app(ProcessingJobExecutionService::class)->execute($job);
+        } catch (\App\Exceptions\DownstreamServiceException $exception) {
+            $this->assertDatabaseHas('processing_jobs', ['processing_job_id' => $job, 'job_status' => 'failed']);
+        }
+
+        return json_decode(DB::table('processing_jobs')->where('processing_job_id', $job)->value('output_summary'), true, flags: JSON_THROW_ON_ERROR);
+    }
+
     public function test_ip004a_rejects_out_of_range_confidence_without_corrupting_db(): void
     {
         Storage::fake('local');
