@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\SpeciesGrowthModel;
+use App\Services\Species\SpeciesPhotos;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -10,6 +11,10 @@ class SpeciesReferenceResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $photos = app(SpeciesPhotos::class);
+        $gallery = $photos->gallery($this->species_id);
+        $cover = $gallery['cover_photo_id'] === null ? null : ($gallery['photos'][$gallery['cover_photo_id']] ?? null);
+
         return [
             'species_id' => $this->species_id,
             'scientific_name' => $this->scientific_name,
@@ -20,6 +25,7 @@ class SpeciesReferenceResource extends JsonResource
             'is_active' => $this->is_active,
             'created_at' => $this->created_at?->utc()->toIso8601String(),
             'updated_at' => $this->updated_at?->utc()->toIso8601String(),
+            'cover_photo' => $cover === null ? null : $photos->present($this->species_id, $cover),
             'growth_models' => $this->whenLoaded('growthModels', fn () => $this->growthModels
                 ->map(fn (SpeciesGrowthModel $model) => $model->only([
                     'growth_model_id', 'model_name', 'formula_type', 'formula_expression',

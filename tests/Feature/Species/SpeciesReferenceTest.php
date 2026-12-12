@@ -4,6 +4,8 @@ namespace Tests\Feature\Species;
 
 use App\Models\MangroveSpecies;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\BuildsApiIdentity;
 use Tests\TestCase;
 
@@ -93,5 +95,46 @@ class SpeciesReferenceTest extends TestCase
         $this->deleteJson('/api/v1/species/'.$mapped->species_id, ['confirm_name' => 'Nypa fruticans'])->assertConflict();
         $this->patchJson('/api/v1/species/'.$mapped->species_id, ['scientific_name' => 'Nypa renamed'])->assertConflict();
         $this->assertDatabaseCount('mangrove_species', 2);
+    }
+
+    public function test_photo_manifest_retains_provenance_and_controls_served_content(): void
+    {
+        Storage::fake('local');
+        $record = MangroveSpecies::create(['scientific_name' => 'Sample photograph', 'is_active' => false]);
+        $uri = '/api/v1/species/'.$record->species_id;
+        $manager = $this->apiIdentity(['results.read', 'species.manage']);
+        $this->withToken($manager['token'])->getJson($uri.'/photos')->assertOk()->assertJsonCount(0, 'data');
+        $metadata = [
+            'description' => 'Fixture image', 'structure' => 'leaves', 'photographer' => 'Fixture Photographer',
+            'copyright_holder' => 'Fixture Photographer', 'source_url' => 'https://example.test/original',
+            'license' => 'CC BY', 'license_url' => 'https://creativecommons.org/licenses/by/4.0/',
+            'attribution' => 'Fixture attribution', 'accessed_on' => '2026-12-12',
+        ];
+        $this->postJson($uri.'/photos', $metadata + ['image' => UploadedFile::fake()->createWithContent('malformed.png', '<?php echo 1;')])
+            ->assertUnprocessable();
+        $saved = $this->post($uri.'/photos', $metadata + ['image' => $this->png(120)], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJsonPath('data.attribution', 'Fixture attribution')->json('data');
+        $photoUri = $uri.'/photos/'.$saved['photo_id'];
+        $this->getJson($uri)->assertOk()->assertJsonPath('data.cover_photo.photo_id', $saved['photo_id']);
+        $this->get('/api/v1'.$saved['file_path'])->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->post($photoUri, ['image' => $this->png(200)], ['Accept' => 'application/json'])->assertUnprocessable();
+        $replacement = $this->post($photoUri, $metadata + ['image' => $this->png(200)], ['Accept' => 'application/json'])
+            ->assertOk()->json('data');
+        $this->assertNotSame($saved['sha256'], $replacement['sha256']);
+        $this->deleteJson($uri, ['confirm_name' => 'Sample photograph'])->assertConflict();
+        $this->deleteJson($photoUri)->assertOk();
+        $this->get('/api/v1'.$saved['file_path'])->assertNotFound();
+        $this->getJson($uri)->assertOk()->assertJsonPath('data.cover_photo', null);
+        Storage::disk('local')->assertExists('species-reference/'.$record->species_id.'/manifest.json');
+        $this->deleteJson($uri, ['confirm_name' => 'Sample photograph'])->assertOk();
+    }
+
+    private function png(int $shade): UploadedFile
+    {
+        $chunk = static fn (string $type, string $payload): string => pack('N', strlen($payload)).$type.$payload.pack('N', crc32($type.$payload));
+        $bytes = "\x89PNG\r\n\x1a\n".$chunk('IHDR', pack('NNCCCCC', 64, 64, 8, 0, 0, 0, 0))
+            .$chunk('IDAT', gzcompress(str_repeat("\x00".str_repeat(chr($shade), 64), 64))).$chunk('IEND', '');
+
+        return UploadedFile::fake()->createWithContent('fixture.png', $bytes);
     }
 }

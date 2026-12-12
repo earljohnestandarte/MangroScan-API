@@ -27,3 +27,13 @@ The read API milestone is `ed3f71d`. `POST /api/v1/species`, `PATCH /api/v1/spec
 The configured development catalog contained six active rows before import. It includes legacy genus labels `Ceriops`, `Sonneratia` and `Avicennia spp.` plus three species-level names. The bundled YOLO26 checkpoint stores the foreground labels `Avicennia`, `Bruguiera`, `Ceriops`, `Nypa fruticans`, `Rhizophora` and `Sonneratia`. The remaining label is `Mangrove crown`. Most labels identify a genus. The mutation service protects names used by the current inference lookup without granting species-level model claims to every member of those genera.
 
 Next implement filesystem-backed photograph management and the catalog interface, then import verified records into the local development database.
+
+## Photograph API and storage
+
+The catalog mutation milestone is `0106a5d`. Catalog entries expose a computed `cover_photo` field. `GET /species/{uuid}/photos` returns the gallery and selected cover UUID. `GET /species/{uuid}/photos/{photo}/file` serves the image with Laravel authentication. Paths in photo metadata are relative to the versioned API base.
+
+`POST /species/{uuid}/photos` accepts multipart files up to 10 MiB. Use multipart POST on `/species/{uuid}/photos/{photo}` to replace the photograph and record the new attribution. JSON PATCH at the same URL edits metadata or sets `is_cover`. DELETE removes it from the gallery. The runtime validates JPEG, PNG and WebP file types and dimensions. Files use generated UUID names. A lock serializes changes on the shared local filesystem and a same-directory atomic replacement publishes the new JSON manifest. The audit event and database row lock use the existing Laravel connection.
+
+The existing Compose bind mount maps `./mangroscan-api/storage` to `/app/storage`. Back up `storage/app/private/species-reference` alongside PostgreSQL. Superseded bytes have an hour of grace and are pruned on a subsequent gallery edit. Deletion of a species requires its gallery to be empty. A dedicated maintenance operation for abandoned galleries remains to be implemented.
+
+Six SQLite feature tests passed with 65 assertions, including malformed file rejection, upload, authenticated serving, attribution, replacement, cover selection and removal. Next implement the catalog UI and verified import workflow.

@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class SpeciesCatalog
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(private readonly AuditLogger $audit, private readonly SpeciesPhotos $photos) {}
 
     /** The shipped YOLO26 foreground labels include both genus and species names. */
     private const MODEL_LABELS = ['avicennia', 'bruguiera', 'ceriops', 'nypa fruticans', 'rhizophora', 'sonneratia'];
@@ -66,6 +66,9 @@ class SpeciesCatalog
                 }
                 if ($this->mapped($record)) {
                     throw new WorkflowConflictException('An inference label still references this species. Keep it archived.');
+                }
+                if ($this->photos->gallery($id)['photos'] !== []) {
+                    throw new WorkflowConflictException('Remove the species photographs before permanently deleting it.');
                 }
 
                 $before = $record->getAttributes();
