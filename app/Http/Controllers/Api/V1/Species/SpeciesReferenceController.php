@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\V1\Species;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Species\SpeciesWriteRequest;
 use App\Http\Resources\SpeciesReferenceResource;
 use App\Models\MangroveSpecies;
+use App\Services\Species\SpeciesCatalog;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -62,5 +64,31 @@ class SpeciesReferenceController extends Controller
             'data' => (new SpeciesReferenceResource($record))->resolve($request),
             'meta' => ['request_id' => $request->attributes->get('request_id')],
         ]);
+    }
+
+    public function store(SpeciesWriteRequest $request, SpeciesCatalog $catalog): JsonResponse
+    {
+        return $this->saved($request, $catalog->write(null, $request->validated(), $request), 201);
+    }
+
+    public function update(SpeciesWriteRequest $request, string $species, SpeciesCatalog $catalog): JsonResponse
+    {
+        return $this->saved($request, $catalog->write($species, $request->validated(), $request), 200);
+    }
+
+    public function destroy(Request $request, string $species, SpeciesCatalog $catalog): JsonResponse
+    {
+        $input = $request->validate(['confirm_name' => ['required', 'string', 'max:150']]);
+        $catalog->delete($species, $input['confirm_name'], $request);
+
+        return response()->json(['data' => ['species_id' => $species], 'meta' => ['request_id' => $request->attributes->get('request_id')]]);
+    }
+
+    private function saved(Request $request, MangroveSpecies $species, int $status): JsonResponse
+    {
+        return response()->json([
+            'data' => (new SpeciesReferenceResource($species))->resolve($request),
+            'meta' => ['request_id' => $request->attributes->get('request_id')],
+        ], $status);
     }
 }

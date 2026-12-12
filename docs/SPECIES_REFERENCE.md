@@ -19,3 +19,11 @@ The catalog design uses the restored application's typography and controls. The 
 The initial research source is the Philippine mangrove field guide, with the regional Panay handbook as a companion source. Treat the guides as botanical evidence and verify image redistribution separately. [Philippine field guide](https://repository.seafdec.org.ph/handle/10862/6063) · [Panay handbook](https://repository.seafdec.org.ph/handle/10862/3053)
 
 Next implement authorized mutations with UUID and reference preservation, followed by filesystem-backed photo operations, source and license verification, repeatable import, and the browser workflow.
+
+## Mutation API
+
+The read API milestone is `ed3f71d`. `POST /api/v1/species`, `PATCH /api/v1/species/{uuid}` and `DELETE /api/v1/species/{uuid}` require `species.manage` in addition to `results.read`. Archival and restoration use the existing `is_active` flag. Permanent deletion requires an archived record and its exact scientific name in `confirm_name`. PostgreSQL foreign keys reject deletion while scientific records still refer to the UUID. Catalog writes and their audit records share the same transaction. The DCL file grants only existing table privileges.
+
+The configured development catalog contained six active rows before import. It includes legacy genus labels `Ceriops`, `Sonneratia` and `Avicennia spp.` plus three species-level names. The bundled YOLO26 checkpoint stores the foreground labels `Avicennia`, `Bruguiera`, `Ceriops`, `Nypa fruticans`, `Rhizophora` and `Sonneratia`. The remaining label is `Mangrove crown`. Most labels identify a genus. The mutation service protects names used by the current inference lookup without granting species-level model claims to every member of those genera.
+
+Next implement filesystem-backed photograph management and the catalog interface, then import verified records into the local development database.

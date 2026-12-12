@@ -50,4 +50,48 @@ class SpeciesReferenceTest extends TestCase
         $actor = $this->apiIdentity([]);
         $this->withToken($actor['token'])->getJson('/api/v1/species')->assertForbidden();
     }
+
+    public function test_specialists_can_manage_unreferenced_species_and_changes_are_audited(): void
+    {
+        $reader = $this->apiIdentity(['results.read'], 'reader-');
+        $manager = $this->apiIdentity(['results.read', 'species.manage'], 'manager-');
+        $input = ['scientific_name' => '  Sample   species  ', 'description' => '<script>bad()</script>## Overview'];
+        $this->withToken($reader['token'])->postJson('/api/v1/species', $input)->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $created = $this->withToken($manager['token'])->postJson('/api/v1/species', $input)->assertCreated()
+            ->assertJsonPath('data.scientific_name', 'Sample species');
+        $id = $created->json('data.species_id');
+        $this->assertStringNotContainsString('<script>', $created->json('data.description'));
+        $uri = '/api/v1/species/'.$id;
+        $this->postJson('/api/v1/species', ['scientific_name' => 'sample SPECIES'])->assertUnprocessable();
+        $this->patchJson($uri, ['typical_growth_rate_cm_per_year' => -0.01])->assertUnprocessable();
+        $this->patchJson($uri, ['local_name' => 'Fixture name', 'typical_growth_rate_cm_per_year' => 12.34])
+            ->assertOk()->assertJsonPath('data.typical_growth_rate_cm_per_year', '12.34');
+        $this->deleteJson($uri, ['confirm_name' => 'Sample species'])->assertConflict();
+        $this->patchJson($uri, ['is_active' => false])->assertOk()->assertJsonPath('data.is_active', false);
+        $this->patchJson($uri, ['is_active' => true])->assertOk()->assertJsonPath('data.is_active', true);
+        $this->patchJson($uri, ['is_active' => false])->assertOk();
+        $this->deleteJson($uri, ['confirm_name' => 'Other'])->assertUnprocessable();
+        $this->deleteJson($uri, ['confirm_name' => 'Sample species'])->assertOk();
+        $this->getJson($uri)->assertNotFound();
+        foreach (['create', 'update', 'archive', 'restore', 'delete'] as $action) {
+            $this->assertDatabaseHas('audit_logs', ['action' => 'species.'.$action, 'record_id' => $id, 'user_id' => $manager['actor_id']]);
+        }
+    }
+
+    public function test_foreign_keys_and_model_names_protect_catalog_history(): void
+    {
+        $manager = $this->apiIdentity(['results.read', 'species.manage']);
+        $referenced = MangroveSpecies::create(['scientific_name' => 'Sample history', 'is_active' => false]);
+        $referenced->growthModels()->create([
+            'model_name' => 'Fixture model', 'formula_type' => 'custom', 'formula_expression' => 'stored expression',
+            'source_reference' => 'Fixture source',
+        ]);
+        $mapped = MangroveSpecies::create(['scientific_name' => 'Nypa fruticans', 'is_active' => false]);
+        $this->withToken($manager['token'])->deleteJson('/api/v1/species/'.$referenced->species_id, ['confirm_name' => 'Sample history'])
+            ->assertConflict()->assertJsonPath('error.message', 'Scientific records still reference this species. Keep it archived.');
+        $this->deleteJson('/api/v1/species/'.$mapped->species_id, ['confirm_name' => 'Nypa fruticans'])->assertConflict();
+        $this->patchJson('/api/v1/species/'.$mapped->species_id, ['scientific_name' => 'Nypa renamed'])->assertConflict();
+        $this->assertDatabaseCount('mangrove_species', 2);
+    }
 }
