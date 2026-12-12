@@ -43,4 +43,10 @@ class MangroveSpecies extends Model
     {
         return $this->hasMany(GroundTruthTreeRecord::class, 'species_id', 'species_id');
     }
+
+    public function growthModels(): HasMany
+    {
+        return $this->hasMany(SpeciesGrowthModel::class, 'species_id', 'species_id')
+            ->orderByDesc('is_active')->orderBy('model_name')->orderBy('growth_model_id');
+    }
 }

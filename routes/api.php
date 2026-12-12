@@ -181,6 +181,8 @@ use App\Http\Middleware\EnsureActiveIdentity;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
+    require __DIR__.'/species.php';
+
     // [SYS-01] GET /api/v1/health
     Route::get('/health', HealthController::class);
 
