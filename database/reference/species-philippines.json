@@ -9,7 +9,7 @@
       "fields": {
         "local_name": "lagiwliw",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine field guide illustrates this taxon alongside two other Acanthus species. Local names also apply to other members of the genus.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine field guide illustrates this taxon alongside two other Acanthus species. Local names also apply to other members of the genus.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Samar. The same table gives the name Tigbau.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -29,7 +29,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/583963227/large.jpg",
           "observation_url": "https://www.inaturalist.org/observations/322773712"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "242ccf36c047564b93997ba7e044918081d3c4023b0ba51ae731c3c2c0bef592",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Acanthus ilicifolius",
@@ -40,7 +42,7 @@
       "fields": {
         "local_name": "lagiwliw",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide illustrates the leaves and flowers of this mangrove shrub alongside related Acanthus species.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide illustrates the leaves and flowers of this mangrove shrub alongside related Acanthus species.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Cebu, Southern Leyte, and Negros Oriental. The same table gives the names Tigbau and diluiario.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -60,7 +62,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/78916015/large.jpg",
           "observation_url": "https://www.inaturalist.org/observations/49708176"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "57e43cef8ff9ab2f8675d0639d4b6627203838780e44fc83554bbfa25e58d592",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Acanthus volubilis",
@@ -73,7 +77,24 @@
         "common_name": null,
         "description": "## Identification\n\nUse the Acanthus plate in the field guide for comparison with A. ebracteatus and A. ilicifolius. The local names on this plate apply to the genus.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "acanthus-volubilis-voucher.jpg",
+          "sha256": "18613297f1598f6b24e79a1406b65e0a37bce896fed29d9c05a12c95bb2d7f52",
+          "description": "Photograph of a preserved herbarium specimen from Thailand, voucher L.2830125",
+          "structure": "other",
+          "photographer": "Naturalis Biodiversity Center",
+          "copyright_holder": "Naturalis Biodiversity Center",
+          "source_url": "https://www.gbif.org/occurrence/2514629815",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "attribution": "Naturalis Biodiversity Center, voucher L.2830125, CC0 1.0. Unchanged herbarium photograph.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://medialib.naturalis.nl/file/id/L.2830125/format/large"
+        }
+      ]
     },
     {
       "scientific_name": "Acrostichum aureum",
@@ -84,7 +105,7 @@
       "fields": {
         "local_name": "palaypay",
         "common_name": null,
-        "description": "## Identification\n\nThe field guide distinguishes this mangrove fern by the blunt tips of its leaf divisions.\n\n## Taxonomy\n\nFamily Pteridaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe field guide distinguishes this mangrove fern by the blunt tips of its leaf divisions.\n\n## Taxonomy\n\nFamily Pteridaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Samar, and Southern Leyte. The same table gives the name Lagolo.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -104,7 +125,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/463854943/large.jpeg",
           "observation_url": "https://www.inaturalist.org/observations/258523094"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "facc099c69cd762c0cd48d99942a74f3a0e267f06e40ce3e90eb0b4531246014",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Acrostichum speciosum",
@@ -146,7 +169,7 @@
       "fields": {
         "local_name": "saging-saging",
         "common_name": null,
-        "description": "## Identification\n\nThe curved fruits distinguish this species from the straight-fruited Aegiceras floridum in the Philippine field guide.\n\n## Taxonomy\n\nFamily Primulaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe curved fruits distinguish this species from the straight-fruited Aegiceras floridum in the Philippine field guide.\n\n## Taxonomy\n\nFamily Primulaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Samar, Leyte, Southern Leyte, and Negros Oriental. The same table gives the name Saging-saging.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -165,7 +188,9 @@
           "accessed_on": "2026-12-12",
           "is_cover": true
         }
-      ]
+      ],
+      "description_supersedes_sha256": "035ea8053449313f1fac9c0678ee308b4f0f56ec30460f7848573bfc698e17d7",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Aegiceras floridum",
@@ -176,9 +201,28 @@
       "fields": {
         "local_name": "tinduk-tindukan",
         "common_name": null,
-        "description": "## Identification\n\nCompare the straight fruits with the curved fruits of Aegiceras corniculatum. Philippine local names can overlap between the two taxa.\n\n## Taxonomy\n\nFamily Primulaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nCompare the straight fruits with the curved fruits of Aegiceras corniculatum. Philippine local names can overlap between the two taxa.\n\n## Taxonomy\n\nFamily Primulaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, and Southern Leyte. The same table gives the name Tinduk-tindukan.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "description_supersedes_sha256": "352956fd9adc0e7af88ebd24b86a4f5f413266a4386faf47364248fb50f26e8b",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114",
+      "photos": [
+        {
+          "local_file": "aegiceras-floridum-voucher.jpg",
+          "sha256": "4bac0546ab5d6ec8bc599c887b352bee974695380c1d3bf13bc15b639dd6d708",
+          "description": "Photograph of a preserved herbarium specimen from Philippines, voucher L.4159329",
+          "structure": "other",
+          "photographer": "Naturalis Biodiversity Center",
+          "copyright_holder": "Naturalis Biodiversity Center",
+          "source_url": "https://www.gbif.org/occurrence/2515134998",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "attribution": "Naturalis Biodiversity Center, voucher L.4159329, CC0 1.0. Unchanged herbarium photograph.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://medialib.naturalis.nl/file/id/L.4159329/format/large"
+        }
+      ]
     },
     {
       "scientific_name": "Avicennia alba",
@@ -189,7 +233,7 @@
       "fields": {
         "local_name": "bungalon",
         "common_name": null,
-        "description": "## Identification\n\nCompare the leaf, flower and fruit photographs in the Philippine field guide with other Avicennia entries. Bungalon is used for several members of the genus.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nCompare the leaf, flower and fruit photographs in the Philippine field guide with other Avicennia entries. Bungalon is used for several members of the genus.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Samar, Leyte, Southern Leyte, and Negros Oriental. The same table gives the name Bungalon puti.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -208,7 +252,9 @@
           "accessed_on": "2026-12-12",
           "is_cover": true
         }
-      ]
+      ],
+      "description_supersedes_sha256": "a2fd6e8404c412e0004ad3a4dc645b8aa17cba10a2a126922eae98e00e2c77a4",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Avicennia marina",
@@ -219,7 +265,7 @@
       "fields": {
         "local_name": "bungalon",
         "common_name": "Grey mangrove",
-        "description": "## Identification\n\nThe guide records bungalon, apiapi and miapi as local names used for multiple Avicennia species. Use the photographed leaves and fruit for comparison.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe guide records bungalon, apiapi and miapi as local names used for multiple Avicennia species. Use the photographed leaves and fruit for comparison.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Samar, Leyte, Southern Leyte, and Negros Oriental. The same table gives the names Bungalon and piapi.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -238,7 +284,9 @@
           "accessed_on": "2026-12-12",
           "is_cover": true
         }
-      ]
+      ],
+      "description_supersedes_sha256": "7e8cd759fd46751646d68fc944050b70b806799e80498002cd975a8c820dcc02",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Avicennia officinalis",
@@ -249,7 +297,7 @@
       "fields": {
         "local_name": "apiapi",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide pairs field photographs with leaves and fruit for genus-level comparison. Names such as apiapi and miapi are shared among species.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide pairs field photographs with leaves and fruit for genus-level comparison. Names such as apiapi and miapi are shared among species.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Samar, Southern Leyte, and Negros Oriental. The same table gives the name Api-api.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -268,7 +316,9 @@
           "accessed_on": "2026-12-12",
           "is_cover": true
         }
-      ]
+      ],
+      "description_supersedes_sha256": "ef3a7d6ef46f7e303a73cf22401dd8aa9d6f7ac6c5b24ba68e544d13f0fca576",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Avicennia marina var. rumphiana",
@@ -281,7 +331,7 @@
       "fields": {
         "local_name": "miapi",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide uses the name Avicennia rumphiana and highlights the hair on the brownish underside of the leaves and on the fruit. Kew accepts the taxon at varietal rank.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide uses the name Avicennia rumphiana and highlights the hair on the brownish underside of the leaves and on the fruit. Kew accepts the taxon at varietal rank.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Samar. The table uses the name Avicennia rumphiana. The same table gives the names Api-api and Miapi.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -301,7 +351,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/583963290/large.jpg",
           "observation_url": "https://www.inaturalist.org/observations/322773722"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "2d4e37e0a4d2e30ac5cce8f36e6a0b6199822b337f2b9d38207b7f29e5561c6c",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Brownlowia tersa",
@@ -314,7 +366,24 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide illustrates the whole plant and diagnostic parts. The guide uses the older family name Tiliaceae. GBIF places the taxon in Malvaceae.\n\n## Taxonomy\n\nFamily Malvaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "brownlowia-tersa-voucher.jpg",
+          "sha256": "fd06a48564726de12c48caea68207917252b118e4778d822ffb34ea2eda0efda",
+          "description": "Photograph of a preserved herbarium specimen from Philippines, voucher L.4220043",
+          "structure": "other",
+          "photographer": "Naturalis Biodiversity Center",
+          "copyright_holder": "Naturalis Biodiversity Center",
+          "source_url": "https://www.gbif.org/occurrence/2516983010",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "attribution": "Naturalis Biodiversity Center, voucher L.4220043, CC0 1.0. Unchanged herbarium photograph.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://medialib.naturalis.nl/file/id/L.4220043/format/large"
+        }
+      ]
     },
     {
       "scientific_name": "Bruguiera cylindrica",
@@ -325,7 +394,7 @@
       "fields": {
         "local_name": "pototan",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide illustrates this species in its Bruguiera comparison. Compare reproductive structures across the genus because pototan and busain can refer to more than one species.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide illustrates this species in its Bruguiera comparison. Compare reproductive structures across the genus because pototan and busain can refer to more than one species.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Leyte, and Negros Oriental. The same table gives the name Pototan lalake.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -345,7 +414,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/79105375/large.jpg",
           "observation_url": "https://www.inaturalist.org/observations/49824424"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "e6941a5a455a608d82e72fafd809bf27f9b64b77cd4cc9e622010815710b9c3a",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Bruguiera gymnorhiza",
@@ -358,7 +429,7 @@
       "fields": {
         "local_name": "busain",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide spells the name Bruguiera gymnorrhiza. Kew accepts Bruguiera gymnorhiza. The field plate illustrates the habit and reproductive parts.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide spells the name Bruguiera gymnorrhiza. Kew accepts Bruguiera gymnorhiza. The field plate illustrates the habit and reproductive parts.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Samar, and Negros Oriental. The table uses the name Bruguiera gymnorrhiza. The same table gives the name Busain.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -377,7 +448,9 @@
           "accessed_on": "2026-12-12",
           "is_cover": true
         }
-      ]
+      ],
+      "description_supersedes_sha256": "f6f03306180f1bb6c056f8f79cce91c533b7d184018f0e8f24031f85aeba34b3",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Bruguiera parviflora",
@@ -388,7 +461,7 @@
       "fields": {
         "local_name": "langarai",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine field guide documents langarai and illustrates the leaves and reproductive parts in the genus comparison.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine field guide documents langarai and illustrates the leaves and reproductive parts in the genus comparison.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol and Samar. The same table gives the name Langarai.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -408,7 +481,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/139443614/large.jpeg",
           "observation_url": "https://www.inaturalist.org/observations/84812375"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "cc758acf07234e89369cf8b6ab4ec1344bd9cf818bbf758ac45fa69fa1c5adeb",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Bruguiera sexangula",
@@ -419,7 +494,7 @@
       "fields": {
         "local_name": "pototan",
         "common_name": null,
-        "description": "## Identification\n\nConsult the species plate alongside B. cylindrica and B. gymnorhiza. The local name pototan appears for more than one Bruguiera species.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nConsult the species plate alongside B. cylindrica and B. gymnorhiza. The local name pototan appears for more than one Bruguiera species.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Samar, and Negros Oriental. The same table gives the name Pototan babae.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -438,7 +513,9 @@
           "accessed_on": "2026-12-12",
           "is_cover": true
         }
-      ]
+      ],
+      "description_supersedes_sha256": "a7b5de53e03259a913252986a339b2ce052e5e53ddc5a05318c0658901c9dc44",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Camptostemon philippinensis",
@@ -449,7 +526,7 @@
       "fields": {
         "local_name": "gapas-gapas",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide illustrates this taxon as gapas-gapas. The older guide uses Bombacaceae. GBIF places the species in Malvaceae.\n\n## Taxonomy\n\nFamily Malvaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide illustrates this taxon as gapas-gapas. The older guide uses Bombacaceae. GBIF places the species in Malvaceae.\n\n## Taxonomy\n\nFamily Malvaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Leyte and Southern Leyte. The table uses the name Camptostemon philippinense. The same table gives the name Gapas-gapas.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -469,7 +546,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/50682749/large.jpg",
           "observation_url": "https://www.inaturalist.org/observations/32322085"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "8739591f1056bf4bf9acd47d32661b362b8ff9b6fe31167c4153cd4f8d468a5d",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Ceriops zippeliana",
@@ -511,7 +590,7 @@
       "fields": {
         "local_name": "tungog",
         "common_name": null,
-        "description": "## Identification\n\nTungog and tangal are recorded in the Philippine guide. Compare the Ceriops photo plates where local names or canopy habit are insufficient.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nTungog and tangal are recorded in the Philippine guide. Compare the Ceriops photo plates where local names or canopy habit are insufficient.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Samar, Leyte, Southern Leyte, and Negros Oriental. The same table gives the names Tangal and tungog.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -530,7 +609,9 @@
           "accessed_on": "2026-12-12",
           "is_cover": true
         }
-      ]
+      ],
+      "description_supersedes_sha256": "c2eabb49422b9b42e5eb970303bc099f6c8c7282229a732fc3e8baa5bc4ba7a4",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Excoecaria agallocha",
@@ -541,7 +622,7 @@
       "fields": {
         "local_name": "buta-buta",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine field guide illustrates male flowers, female flowers and fruit separately, and draws attention to the milky sap.\n\n## Taxonomy\n\nFamily Euphorbiaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine field guide illustrates male flowers, female flowers and fruit separately, and draws attention to the milky sap.\n\n## Taxonomy\n\nFamily Euphorbiaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Samar, Southern Leyte, and Negros Oriental. The same table gives the names Buta-buta and alipata.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -561,7 +642,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/79295280/large.jpg",
           "observation_url": "https://www.inaturalist.org/observations/49942020"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "bbe15d13eb55e4559a70c7a23112b9aa073571e45594aa6fe219d3c8cba46211",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Heritiera littoralis",
@@ -572,7 +655,7 @@
       "fields": {
         "local_name": "dungon",
         "common_name": null,
-        "description": "## Identification\n\nThe field guide draws attention to the light-coloured leaf underside and illustrates the species' fruit.\n\n## Taxonomy\n\nFamily Malvaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe field guide draws attention to the light-coloured leaf underside and illustrates the species' fruit.\n\n## Taxonomy\n\nFamily Malvaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Southern Leyte, and Negros Oriental. The same table gives the name Dungon late.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -592,7 +675,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/250061526/large.jpeg",
           "observation_url": "https://www.inaturalist.org/observations/145565386"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "0395bd9077e24ce63d74db48b6e8beecf163f6b03a0be566b0c0c9f50d4faefa",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Kandelia candel",
@@ -634,7 +719,7 @@
       "fields": {
         "local_name": "tabao",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide illustrates the flowering parts used to compare this species with Lumnitzera racemosa. Tabao and culasi can be shared between the two.\n\n## Taxonomy\n\nFamily Combretaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide illustrates the flowering parts used to compare this species with Lumnitzera racemosa. Tabao and culasi can be shared between the two.\n\n## Taxonomy\n\nFamily Combretaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Samar, Southern Leyte, and Negros Oriental. The same table gives the name Tabau.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -654,7 +739,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/502775174/large.jpeg",
           "observation_url": "https://www.inaturalist.org/observations/279959919"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "1284c1383a96ced7f10bc1c1c31d1a0a2ac1d8b4e1638877996d298a1287e0a8",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Lumnitzera racemosa",
@@ -665,7 +752,7 @@
       "fields": {
         "local_name": "culasi",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide presents this species alongside Lumnitzera littorea. Use the flowering structures and the illustrated specimen when separating the taxa.\n\n## Taxonomy\n\nFamily Combretaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide presents this species alongside Lumnitzera littorea. Use the flowering structures and the illustrated specimen when separating the taxa.\n\n## Taxonomy\n\nFamily Combretaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Southern Leyte, and Negros Oriental. The same table gives the names Kulasi, sagasa, and baras-baras.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -685,7 +772,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/54550827/large.jpg",
           "observation_url": "https://www.inaturalist.org/observations/34647494"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "7af8972323274977206c2052cb46148ee5c2329d9a3c5ce168a9d8cf3684ea31",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Nypa fruticans",
@@ -698,7 +787,7 @@
       "fields": {
         "local_name": "nipa",
         "common_name": "Nipa palm",
-        "description": "## Identification\n\nThis mangrove palm bears large pinnate fronds and compact heads of fruits. Nipa and sasa are the local names in the Philippine field guide.\n\n## Taxonomy\n\nFamily Arecaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThis mangrove palm bears large pinnate fronds and compact heads of fruits. Nipa and sasa are the local names in the Philippine field guide.\n\n## Taxonomy\n\nFamily Arecaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Samar, Leyte, Southern Leyte, and Negros Oriental. The same table gives the names Nipa and sasa.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -717,7 +806,9 @@
           "is_cover": true,
           "download_url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Nypa_fruticans_fruit.jpg"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "26053f25d481b328ee8784c7ce059d61a3b9c853d4760b7dc5d830bc9cf6607b",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Osbornia octodonta",
@@ -728,7 +819,7 @@
       "fields": {
         "local_name": "tawalis",
         "common_name": null,
-        "description": "## Identification\n\nTawalis and bunot-bunot are recorded in the Philippine guide. Its plate shows the plant and parts used for comparison.\n\n## Taxonomy\n\nFamily Myrtaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nTawalis and bunot-bunot are recorded in the Philippine guide. Its plate shows the plant and parts used for comparison.\n\n## Taxonomy\n\nFamily Myrtaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Samar, Southern Leyte, and Negros Oriental. The same table gives the names Taualis and tualis.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -748,7 +839,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/25207550/large.jpeg",
           "observation_url": "https://www.inaturalist.org/observations/16708717"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "bd2b2fe964473eeea5703ad12a7b5d6253b55dd0e567778843a41c4f8e17d062",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Pemphis acidula",
@@ -759,7 +852,7 @@
       "fields": {
         "local_name": "bantigi",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide records bantigi and illustrates the small leaves and reproductive structures.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide records bantigi and illustrates the small leaves and reproductive structures.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, and Southern Leyte. The same table gives the name Bantigi.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -779,7 +872,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/64818754/large.jpeg",
           "observation_url": "https://www.inaturalist.org/observations/40884390"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "4e18a6f0ea8b34d5f49c1dc49df7f07ef1b52daa413c097f5854d25e64259eb4",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Rhizophora apiculata",
@@ -790,7 +885,7 @@
       "fields": {
         "local_name": "bakhaw lalaki",
         "common_name": null,
-        "description": "## Identification\n\nCompare the leaves and reproductive structures in the Philippine guide with the nearby R. mucronata and R. stylosa plates. The guide uses the local name bakhaw lalaki.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nCompare the leaves and reproductive structures in the Philippine guide with the nearby R. mucronata and R. stylosa plates. The guide uses the local name bakhaw lalaki.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Samar, Southern Leyte, and Negros Oriental. The same table gives the name Bakauan lalake.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -809,7 +904,9 @@
           "accessed_on": "2026-12-12",
           "is_cover": true
         }
-      ]
+      ],
+      "description_supersedes_sha256": "32c6de0531774e3e84b922f00d81c071447735b419872146faed9a400d2b40e1",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Rhizophora mucronata",
@@ -820,7 +917,7 @@
       "fields": {
         "local_name": "bakhaw babae",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine plate illustrates the tree and its reproductive structures. The local name bakhaw babae distinguishes this entry in the guide.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine plate illustrates the tree and its reproductive structures. The local name bakhaw babae distinguishes this entry in the guide.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Samar, Leyte, Southern Leyte, and Negros Oriental. The same table gives the name Bakauan babae.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -839,7 +936,9 @@
           "accessed_on": "2026-12-12",
           "is_cover": true
         }
-      ]
+      ],
+      "description_supersedes_sha256": "5e4891f809bfd815479010c3dcf7071a412e35d9a1370033dbc6eec99c7154a0",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Rhizophora stylosa",
@@ -850,7 +949,7 @@
       "fields": {
         "local_name": "bakhaw bato",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide records bakhaw bato. Compare the flowers and propagules with the other Rhizophora species in the adjacent plates.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide records bakhaw bato. Compare the flowers and propagules with the other Rhizophora species in the adjacent plates.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Samar, Leyte, Southern Leyte, and Negros Oriental. The same table gives the names Bakauan bato and bankau.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -870,7 +969,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/745857156/large.jpg",
           "observation_url": "https://www.inaturalist.org/observations/406004866"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "2b24ef32508d3999c575c4a3c56353bd869b3c54933490d53f57dcaf2247a837",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Scyphiphora hydrophylacea",
@@ -883,7 +984,7 @@
       "fields": {
         "local_name": "nilad",
         "common_name": null,
-        "description": "## Identification\n\nThe field guide documents nilad under the spelling Scyphiphora hydrophyllacea. The GBIF backbone uses Scyphiphora hydrophylacea.\n\n## Taxonomy\n\nFamily Rubiaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe field guide documents nilad under the spelling Scyphiphora hydrophyllacea. The GBIF backbone uses Scyphiphora hydrophylacea.\n\n## Taxonomy\n\nFamily Rubiaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Samar, and Negros Oriental. The same table gives the name Nilad.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -903,7 +1004,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/79003563/large.jpg",
           "observation_url": "https://www.inaturalist.org/observations/49763035"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "05c23d543aa7276a23986ebc8bda3c084d2156e5693b91bdcb2354964393327c",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Sonneratia alba",
@@ -914,7 +1017,7 @@
       "fields": {
         "local_name": "pagatpat",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide records pagatpat. Compare the flower and fruit illustrations with Sonneratia caseolaris and S. ovata.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide records pagatpat. Compare the flower and fruit illustrations with Sonneratia caseolaris and S. ovata.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Samar, Leyte, Southern Leyte, and Negros Oriental. The same table gives the name Pagatpat.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -934,7 +1037,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/77827540/large.jpg",
           "observation_url": "https://www.inaturalist.org/observations/49033351"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "166d526178ebdc0b95490aae699dc1e91506ce2f593c1d4e750bbafacb58cd1b",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Sonneratia caseolaris",
@@ -945,7 +1050,7 @@
       "fields": {
         "local_name": "pedada",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide illustrates this species' flowers and fruit. Pedada is shared with the S. ovata entry in the same guide.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide illustrates this species' flowers and fruit. Pedada is shared with the S. ovata entry in the same guide.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Southern Leyte, and Negros Oriental. The same table gives the name Pedada.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -965,7 +1070,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/367231987/large.jpeg",
           "observation_url": "https://www.inaturalist.org/observations/207602943"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "d27122bb3b405cd412cdd10ee6465ecd2b51e2e0239d9fbbb80f5748ddaac80c",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Sonneratia ovata",
@@ -976,7 +1083,7 @@
       "fields": {
         "local_name": "pedada",
         "common_name": null,
-        "description": "## Identification\n\nThe field guide documents pedada and presents this species beside Sonneratia caseolaris for direct comparison.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe field guide documents pedada and presents this species beside Sonneratia caseolaris for direct comparison.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol and Southern Leyte. The same table gives the name Pagatpat baye.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -996,7 +1103,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/343387108/large.jpeg",
           "observation_url": "https://www.inaturalist.org/observations/195223742"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "b3aa34b26c44456bfc520f0e16ced4eb6cee4febe41abe9f03f6dde6adece0e2",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Xylocarpus granatum",
@@ -1007,7 +1116,7 @@
       "fields": {
         "local_name": "tabigi",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine guide records tabigi and shows the leaves and fruit for comparison with Xylocarpus moluccensis.\n\n## Taxonomy\n\nFamily Meliaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine guide records tabigi and shows the leaves and fruit for comparison with Xylocarpus moluccensis.\n\n## Taxonomy\n\nFamily Meliaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Cebu, Samar, Leyte, Southern Leyte, and Negros Oriental. The same table gives the name Tabigi.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -1027,7 +1136,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/752743381/large.jpg",
           "observation_url": "https://www.inaturalist.org/observations/409398913"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "fd5c98703d2cf10d94de9aedb5a6f747fd077fbdc58f13e84909871b3aa4f6a0",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     },
     {
       "scientific_name": "Xylocarpus moluccensis",
@@ -1038,7 +1149,7 @@
       "fields": {
         "local_name": "piag-ao",
         "common_name": null,
-        "description": "## Identification\n\nThe Philippine plate records piag-ao. Compare the foliage and fruit with the adjacent Xylocarpus granatum entry.\n\n## Taxonomy\n\nFamily Meliaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "description": "## Identification\n\nThe Philippine plate records piag-ao. Compare the foliage and fruit with the adjacent Xylocarpus granatum entry.\n\n## Taxonomy\n\nFamily Meliaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.\n\n## Visayas records\n\nThe regional synthesis lists this taxon in Bohol, Samar, Southern Leyte, and Negros Oriental. The same table gives the name Piag-ao.",
         "typical_growth_rate_cm_per_year": null
       },
       "photos": [
@@ -1058,7 +1169,9 @@
           "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/220048807/large.jpg",
           "observation_url": "https://www.inaturalist.org/observations/129483589"
         }
-      ]
+      ],
+      "description_supersedes_sha256": "d0c24cc371feca0a0d0a0f4eefd25f47a1d5eb68fd3d9732f469a8ee06c4d22d",
+      "regional_source_url": "https://mangroveecology.com/wp-content/uploads/2019/03/mangrove-summit-proceedings-central-and-eastern-visayas_final_for-web.pdf#page=114"
     }
   ]
 }

@@ -152,30 +152,39 @@ class SpeciesReferenceTest extends TestCase
         $manager = $this->apiIdentity(['results.read', 'species.manage']);
         $existing = MangroveSpecies::create(['scientific_name' => 'Fixture legacy', 'description' => 'Reviewed notes.', 'is_active' => false]);
         $placeholder = MangroveSpecies::create(['scientific_name' => 'Fixture automatic', 'description' => 'QA reference mangrove species.']);
+        $verified = MangroveSpecies::create(['scientific_name' => 'Fixture verified', 'description' => 'Earlier reference notes.', 'is_active' => false]);
         $record = [
             'taxonomy_url' => 'https://example.test/taxonomy', 'field_source_url' => 'https://example.test/guide',
             'accessed_on' => '2026-12-12', 'fields' => ['common_name' => 'Fixture name', 'description' => 'Imported notes.'],
         ];
         $path = tempnam(sys_get_temp_dir(), 'species-test-');
+        $revision = [
+            'description_supersedes_sha256' => hash('sha256', 'Earlier reference notes.'),
+            'regional_source_url' => 'https://example.test/regional',
+        ];
         file_put_contents($path, json_encode(['species' => [
-            $record + ['scientific_name' => 'Fixture accepted', 'aliases' => ['Fixture legacy']],
+            $record + $revision + ['scientific_name' => 'Fixture accepted', 'aliases' => ['Fixture legacy']],
             $record + ['scientific_name' => 'Fixture new'],
             $record + ['scientific_name' => 'Fixture automatic'],
+            $record + $revision + ['scientific_name' => 'Fixture verified'],
         ]], JSON_THROW_ON_ERROR));
         try {
             $this->artisan('species:import', ['--manifest' => $path, '--dry-run' => true])->assertSuccessful();
-            $this->assertDatabaseCount('mangrove_species', 2);
+            $this->assertDatabaseCount('mangrove_species', 3);
+            $this->assertSame('Earlier reference notes.', $verified->refresh()->description);
             $this->artisan('species:import', ['--manifest' => $path, '--actor' => $manager['actor_id']])->assertSuccessful();
             $this->assertDatabaseHas('mangrove_species', [
                 'species_id' => $existing->species_id, 'scientific_name' => 'Fixture legacy', 'is_active' => false,
                 'description' => 'Reviewed notes.', 'common_name' => 'Fixture name',
             ]);
             $this->assertStringContainsString('Imported notes.', $placeholder->refresh()->description);
-            $this->assertDatabaseCount('mangrove_species', 3);
-            $this->assertDatabaseCount('audit_logs', 3);
+            $this->assertStringContainsString('[Regional botanical evidence](https://example.test/regional)', $verified->refresh()->description);
+            $this->assertFalse($verified->is_active);
+            $this->assertDatabaseCount('mangrove_species', 4);
+            $this->assertDatabaseCount('audit_logs', 4);
             $this->artisan('species:import', ['--manifest' => $path, '--actor' => $manager['actor_id']])->assertSuccessful();
-            $this->assertDatabaseCount('mangrove_species', 3);
-            $this->assertDatabaseCount('audit_logs', 3);
+            $this->assertDatabaseCount('mangrove_species', 4);
+            $this->assertDatabaseCount('audit_logs', 4);
         } finally {
             unlink($path);
         }

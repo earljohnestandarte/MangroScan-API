@@ -83,9 +83,9 @@ class SpeciesCatalog
     }
 
     /** Import verified fields only where the catalog has no curated value. */
-    public function mergeReference(array $fields, array $aliases, bool $dryRun, Request $request): array
+    public function mergeReference(array $fields, array $aliases, bool $dryRun, Request $request, ?string $previousDescriptionHash = null): array
     {
-        return DB::transaction(function () use ($fields, $aliases, $dryRun, $request): array {
+        return DB::transaction(function () use ($fields, $aliases, $dryRun, $request, $previousDescriptionHash): array {
             $this->lockNames();
             $names = array_map(fn (string $name): string => Str::lower(Str::squish($name)), [$fields['scientific_name'], ...$aliases]);
             $matches = MangroveSpecies::query()->whereIn(DB::raw('LOWER(scientific_name)'), $names)->lockForUpdate()->get();
@@ -99,10 +99,12 @@ class SpeciesCatalog
                 'Auto-registered dynamically from YOLO26 Instance Segmentation model classes.',
                 'QA reference mangrove species.',
             ], true);
+            $previousReference = $previousDescriptionHash !== null && is_string($record->description)
+                && hash('sha256', $record->description) === $previousDescriptionHash;
             foreach (['common_name', 'local_name', 'description', 'typical_growth_rate_cm_per_year'] as $key) {
                 $knownPlaceholder = $placeholder && ($key === 'description'
                     || ($key === 'common_name' && $record->common_name === $record->scientific_name));
-                if (filled($fields[$key] ?? null) && (blank($record->{$key}) || $knownPlaceholder)) {
+                if (filled($fields[$key] ?? null) && (blank($record->{$key}) || $knownPlaceholder || ($key === 'description' && $previousReference))) {
                     $record->{$key} = $fields[$key];
                 }
             }
@@ -126,6 +128,7 @@ class SpeciesCatalog
     private function mapped(MangroveSpecies $species): bool
     {
         $name = Str::lower($species->scientific_name);
+
         return $this->isModelLabel($name) || $this->isModelLabel(Str::before($name, ' spp.')) || $this->isModelLabel($species->common_name);
     }
 

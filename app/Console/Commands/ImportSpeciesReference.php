@@ -28,6 +28,7 @@ class ImportSpeciesReference extends Command
         $document = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
         if (! is_array($document) || ! is_array($document['species'] ?? null)) {
             $this->error('The research manifest is unreadable.');
+
             return self::FAILURE;
         }
         $dryRun = (bool) $this->option('dry-run');
@@ -36,6 +37,7 @@ class ImportSpeciesReference extends Command
         if (! $dryRun && (! $actor || $actor->status !== 'active'
             || ! in_array('species.manage', $access->rolesAndPermissions($actor)['permissions'], true))) {
             $this->error('Provide --actor with the UUID of an active species manager.');
+
             return self::FAILURE;
         }
         $request = Request::create('/species/import', 'POST');
@@ -50,6 +52,8 @@ class ImportSpeciesReference extends Command
                     'aliases.*' => ['string', 'max:150'],
                     'taxonomy_url' => ['required', 'url:https', 'max:1600'],
                     'field_source_url' => ['required', 'url:https', 'max:1600'],
+                    'regional_source_url' => ['sometimes', 'url:https', 'max:1600'],
+                    'description_supersedes_sha256' => ['sometimes', 'regex:/^[a-f0-9]{64}$/D'],
                     'accessed_on' => ['required', 'date_format:Y-m-d'],
                     'fields' => ['sometimes', 'array'],
                     'photos' => ['sometimes', 'array'],
@@ -66,9 +70,14 @@ class ImportSpeciesReference extends Command
                 unset($input['is_active']);
                 $fields = Validator::make(['scientific_name' => $name] + ($entry['fields'] ?? []), $input)->validate();
                 $fields['description'] = trim(strip_tags($fields['description'] ?? ''))."\n\n## References\n\n"
-                    ."- [Taxonomic record](".$entry['taxonomy_url'].")\n"
-                    ."- [Philippine botanical evidence](".$entry['field_source_url'].")\n";
-                [$record, $outcome] = $catalog->mergeReference($fields, $entry['aliases'] ?? [], $dryRun, $request);
+                    .'- [Taxonomic record]('.$entry['taxonomy_url'].")\n"
+                    .'- [Philippine botanical evidence]('.$entry['field_source_url'].")\n";
+                if (isset($entry['regional_source_url'])) {
+                    $fields['description'] .= '- [Regional botanical evidence]('.$entry['regional_source_url'].")\n";
+                }
+                [$record, $outcome] = $catalog->mergeReference(
+                    $fields, $entry['aliases'] ?? [], $dryRun, $request, $entry['description_supersedes_sha256'] ?? null,
+                );
                 $counts[$outcome]++;
                 $this->line($outcome.' '.$name);
                 foreach ($entry['photos'] ?? [] as $photo) {
@@ -83,6 +92,7 @@ class ImportSpeciesReference extends Command
                         $gallery = $record->species_id ? $photos->gallery($record->species_id) : ['photos' => []];
                         if (in_array($checksum, array_column($gallery['photos'], 'sha256'), true)) {
                             $counts['photos_retained']++;
+
                             continue;
                         }
                         $local = is_string($directory) ? rtrim($directory, '/\\').DIRECTORY_SEPARATOR.$file : '';
