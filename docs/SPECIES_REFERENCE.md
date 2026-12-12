@@ -4,7 +4,7 @@
 
 The Species Reference continues the current Antigravity working tree. The Web login, mission, operator, validation, analysis and spatial pages have pre-existing local edits. The API also has pre-existing changes for mission permissions, flight listing, E57 reconciliation and age provenance. The first catalog commit incorporates Antigravity's existing `SpeciesGrowthModel` model and leaves its separate active growth-model endpoint and unrelated changes in the working tree.
 
-The Web route already exists under `/environment/species` and currently opens the unavailable-endpoint page. The old context-backed service has empty listing methods. Existing validation selection reads the active species catalog through Laravel. The current application uses React and Laravel. Supabase migrations in the Web repository are historical.
+Before the species implementation, `/environment/species` opened the unavailable-endpoint page, and the old context-backed service had empty listing methods. Existing validation selection reads the active species catalog through Laravel. The current application uses React and Laravel. Supabase migrations in the Web repository are historical.
 
 ## Read API
 
@@ -18,15 +18,11 @@ The catalog design uses the restored application's typography and controls. The 
 
 The initial research source is the Philippine mangrove field guide, with the regional Panay handbook as a companion source. Treat the guides as botanical evidence and verify image redistribution separately. [Philippine field guide](https://repository.seafdec.org.ph/handle/10862/6063) · [Panay handbook](https://repository.seafdec.org.ph/handle/10862/3053)
 
-Next implement authorized mutations with UUID and reference preservation, followed by filesystem-backed photo operations, source and license verification, repeatable import, and the browser workflow.
-
 ## Mutation API
 
 The read API milestone is `ed3f71d`. `POST /api/v1/species`, `PATCH /api/v1/species/{uuid}` and `DELETE /api/v1/species/{uuid}` require `species.manage` in addition to `results.read`. Archival and restoration use the existing `is_active` flag. Permanent deletion requires an archived record and its exact scientific name in `confirm_name`. PostgreSQL foreign keys reject deletion while scientific records still refer to the UUID. Catalog writes and their audit records share the same transaction. The DCL file grants only existing table privileges.
 
 The configured development catalog contained six active rows before import. It includes legacy genus labels `Ceriops`, `Sonneratia` and `Avicennia spp.` plus three species-level names. The bundled YOLO26 checkpoint stores the foreground labels `Avicennia`, `Bruguiera`, `Ceriops`, `Nypa fruticans`, `Rhizophora` and `Sonneratia`. The remaining label is `Mangrove crown`. Most labels identify a genus. The mutation service protects names used by the current inference lookup without granting species-level model claims to every member of those genera.
-
-Next implement filesystem-backed photograph management and the catalog interface, then import verified records into the local development database.
 
 ## Photograph API and storage
 
@@ -36,7 +32,7 @@ The catalog mutation milestone is `0106a5d`. Catalog entries expose a computed `
 
 The existing Compose bind mount maps `./mangroscan-api/storage` to `/app/storage`. Back up `storage/app/private/species-reference` alongside PostgreSQL. Superseded bytes have an hour of grace and are pruned on a subsequent gallery edit. Deletion of a species requires its gallery to be empty. Run `php artisan species:photos:prune --dry-run` to inspect abandoned files or omit `--dry-run` to remove eligible files. This command locks each UUID gallery and leaves current manifest files in place.
 
-Six SQLite feature tests passed with 65 assertions, including malformed file rejection, upload, authenticated serving, attribution, replacement, cover selection and removal. Next implement the catalog UI and verified import workflow.
+The initial six SQLite feature tests passed with 65 assertions, including malformed file rejection, upload, authenticated serving, attribution, replacement, cover selection and removal.
 
 The photo milestone `0e0ccc3` was verified on the Laravel feature branch. The first reviewed media source is Bernard DUPONT's photograph of *Nypa fruticans* fruit in Sarawak, offered under CC BY-SA 2.0. The downloaded original matched the Commons SHA-1 `277ad443ab8ec2300a4e1b72a46d3b7d4523ce94`. Its SHA-256 is `e9eea30afbdd8f06be6a81c3800253babfd71c41a9b951db3ac6442fdf560362`. Its temporary copy is under `mangroscan-species-research`. [Commons file and license](https://commons.wikimedia.org/wiki/File:Nypa_fruticans_fruit.jpg) · [Kew species profile](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:668507-1)
 
@@ -59,6 +55,6 @@ The catalog protects the bundled model's foreground labels. The inference resolv
 
 The PostgreSQL before-and-after catalog snapshots matched byte for byte. They contained 59 tables, 746 columns including views, and 627 constraints. The comparison included primary keys, foreign keys, precision, nullable columns and defaults. The unchanged schema hash is `bf95edb19089111bd10bea98b72c36d374264775c13eacb7f94ba3c19f17da30`. The local catalog contained 39 records after import and retained the one existing growth model. SQLite species, YOLO reliability, validation and E57 suites passed 104 tests with 1,045 assertions and three PostgreSQL-only skips. The PostgreSQL/PostGIS run passed 107 tests and 1,056 assertions, including protective deletion after handling PostgreSQL's RESTRICT violation SQLSTATE. The subsequent focused SQLite run passed seven tests and 80 assertions, including orphan pruning.
 
-The checked-in environment's `mangroscan_backup_10_12_2026.sql` records the same nine catalog fields, UUID primary key, scientific-name unique constraint, nonnegative growth-rate check, and restricted growth-model reference. The backup was reviewed in place. The verification used the live catalog snapshots for the before-and-after comparison.
+The workspace's `mangroscan_backup_10_12_2026.sql` records the same nine catalog fields, UUID primary key, scientific-name unique constraint, nonnegative growth-rate check, and restricted growth-model reference. The before-and-after comparison used the live catalog snapshots.
 
 Four further Commons candidates have individual Creative Commons license metadata, but Commons returned HTTP 429 for both the original and documented thumbnail. These files were excluded because the image bytes could not be reviewed and checked. [Excoecaria agallocha](https://commons.wikimedia.org/wiki/File:Excoecaria_agallocha.jpg) · [Lumnitzera racemosa](https://commons.wikimedia.org/wiki/File:Lumnitzera_racemosa_%E6%AC%96%E6%9D%8E.jpg) · [Sonneratia alba](https://commons.wikimedia.org/wiki/File:Sonneratia_alba_%287204619714%29.jpg) · [Xylocarpus granatum](https://commons.wikimedia.org/wiki/File:Xylocarpus_granatum_SF26093-07.jpg).
