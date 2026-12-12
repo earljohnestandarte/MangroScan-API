@@ -1,0 +1,548 @@
+{
+  "species": [
+    {
+      "scientific_name": "Acanthus ebracteatus",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/5415454",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=6",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "lagiwliw",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine field guide illustrates this taxon alongside two other Acanthus species. Local names also apply to other members of the genus.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Acanthus ilicifolius",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/6359819",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=6",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "lagiwliw",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide illustrates the leaves and flowers of this mangrove shrub alongside related Acanthus species.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Acanthus volubilis",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/5573728",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=6",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "lagiwliw",
+        "common_name": null,
+        "description": "## Identification\n\nUse the Acanthus plate in the field guide for comparison with A. ebracteatus and A. ilicifolius. The local names on this plate apply to the genus.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Acrostichum aureum",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/2651706",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=7",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "palaypay",
+        "common_name": null,
+        "description": "## Identification\n\nThe field guide distinguishes this mangrove fern by the blunt tips of its leaf divisions.\n\n## Taxonomy\n\nFamily Pteridaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Acrostichum speciosum",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/7625586",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=7",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "palaypay",
+        "common_name": null,
+        "description": "## Identification\n\nThe field guide describes pointed, extended tips on the leaf divisions of this mangrove fern.\n\n## Taxonomy\n\nFamily Pteridaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Aegiceras corniculatum",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/3721362",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=8",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "saging-saging",
+        "common_name": null,
+        "description": "## Identification\n\nThe curved fruits distinguish this species from the straight-fruited Aegiceras floridum in the Philippine field guide.\n\n## Taxonomy\n\nFamily Primulaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      },
+      "photos": [
+        {
+          "local_file": "aegiceras-corniculatum.jpg",
+          "download_url": "https://upload.wikimedia.org/wikipedia/commons/9/97/Aegiceras_corniculatum_07681.JPG",
+          "sha256": "b6fc0f833d1b03e4da320693f115d83fb056a3058c221ce549a70806f0c3299d",
+          "description": "Curved fruits and foliage of Aegiceras corniculatum",
+          "structure": "fruit",
+          "photographer": "Vengolis",
+          "copyright_holder": "Vengolis",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Aegiceras_corniculatum_07681.JPG",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "attribution": "Aegiceras corniculatum, Vengolis, CC BY-SA 4.0. Original image.",
+          "accessed_on": "2026-12-12",
+          "is_cover": true
+        }
+      ]
+    },
+    {
+      "scientific_name": "Aegiceras floridum",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/3721351",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=9",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "tinduk-tindukan",
+        "common_name": null,
+        "description": "## Identification\n\nCompare the straight fruits with the curved fruits of Aegiceras corniculatum. Philippine local names can overlap between the two taxa.\n\n## Taxonomy\n\nFamily Primulaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Avicennia alba",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/6413459",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=10",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "bungalon",
+        "common_name": null,
+        "description": "## Identification\n\nCompare the leaf, flower and fruit photographs in the Philippine field guide with other Avicennia entries. Bungalon is used for several members of the genus.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      },
+      "photos": [
+        {
+          "local_file": "avicennia-alba.jpg",
+          "download_url": "https://upload.wikimedia.org/wikipedia/commons/8/84/Avicennia_alba.jpg",
+          "sha256": "c730499449257b501c3e5ba4351c48a6f5adbb3537e6cafee0558b40b9460aa1",
+          "description": "Fruit and foliage of Avicennia alba",
+          "structure": "fruit",
+          "photographer": "Abu Hamas",
+          "copyright_holder": "Abu Hamas",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Avicennia_alba.jpg",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "attribution": "Avicennia alba, Abu Hamas, CC BY-SA 4.0. Original image.",
+          "accessed_on": "2026-12-12",
+          "is_cover": true
+        }
+      ]
+    },
+    {
+      "scientific_name": "Avicennia marina",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/2925403",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=11",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "bungalon",
+        "common_name": "Grey mangrove",
+        "description": "## Identification\n\nThe guide records bungalon, apiapi and miapi as local names used for multiple Avicennia species. Use the photographed leaves and fruit for comparison.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      },
+      "photos": [
+        {
+          "local_file": "avicennia-marina.jpg",
+          "download_url": "https://upload.wikimedia.org/wikipedia/commons/3/32/Avicennia_marina_%28grey_mangrove%29.JPG",
+          "sha256": "013bdbaabe619fa45205139d223a651a6d0bebde312b5709ec80f1cfd7b73240",
+          "description": "Grey mangrove in Batticaloa Lagoon, Sri Lanka",
+          "structure": "whole-tree",
+          "photographer": "AntanO",
+          "copyright_holder": "AntanO",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Avicennia_marina_(grey_mangrove).JPG",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+          "attribution": "Avicennia marina, AntanO, CC BY-SA 3.0. Original image.",
+          "accessed_on": "2026-12-12",
+          "is_cover": true
+        }
+      ]
+    },
+    {
+      "scientific_name": "Avicennia officinalis",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/6413451",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=12",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "apiapi",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide pairs field photographs with leaves and fruit for genus-level comparison. Names such as apiapi and miapi are shared among species.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Avicennia marina var. rumphiana",
+      "aliases": [
+        "Avicennia rumphiana"
+      ],
+      "taxonomy_url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:77188535-1",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=13",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "miapi",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide uses the name Avicennia rumphiana and highlights the hair on the brownish underside of the leaves and on the fruit. Kew accepts the taxon at varietal rank.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Brownlowia tersa",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/4259431",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=14",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "maragomon",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide illustrates the whole plant and diagnostic parts. The guide uses the older family name Tiliaceae. GBIF places the taxon in Malvaceae.\n\n## Taxonomy\n\nFamily Malvaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Bruguiera cylindrica",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/5602619",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=15",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "pototan",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide illustrates this species in its Bruguiera comparison. Compare reproductive structures across the genus because pototan and busain can refer to more than one species.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Bruguiera gymnorhiza",
+      "aliases": [
+        "Bruguiera gymnorrhiza"
+      ],
+      "taxonomy_url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:719532-1",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=16",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "busain",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide spells the name Bruguiera gymnorrhiza. Kew accepts Bruguiera gymnorhiza. The field plate illustrates the habit and reproductive parts.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Bruguiera parviflora",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/5384934",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=17",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "langarai",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine field guide documents langarai and illustrates the leaves and reproductive parts in the genus comparison.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Bruguiera sexangula",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/6370882",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=18",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "pototan",
+        "common_name": null,
+        "description": "## Identification\n\nConsult the species plate alongside B. cylindrica and B. gymnorhiza. The local name pototan appears for more than one Bruguiera species.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Camptostemon philippinensis",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/4376375",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=19",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "gapas-gapas",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide illustrates this taxon as gapas-gapas. The older guide uses Bombacaceae. GBIF places the species in Malvaceae.\n\n## Taxonomy\n\nFamily Malvaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Ceriops zippeliana",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/3874286",
+      "field_source_url": "https://philippineplants.org/Families/Rhizophoraceae.html",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "baras-baras",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine checklist records Ceriops zippeliana and identifies Philippine usage of Ceriops decandra as a misapplication. The old field guide's baras-baras entry uses that earlier identification.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nListed for the Philippines in the Co's Digital Flora checklist.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Ceriops tagal",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/3086518",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=21",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "tungog",
+        "common_name": null,
+        "description": "## Identification\n\nTungog and tangal are recorded in the Philippine guide. Compare the Ceriops photo plates where local names or canopy habit are insufficient.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Excoecaria agallocha",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/3071702",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=22",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "buta-buta",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine field guide illustrates male flowers, female flowers and fruit separately, and draws attention to the milky sap.\n\n## Taxonomy\n\nFamily Euphorbiaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Heritiera littoralis",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/7725132",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=23",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "dungon",
+        "common_name": null,
+        "description": "## Identification\n\nThe field guide draws attention to the light-coloured leaf underside and illustrates the species' fruit.\n\n## Taxonomy\n\nFamily Malvaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Kandelia candel",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/3874179",
+      "field_source_url": "https://philjournalsci.dost.gov.ph/kandelia-candel-l-druce-a-true-native-species-in-the-philippines/",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": null,
+        "common_name": null,
+        "description": "## Identification\n\nPhilippine Journal of Science documents a native population in Baler, Aurora, and compares its leaves and fruits with Kandelia obovata. This evidence is specific to Aurora.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Lumnitzera littorea",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/5421047",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=25",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "tabao",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide illustrates the flowering parts used to compare this species with Lumnitzera racemosa. Tabao and culasi can be shared between the two.\n\n## Taxonomy\n\nFamily Combretaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Lumnitzera racemosa",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/6435171",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=26",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "culasi",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide presents this species alongside Lumnitzera littorea. Use the flowering structures and the illustrated specimen when separating the taxa.\n\n## Taxonomy\n\nFamily Combretaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Nypa fruticans",
+      "aliases": [
+        "Nipa fruticans"
+      ],
+      "taxonomy_url": "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:668507-1",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=27",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "nipa",
+        "common_name": "Nipa palm",
+        "description": "## Identification\n\nThis mangrove palm bears large pinnate fronds and compact heads of fruits. Nipa and sasa are the local names in the Philippine field guide.\n\n## Taxonomy\n\nFamily Arecaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      },
+      "photos": [
+        {
+          "local_file": "nypa-fruticans-fruit.jpg",
+          "sha256": "e9eea30afbdd8f06be6a81c3800253babfd71c41a9b951db3ac6442fdf560362",
+          "description": "Cluster of nipa palm fruit in Sarawak, Malaysia",
+          "structure": "fruit",
+          "photographer": "Bernard DUPONT",
+          "copyright_holder": "Bernard DUPONT",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Nypa_fruticans_fruit.jpg",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+          "attribution": "Nypa fruticans fruit, Bernard DUPONT, CC BY-SA 2.0. Original image.",
+          "accessed_on": "2026-12-12",
+          "is_cover": true,
+          "download_url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Nypa_fruticans_fruit.jpg"
+        }
+      ]
+    },
+    {
+      "scientific_name": "Osbornia octodonta",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/5420695",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=28",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "tawalis",
+        "common_name": null,
+        "description": "## Identification\n\nTawalis and bunot-bunot are recorded in the Philippine guide. Its plate shows the plant and parts used for comparison.\n\n## Taxonomy\n\nFamily Myrtaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Pemphis acidula",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/3188706",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=29",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "bantigi",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide records bantigi and illustrates the small leaves and reproductive structures.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Rhizophora apiculata",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/3086526",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=30",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "bakhaw lalaki",
+        "common_name": null,
+        "description": "## Identification\n\nCompare the leaves and reproductive structures in the Philippine guide with the nearby R. mucronata and R. stylosa plates. The guide uses the local name bakhaw lalaki.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Rhizophora mucronata",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/3086527",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=31",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "bakhaw babae",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine plate illustrates the tree and its reproductive structures. The local name bakhaw babae distinguishes this entry in the guide.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Rhizophora stylosa",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/3874022",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=32",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "bakhaw bato",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide records bakhaw bato. Compare the flowers and propagules with the other Rhizophora species in the adjacent plates.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Scyphiphora hydrophylacea",
+      "aliases": [
+        "Scyphiphora hydrophyllacea"
+      ],
+      "taxonomy_url": "https://www.gbif.org/species/3846350",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=33",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "nilad",
+        "common_name": null,
+        "description": "## Identification\n\nThe field guide documents nilad under the spelling Scyphiphora hydrophyllacea. The GBIF backbone uses Scyphiphora hydrophylacea.\n\n## Taxonomy\n\nFamily Rubiaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Sonneratia alba",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/5406998",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=34",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "pagatpat",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide records pagatpat. Compare the flower and fruit illustrations with Sonneratia caseolaris and S. ovata.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Sonneratia caseolaris",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/5635606",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=35",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "pedada",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide illustrates this species' flowers and fruit. Pedada is shared with the S. ovata entry in the same guide.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Sonneratia ovata",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/5635568",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=36",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "pedada",
+        "common_name": null,
+        "description": "## Identification\n\nThe field guide documents pedada and presents this species beside Sonneratia caseolaris for direct comparison.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Xylocarpus granatum",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/3190517",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=37",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "tabigi",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine guide records tabigi and shows the leaves and fruit for comparison with Xylocarpus moluccensis.\n\n## Taxonomy\n\nFamily Meliaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    },
+    {
+      "scientific_name": "Xylocarpus moluccensis",
+      "aliases": [],
+      "taxonomy_url": "https://www.gbif.org/species/3190516",
+      "field_source_url": "https://www.forestfoundation.ph/wp-content/uploads/2025/01/Field-Guide-to-Philippine-Mangroves.pdf#page=38",
+      "accessed_on": "2026-12-12",
+      "fields": {
+        "local_name": "piag-ao",
+        "common_name": null,
+        "description": "## Identification\n\nThe Philippine plate records piag-ao. Compare the foliage and fruit with the adjacent Xylocarpus granatum entry.\n\n## Taxonomy\n\nFamily Meliaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
+        "typical_growth_rate_cm_per_year": null
+      }
+    }
+  ]
+}

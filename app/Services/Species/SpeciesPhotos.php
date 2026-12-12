@@ -64,6 +64,14 @@ class SpeciesPhotos
                 $record = MangroveSpecies::query()->lockForUpdate()->findOrFail($species);
                 $previous = $this->read($folder);
                 $manifest = $previous;
+                if ($action === 'import' && $image !== null) {
+                    $checksum = hash_file('sha256', $image->getPathname());
+                    foreach ($manifest['photos'] as $stored) {
+                        if ($stored['sha256'] === $checksum) {
+                            return $stored;
+                        }
+                    }
+                }
                 $photoId = $id ?? (string) Str::uuid();
                 $existing = $previous['photos'][$photoId] ?? null;
                 abort_if($id !== null && $existing === null, 404);

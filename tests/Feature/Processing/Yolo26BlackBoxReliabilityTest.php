@@ -3,6 +3,7 @@
 namespace Tests\Feature\Processing;
 
 use App\Models\User;
+use App\Models\MangroveSpecies;
 use App\Services\Processing\ProcessingJobExecutionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -21,6 +22,9 @@ class Yolo26BlackBoxReliabilityTest extends TestCase
     {
         Storage::fake('local');
         $graph = $this->createGraph();
+        $reference = MangroveSpecies::create(['scientific_name' => 'Rhizophora apiculata']);
+        $genus = MangroveSpecies::create(['scientific_name' => 'Avicennia spp.']);
+        MangroveSpecies::firstOrCreate(['scientific_name' => 'Avicennia marina']);
         Storage::disk('local')->put($graph['storage_key'], 'fake-jpeg-bytes');
 
         // Default CONF_THRESHOLD is 0.65:
@@ -40,7 +44,7 @@ class Yolo26BlackBoxReliabilityTest extends TestCase
                         'bbox_normalized' => ['x1' => 0.01, 'y1' => 0.02, 'x2' => 0.11, 'y2' => 0.14],
                         'segmentation_polygon' => [[10, 20], [110, 20], [110, 140], [10, 140]],
                         'confidence' => 0.88,
-                        'species_name' => 'Rhizophora',
+                        'class_name' => 'Rhizophora',
                         'class_id' => 5,
                         'requires_manual_verification' => false,
                     ],
@@ -48,7 +52,7 @@ class Yolo26BlackBoxReliabilityTest extends TestCase
                         'bbox' => ['x1' => 150, 'y1' => 20, 'x2' => 240, 'y2' => 130],
                         'segmentation_polygon' => [[150, 20], [240, 20], [240, 130], [150, 130]],
                         'confidence' => 0.65,
-                        'species_name' => 'Avicennia',
+                        'class_name' => 'Avicennia',
                         'class_id' => 0,
                         'requires_manual_verification' => false,
                     ],
@@ -56,7 +60,7 @@ class Yolo26BlackBoxReliabilityTest extends TestCase
                         'bbox' => ['x1' => 300, 'y1' => 40, 'x2' => 410, 'y2' => 150],
                         'segmentation_polygon' => [[300, 40], [410, 40], [410, 150], [300, 150]],
                         'confidence' => 0.64,
-                        'species_name' => 'Ceriops',
+                        'class_name' => 'Ceriops',
                         'class_id' => 2,
                         'requires_manual_verification' => true,
                     ],
@@ -90,6 +94,9 @@ class Yolo26BlackBoxReliabilityTest extends TestCase
             ->get();
 
         $this->assertCount(3, $observations);
+        $this->assertNotSame($reference->species_id, $observations[0]->final_species_id);
+        $this->assertDatabaseHas('mangrove_species', ['species_id' => $observations[0]->final_species_id, 'scientific_name' => 'Rhizophora']);
+        $this->assertSame($genus->species_id, $observations[1]->final_species_id);
         foreach ($observations as $obs) {
             $this->assertGreaterThanOrEqual(0.0, (float) $obs->detection_confidence);
             $this->assertLessThanOrEqual(1.0, (float) $obs->detection_confidence);

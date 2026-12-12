@@ -37,3 +37,24 @@ The catalog mutation milestone is `0106a5d`. Catalog entries expose a computed `
 The existing Compose bind mount maps `./mangroscan-api/storage` to `/app/storage`. Back up `storage/app/private/species-reference` alongside PostgreSQL. Superseded bytes have an hour of grace and are pruned on a subsequent gallery edit. Deletion of a species requires its gallery to be empty. A dedicated maintenance operation for abandoned galleries remains to be implemented.
 
 Six SQLite feature tests passed with 65 assertions, including malformed file rejection, upload, authenticated serving, attribution, replacement, cover selection and removal. Next implement the catalog UI and verified import workflow.
+
+The photo milestone `0e0ccc3` was verified on the Laravel feature branch. The first reviewed media source is Bernard DUPONT's photograph of *Nypa fruticans* fruit in Sarawak, offered under CC BY-SA 2.0. The downloaded original matched the Commons SHA-1 `277ad443ab8ec2300a4e1b72a46d3b7d4523ce94`. Its SHA-256 is `e9eea30afbdd8f06be6a81c3800253babfd71c41a9b951db3ac6442fdf560362`. Its temporary copy is under `mangroscan-species-research`. [Commons file and license](https://commons.wikimedia.org/wiki/File:Nypa_fruticans_fruit.jpg) · [Kew species profile](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:668507-1)
+
+The Philippine guide and GBIF name matches revealed two important taxonomic differences. The guide's Philippine `Ceriops decandra` account needs the Philippine checklist's clarification around `Ceriops zippeliana`. Kew treats `Avicennia rumphiana` under the accepted name `Avicennia marina var. rumphiana`. Review the accepted taxon and the older local account together before import. [Philippine Rhizophoraceae checklist](https://philippineplants.org/Families/Rhizophoraceae.html) · [Kew variety profile](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:77188535-1)
+
+## Verified reference import
+
+`database/reference/species-philippines.json` lists 36 taxa, using the Philippine field guide and direct Kew or GBIF taxon records. The Ceriops and Kandelia entries cite the later regional taxonomic evidence. Older spelling and rank variants are recorded as aliases. Growth rates were left empty where the reviewed material offered no transferable annual value. No growth model was imported.
+
+Stage the original photo files from the four manifest `download_url` entries in a local directory under the corresponding `local_file` names. The command checks SHA-256 before opening each image and records its source, attribution and license. The license links identify versions of CC BY-SA. The four downloaded originals also matched the individual Commons SHA-1 values.
+
+```powershell
+php artisan species:import --dry-run --photo-dir <local-photo-directory>
+php artisan species:import --actor=<active-specialist-uuid> --photo-dir <local-photo-directory>
+```
+
+The first import ran against the loopback development database. Six pre-existing UUIDs were preserved, 33 taxa added and one existing row updated where fields were blank. The two other matched species retained their curated notes. The expansion added four photographs across two import runs. The latest repeated run skipped all 36 manifest entries and retained all four photographs. Images and the catalog remain available from the local storage volume. Wikimedia returned rate-limit responses for some additional reviewed images, so those bytes were excluded. The research guide remains a link for every imported taxon.
+
+The catalog protects the bundled model's foreground labels. The inference resolver accepts exact labels and existing genus placeholders such as `Avicennia spp.`; it does not choose an arbitrary species within a genus from the expanded catalog. A species display name can remain visible in historical predictions even when the catalog entry is archived. Existing growth formulas are shown as documentary data.
+
+The PostgreSQL before-and-after catalog snapshots matched byte for byte. They contained 59 tables, 746 columns including views, and 627 constraints. The comparison included primary keys, foreign keys, precision, nullable columns and defaults. The unchanged schema hash is `bf95edb19089111bd10bea98b72c36d374264775c13eacb7f94ba3c19f17da30`. The local catalog contained 39 records after import and retained the one existing growth model. SQLite species, YOLO reliability, validation and E57 suites passed 104 tests with 1,045 assertions and three PostgreSQL-only skips.

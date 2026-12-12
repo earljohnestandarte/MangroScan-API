@@ -16,9 +16,6 @@ class SpeciesCatalog
 {
     public function __construct(private readonly AuditLogger $audit, private readonly SpeciesPhotos $photos) {}
 
-    /** The shipped YOLO26 foreground labels include both genus and species names. */
-    private const MODEL_LABELS = ['avicennia', 'bruguiera', 'ceriops', 'nypa fruticans', 'rhizophora', 'sonneratia'];
-
     public function write(?string $id, array $data, Request $request): MangroveSpecies
     {
         return DB::transaction(function () use ($id, $data, $request): MangroveSpecies {
@@ -84,6 +81,34 @@ class SpeciesCatalog
         }
     }
 
+    /** Import verified fields only where the catalog has no curated value. */
+    public function mergeReference(array $fields, array $aliases, bool $dryRun, Request $request): array
+    {
+        return DB::transaction(function () use ($fields, $aliases, $dryRun, $request): array {
+            $this->lockNames();
+            $names = array_map(fn (string $name): string => Str::lower(Str::squish($name)), [$fields['scientific_name'], ...$aliases]);
+            $matches = MangroveSpecies::query()->whereIn(DB::raw('LOWER(scientific_name)'), $names)->lockForUpdate()->get();
+            if ($matches->count() > 1) {
+                throw new WorkflowConflictException('Multiple catalog rows match this accepted name or its aliases.');
+            }
+            $record = $matches->first() ?? new MangroveSpecies(['scientific_name' => $fields['scientific_name'], 'is_active' => true]);
+            $insert = ! $record->exists;
+            $before = $insert ? null : $record->getAttributes();
+            foreach (['common_name', 'local_name', 'description', 'typical_growth_rate_cm_per_year'] as $key) {
+                if (filled($fields[$key] ?? null) && blank($record->{$key})) {
+                    $record->{$key} = $fields[$key];
+                }
+            }
+            $outcome = $insert ? 'inserted' : ($record->isDirty() ? 'updated' : 'skipped');
+            if (! $dryRun && $outcome !== 'skipped') {
+                $record->save();
+                $this->record('import', $record, $before, $record->getAttributes(), $request);
+            }
+
+            return [$record, $outcome];
+        });
+    }
+
     private function lockNames(): void
     {
         if (DB::getDriverName() === 'pgsql') {
@@ -94,13 +119,12 @@ class SpeciesCatalog
     private function mapped(MangroveSpecies $species): bool
     {
         $name = Str::lower($species->scientific_name);
-        // Still-image inference also uses the genus as a scientific-name prefix.
-        return $this->isModelLabel(Str::before($name, ' ')) || $this->isModelLabel($name) || $this->isModelLabel($species->common_name);
+        return $this->isModelLabel($name) || $this->isModelLabel(Str::before($name, ' spp.')) || $this->isModelLabel($species->common_name);
     }
 
     private function isModelLabel(?string $value): bool
     {
-        return in_array(Str::lower($value ?? ''), self::MODEL_LABELS, true);
+        return in_array(Str::lower($value ?? ''), [...ModelSpeciesLabels::GENERA, ...ModelSpeciesLabels::SPECIES], true);
     }
 
     private function record(string $action, MangroveSpecies $record, ?array $before, ?array $after, Request $request): void

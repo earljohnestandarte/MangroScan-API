@@ -877,20 +877,27 @@ class ProcessingJobExecutionService
             return null;
         }
 
-        if ($trackedVideo) {
-            return strcasecmp($clean, 'Unknown') === 0 ? null : DB::table('mangrove_species')
-                ->where('is_active', true)->whereRaw('LOWER(scientific_name) = ?', [Str::lower($clean)])
-                ->value('species_id');
+        $label = Str::lower($clean);
+        if ($trackedVideo && $label === 'unknown') {
+            return null;
         }
 
-        $existing = DB::table('mangrove_species')
-            ->whereRaw('LOWER(scientific_name) = ?', [Str::lower($clean)])
-            ->orWhereRaw('LOWER(common_name) = ?', [Str::lower($clean)])
-            ->orWhereRaw('LOWER(scientific_name) LIKE ?', [Str::lower($clean).' %'])
-            ->value('species_id');
+        $labels = DB::table('mangrove_species')->whereRaw('LOWER(scientific_name) = ?', [$label]);
+        $isGenus = in_array($label, \App\Services\Species\ModelSpeciesLabels::GENERA, true);
+        $existing = (clone $labels)->value('species_id');
+        if ($existing === null && $isGenus) {
+            $existing = DB::table('mangrove_species')->whereRaw('LOWER(scientific_name) = ?', [$label.' spp.'])->value('species_id');
+        }
+        if ($existing === null && ! $trackedVideo && ! $isGenus) {
+            $existing = DB::table('mangrove_species')->whereRaw('LOWER(common_name) = ?', [$label])
+                ->orWhereRaw('LOWER(scientific_name) LIKE ?', [$label.' %'])->value('species_id');
+        }
 
         if (is_string($existing) && $existing !== '') {
             return $existing;
+        }
+        if ($trackedVideo) {
+            return null;
         }
 
         $newId = (string) Str::uuid();

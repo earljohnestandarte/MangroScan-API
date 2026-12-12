@@ -137,4 +137,35 @@ class SpeciesReferenceTest extends TestCase
 
         return UploadedFile::fake()->createWithContent('fixture.png', $bytes);
     }
+
+    public function test_reference_import_is_repeatable_and_preserves_archived_curated_records(): void
+    {
+        $manager = $this->apiIdentity(['results.read', 'species.manage']);
+        $existing = MangroveSpecies::create(['scientific_name' => 'Fixture legacy', 'description' => 'Reviewed notes.', 'is_active' => false]);
+        $record = [
+            'taxonomy_url' => 'https://example.test/taxonomy', 'field_source_url' => 'https://example.test/guide',
+            'accessed_on' => '2026-12-12', 'fields' => ['common_name' => 'Fixture name', 'description' => 'Imported notes.'],
+        ];
+        $path = tempnam(sys_get_temp_dir(), 'species-test-');
+        file_put_contents($path, json_encode(['species' => [
+            $record + ['scientific_name' => 'Fixture accepted', 'aliases' => ['Fixture legacy']],
+            $record + ['scientific_name' => 'Fixture new'],
+        ]], JSON_THROW_ON_ERROR));
+        try {
+            $this->artisan('species:import', ['--manifest' => $path, '--dry-run' => true])->assertSuccessful();
+            $this->assertDatabaseCount('mangrove_species', 1);
+            $this->artisan('species:import', ['--manifest' => $path, '--actor' => $manager['actor_id']])->assertSuccessful();
+            $this->assertDatabaseHas('mangrove_species', [
+                'species_id' => $existing->species_id, 'scientific_name' => 'Fixture legacy', 'is_active' => false,
+                'description' => 'Reviewed notes.', 'common_name' => 'Fixture name',
+            ]);
+            $this->assertDatabaseCount('mangrove_species', 2);
+            $this->assertDatabaseCount('audit_logs', 2);
+            $this->artisan('species:import', ['--manifest' => $path, '--actor' => $manager['actor_id']])->assertSuccessful();
+            $this->assertDatabaseCount('mangrove_species', 2);
+            $this->assertDatabaseCount('audit_logs', 2);
+        } finally {
+            unlink($path);
+        }
+    }
 }
