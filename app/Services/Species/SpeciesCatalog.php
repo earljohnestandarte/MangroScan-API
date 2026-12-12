@@ -74,7 +74,8 @@ class SpeciesCatalog
             });
         } catch (QueryException $failure) {
             $state = (string) ($failure->errorInfo[0] ?? '');
-            if ($state === '23503' || ($state === '23000' && str_contains($failure->getMessage(), 'FOREIGN KEY constraint failed'))) {
+            if (in_array($state, ['23503', '23001'], true)
+                || ($state === '23000' && str_contains($failure->getMessage(), 'FOREIGN KEY constraint failed'))) {
                 throw new WorkflowConflictException('Scientific records still reference this species. Keep it archived.');
             }
             throw $failure;
@@ -94,8 +95,14 @@ class SpeciesCatalog
             $record = $matches->first() ?? new MangroveSpecies(['scientific_name' => $fields['scientific_name'], 'is_active' => true]);
             $insert = ! $record->exists;
             $before = $insert ? null : $record->getAttributes();
+            $placeholder = in_array($record->description, [
+                'Auto-registered dynamically from YOLO26 Instance Segmentation model classes.',
+                'QA reference mangrove species.',
+            ], true);
             foreach (['common_name', 'local_name', 'description', 'typical_growth_rate_cm_per_year'] as $key) {
-                if (filled($fields[$key] ?? null) && blank($record->{$key})) {
+                $knownPlaceholder = $placeholder && ($key === 'description'
+                    || ($key === 'common_name' && $record->common_name === $record->scientific_name));
+                if (filled($fields[$key] ?? null) && (blank($record->{$key}) || $knownPlaceholder)) {
                     $record->{$key} = $fields[$key];
                 }
             }

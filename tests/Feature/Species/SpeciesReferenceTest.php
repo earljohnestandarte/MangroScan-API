@@ -125,7 +125,16 @@ class SpeciesReferenceTest extends TestCase
         $this->deleteJson($photoUri)->assertOk();
         $this->get('/api/v1'.$saved['file_path'])->assertNotFound();
         $this->getJson($uri)->assertOk()->assertJsonPath('data.cover_photo', null);
-        Storage::disk('local')->assertExists('species-reference/'.$record->species_id.'/manifest.json');
+        $folder = 'species-reference/'.$record->species_id;
+        Storage::disk('local')->assertExists($folder.'/manifest.json');
+        foreach (Storage::disk('local')->files($folder) as $stored) {
+            if (str_ends_with($stored, '.png')) {
+                touch(Storage::disk('local')->path($stored), time() - 3700);
+            }
+        }
+        $this->artisan('species:photos:prune', ['--dry-run' => true])->expectsOutput('Eligible files: 2')->assertSuccessful();
+        $this->artisan('species:photos:prune')->expectsOutput('Removed files: 2')->assertSuccessful();
+        Storage::disk('local')->assertExists($folder.'/manifest.json');
         $this->deleteJson($uri, ['confirm_name' => 'Sample photograph'])->assertOk();
     }
 
@@ -142,6 +151,7 @@ class SpeciesReferenceTest extends TestCase
     {
         $manager = $this->apiIdentity(['results.read', 'species.manage']);
         $existing = MangroveSpecies::create(['scientific_name' => 'Fixture legacy', 'description' => 'Reviewed notes.', 'is_active' => false]);
+        $placeholder = MangroveSpecies::create(['scientific_name' => 'Fixture automatic', 'description' => 'QA reference mangrove species.']);
         $record = [
             'taxonomy_url' => 'https://example.test/taxonomy', 'field_source_url' => 'https://example.test/guide',
             'accessed_on' => '2026-12-12', 'fields' => ['common_name' => 'Fixture name', 'description' => 'Imported notes.'],
@@ -150,20 +160,22 @@ class SpeciesReferenceTest extends TestCase
         file_put_contents($path, json_encode(['species' => [
             $record + ['scientific_name' => 'Fixture accepted', 'aliases' => ['Fixture legacy']],
             $record + ['scientific_name' => 'Fixture new'],
+            $record + ['scientific_name' => 'Fixture automatic'],
         ]], JSON_THROW_ON_ERROR));
         try {
             $this->artisan('species:import', ['--manifest' => $path, '--dry-run' => true])->assertSuccessful();
-            $this->assertDatabaseCount('mangrove_species', 1);
+            $this->assertDatabaseCount('mangrove_species', 2);
             $this->artisan('species:import', ['--manifest' => $path, '--actor' => $manager['actor_id']])->assertSuccessful();
             $this->assertDatabaseHas('mangrove_species', [
                 'species_id' => $existing->species_id, 'scientific_name' => 'Fixture legacy', 'is_active' => false,
                 'description' => 'Reviewed notes.', 'common_name' => 'Fixture name',
             ]);
-            $this->assertDatabaseCount('mangrove_species', 2);
-            $this->assertDatabaseCount('audit_logs', 2);
+            $this->assertStringContainsString('Imported notes.', $placeholder->refresh()->description);
+            $this->assertDatabaseCount('mangrove_species', 3);
+            $this->assertDatabaseCount('audit_logs', 3);
             $this->artisan('species:import', ['--manifest' => $path, '--actor' => $manager['actor_id']])->assertSuccessful();
-            $this->assertDatabaseCount('mangrove_species', 2);
-            $this->assertDatabaseCount('audit_logs', 2);
+            $this->assertDatabaseCount('mangrove_species', 3);
+            $this->assertDatabaseCount('audit_logs', 3);
         } finally {
             unlink($path);
         }

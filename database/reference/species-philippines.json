@@ -179,7 +179,24 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide pairs field photographs with leaves and fruit for genus-level comparison. Names such as apiapi and miapi are shared among species.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "avicennia-officinalis.jpg",
+          "download_url": "https://upload.wikimedia.org/wikipedia/commons/0/00/Avicennia_officinalis.jpg",
+          "sha256": "f4c868d41e93f0297d293fb238762c87730a70a9f0e9ceb378a702cfdca11a68",
+          "description": "Foliage and flowers of Avicennia officinalis",
+          "structure": "flowers",
+          "photographer": "Vengolis",
+          "copyright_holder": "Vengolis",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Avicennia_officinalis.jpg",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+          "attribution": "Avicennia officinalis, Vengolis, CC BY-SA 3.0. Original image.",
+          "accessed_on": "2026-12-12",
+          "is_cover": true
+        }
+      ]
     },
     {
       "scientific_name": "Avicennia marina var. rumphiana",
@@ -235,7 +252,24 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide spells the name Bruguiera gymnorrhiza. Kew accepts Bruguiera gymnorhiza. The field plate illustrates the habit and reproductive parts.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "bruguiera-gymnorhiza.jpg",
+          "download_url": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Bruguiera_gymnorhiza-IMG_6886.jpg",
+          "sha256": "d1ae65adce57d16bf90df6466525e97b1313a8e6870b81c93dc68353fbcd2251",
+          "description": "Foliage and propagule of Bruguiera gymnorhiza at Kew Gardens",
+          "structure": "propagules",
+          "photographer": "C T Johansson",
+          "copyright_holder": "C T Johansson",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Bruguiera_gymnorhiza-IMG_6886.jpg",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+          "attribution": "Bruguiera gymnorhiza, C T Johansson, CC BY-SA 3.0. Original image.",
+          "accessed_on": "2026-12-12",
+          "is_cover": true
+        }
+      ]
     },
     {
       "scientific_name": "Bruguiera parviflora",
@@ -261,7 +295,24 @@
         "common_name": null,
         "description": "## Identification\n\nConsult the species plate alongside B. cylindrica and B. gymnorhiza. The local name pototan appears for more than one Bruguiera species.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "bruguiera-sexangula.jpg",
+          "download_url": "https://upload.wikimedia.org/wikipedia/commons/9/93/Bruguiera_sexangula%2C_karakandal_2.jpg",
+          "sha256": "118adbfeeab64c6f0b44656eb7d656e5b73ec384a332f4a13c21b519cc43b0d7",
+          "description": "Bruguiera sexangula floral calyx from Ezhupunna, Kerala",
+          "structure": "flowers",
+          "photographer": "Renjusplace",
+          "copyright_holder": "Renjusplace",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Bruguiera_sexangula,_karakandal_2.jpg",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+          "attribution": "Bruguiera sexangula, Renjusplace, CC BY-SA 3.0. Original image.",
+          "accessed_on": "2026-12-12",
+          "is_cover": true
+        }
+      ]
     },
     {
       "scientific_name": "Camptostemon philippinensis",
@@ -300,7 +351,24 @@
         "common_name": null,
         "description": "## Identification\n\nTungog and tangal are recorded in the Philippine guide. Compare the Ceriops photo plates where local names or canopy habit are insufficient.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "ceriops-tagal.jpg",
+          "download_url": "https://upload.wikimedia.org/wikipedia/commons/7/72/Ceriops_tagal_-_flowers_%288349980250%29.jpg",
+          "sha256": "fe418cf1e21333aac40263611d289d637cde50e8275fda5b0c89a6a0c87efcf8",
+          "description": "Ceriops tagal flowers from Pemba Bay, Mozambique",
+          "structure": "flowers",
+          "photographer": "Ton Rulkens",
+          "copyright_holder": "Ton Rulkens",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Ceriops_tagal_-_flowers_(8349980250).jpg",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+          "attribution": "Ceriops tagal, Ton Rulkens, CC BY-SA 2.0. Original image.",
+          "accessed_on": "2026-12-12",
+          "is_cover": true
+        }
+      ]
     },
     {
       "scientific_name": "Excoecaria agallocha",
@@ -436,7 +504,24 @@
         "common_name": null,
         "description": "## Identification\n\nCompare the leaves and reproductive structures in the Philippine guide with the nearby R. mucronata and R. stylosa plates. The guide uses the local name bakhaw lalaki.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "rhizophora-apiculata.jpg",
+          "download_url": "https://upload.wikimedia.org/wikipedia/commons/0/03/Rhizophora_apiculata_MHNT.BOT.2025.31.9.jpg",
+          "sha256": "9282239c588108831aff275dfa96465615799019b12da5922a3237c79d869f17",
+          "description": "Rhizophora apiculata museum specimen, Mus?um de Toulouse",
+          "structure": "other",
+          "photographer": "Roger Culos",
+          "copyright_holder": "Roger Culos",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Rhizophora_apiculata_MHNT.BOT.2025.31.9.jpg",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "attribution": "Rhizophora apiculata, Roger Culos, CC BY-SA 4.0. Original image.",
+          "accessed_on": "2026-12-12",
+          "is_cover": true
+        }
+      ]
     },
     {
       "scientific_name": "Rhizophora mucronata",
@@ -449,7 +534,24 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine plate illustrates the tree and its reproductive structures. The local name bakhaw babae distinguishes this entry in the guide.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "rhizophora-mucronata.jpg",
+          "download_url": "https://upload.wikimedia.org/wikipedia/commons/5/55/Rhizophora_mucronata13.JPG",
+          "sha256": "155335e9cf6d133f485eccf8b3e9cc3a162122c435a28a1cf64c2a191ad82c34",
+          "description": "Rhizophora mucronata foliage and propagules in Chorao, Goa, India",
+          "structure": "propagules",
+          "photographer": "Forestowlet",
+          "copyright_holder": "Forestowlet",
+          "source_url": "https://commons.wikimedia.org/wiki/File:Rhizophora_mucronata13.JPG",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "attribution": "Rhizophora mucronata, Forestowlet, CC0. Original image.",
+          "accessed_on": "2026-12-12",
+          "is_cover": true
+        }
+      ]
     },
     {
       "scientific_name": "Rhizophora stylosa",

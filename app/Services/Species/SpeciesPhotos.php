@@ -122,7 +122,15 @@ class SpeciesPhotos
             });
 
             try {
-                $this->pruneSuperseded($folder);
+                $oldFile = $previous['photos'][$id]['filename'] ?? null;
+                if (is_string($oldFile) && preg_match('/^[a-f0-9-]{36}\.(jpg|png|webp)$/D', $oldFile)
+                    && ($result['filename'] ?? null) !== $oldFile) {
+                    $retired = $folder.DIRECTORY_SEPARATOR.$oldFile;
+                    if (is_file($retired)) {
+                        @touch($retired);
+                    }
+                }
+                $this->pruneSuperseded($folder, false);
             } catch (Throwable $cleanupFailure) {
                 report($cleanupFailure);
             }
@@ -178,15 +186,48 @@ class SpeciesPhotos
         }
     }
 
-    private function pruneSuperseded(string $folder): void
+    public function prune(bool $dryRun): int
+    {
+        $root = Storage::disk('local')->path('species-reference');
+        if (! is_dir($root)) {
+            return 0;
+        }
+        $count = 0;
+        foreach (new \FilesystemIterator($root, \FilesystemIterator::SKIP_DOTS) as $directory) {
+            if (! $directory->isDir() || $directory->isLink() || ! Str::isUuid($directory->getFilename())) {
+                continue;
+            }
+            $lock = fopen($directory->getPathname().DIRECTORY_SEPARATOR.'.lock', 'c');
+            if ($lock === false) {
+                continue;
+            }
+            try {
+                if (flock($lock, LOCK_EX | LOCK_NB)) {
+                    $count += $this->pruneSuperseded($directory->getPathname(), $dryRun);
+                }
+            } finally {
+                fclose($lock);
+            }
+        }
+
+        return $count;
+    }
+
+    private function pruneSuperseded(string $folder, bool $dryRun): int
     {
         // Leave a grace interval for readers holding the previous manifest.
         $files = array_column($this->read($folder)['photos'], 'filename');
+        $count = 0;
         foreach (new \FilesystemIterator($folder, \FilesystemIterator::SKIP_DOTS) as $entry) {
-            if (preg_match('/^[a-f0-9-]{36}\.(jpg|png|webp)$/D', $entry->getFilename())
+            if ($entry->isFile() && ! $entry->isLink()
+                && preg_match('/^(?:[a-f0-9-]{36}\.(?:jpg|png|webp)|manifest\.json\.[a-f0-9-]{36}\.tmp)$/D', $entry->getFilename())
                 && ! in_array($entry->getFilename(), $files, true) && $entry->getMTime() < time() - 3600) {
-                @unlink($entry->getPathname());
+                if ($dryRun || @unlink($entry->getPathname())) {
+                    $count++;
+                }
             }
         }
+
+        return $count;
     }
 }
