@@ -138,8 +138,6 @@ class RbacSeederTest extends TestCase
         $token = $this->login($researcher->email);
         $requests = [
             ['GET', '/api/v1/users', 'users.manage'],
-            ['POST', '/api/v1/missions', 'missions.create'],
-            ['PATCH', '/api/v1/missions/'.$mission['mission_id'], 'missions.update'],
             ['POST', '/api/v1/flights/'.$mission['flight_id'].'/media/uploads', 'media.upload'],
             ['POST', '/api/v1/uploads/image', 'media.upload'],
             ['POST', '/api/v1/processing-jobs', 'processing_jobs.create'],
@@ -208,21 +206,28 @@ class RbacSeederTest extends TestCase
         ]);
     }
 
-    public function test_qa_migration_revokes_stale_built_in_researcher_grants_only(): void
+    public function test_qa_and_restoration_migrations_enforce_researcher_permissions_correctly(): void
     {
         $this->seed(DatabaseSeeder::class);
         $researcher = User::query()->where('email', 'researcher@mangroscan.test')->firstOrFail();
         $role = $researcher->roles()->firstOrFail();
-        $staleGrant = DB::table('permissions')->where('permission_code', 'missions.create')->value('permission_id');
-        $role->permissions()->attach($staleGrant);
+        $deniedGrant = DB::table('permissions')->where('permission_code', 'validation.decide')->value('permission_id');
+        $role->permissions()->attach($deniedGrant);
 
-        $migration = require database_path('migrations/2026_12_02_000004_enforce_researcher_qa_permission_denials.php');
-        $migration->up();
-        $this->assertDatabaseMissing('role_permissions', ['role_id' => $role->role_id, 'permission_id' => $staleGrant]);
+        $qaMigration = require database_path('migrations/2026_12_02_000004_enforce_researcher_qa_permission_denials.php');
+        $qaMigration->up();
+        $this->assertDatabaseMissing('role_permissions', ['role_id' => $role->role_id, 'permission_id' => $deniedGrant]);
+
+        $restoreMigration = require database_path('migrations/2026_12_12_000003_restore_researcher_mission_planning_permissions.php');
+        $restoreMigration->up();
 
         $access = app(EffectiveAccessService::class)->rolesAndPermissions($researcher);
         $this->assertContains('reports.generate', $access['permissions']);
-        $this->assertNotContains('missions.create', $access['permissions']);
+        $this->assertContains('missions.create', $access['permissions']);
+        $this->assertContains('missions.update', $access['permissions']);
+        $this->assertContains('missions.complete', $access['permissions']);
+        $this->assertNotContains('validation.decide', $access['permissions']);
+        $this->assertNotContains('media.upload', $access['permissions']);
         $operator = User::query()->where('email', 'operator@mangroscan.test')->firstOrFail();
         $this->assertContains('media.upload', app(EffectiveAccessService::class)->rolesAndPermissions($operator)['permissions']);
     }

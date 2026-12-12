@@ -115,6 +115,114 @@ class MissionStoreTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 1);
     }
 
+    public function test_seeded_researcher_can_create_manual_and_autonomous_missions_while_operator_is_denied(): void
+    {
+        config(['mangroscan.seed_user_password' => 'password']);
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+
+        $researcher = User::query()->where('email', 'researcher@mangroscan.test')->firstOrFail();
+        $operator = User::query()->where('email', 'operator@mangroscan.test')->firstOrFail();
+        $specialist = User::query()->where('email', 'specialist@mangroscan.test')->firstOrFail();
+
+        $siteId = (string) Str::uuid();
+        $foreignOrgId = (string) Str::uuid();
+        $foreignSiteId = (string) Str::uuid();
+        $droneId = (string) Str::uuid();
+        $coverage = ['type' => 'Polygon', 'coordinates' => [[[123.30, 9.30], [123.31, 9.30], [123.31, 9.31], [123.30, 9.31], [123.30, 9.30]]]];
+
+        DB::table('survey_sites')->insert([
+            'site_id' => $siteId,
+            'organization_id' => $researcher->organization_id,
+            'site_name' => 'Researcher Seeded Site',
+            'site_code' => 'RES-SITE-01',
+            'province' => 'Negros Oriental',
+            'city_municipality' => 'Bais',
+            'environment_type' => 'estuarine',
+            'status' => 'active',
+            'created_by' => $researcher->user_id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('organizations')->insert([
+            'organization_id' => $foreignOrgId,
+            'organization_name' => 'Foreign Org',
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $foreignUserId = (string) Str::uuid();
+        $this->user($foreignUserId, $foreignOrgId, 'foreign-user@example.test');
+        $this->site($foreignSiteId, $foreignOrgId, $foreignUserId, 'FOREIGN-RES-SITE');
+
+        DB::table('drones')->insert([
+            'drone_id' => $droneId,
+            'organization_id' => $researcher->organization_id,
+            'drone_name' => 'Survey Drone 1',
+            'serial_number' => 'SN-RES-01',
+            'model' => 'Matrice 350',
+            'status' => 'available',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $researcherToken = $researcher->createToken('Researcher test', ['*'], now()->addHour())->plainTextToken;
+        $operatorToken = $operator->createToken('Operator test', ['*'], now()->addHour())->plainTextToken;
+        $specialistToken = $specialist->createToken('Specialist test', ['*'], now()->addHour())->plainTextToken;
+
+        $mission = $this->withToken($researcherToken)->postJson('/api/v1/missions', [
+            'site_id' => $siteId,
+            'mission_code' => 'RES-MSN-001',
+            'mission_title' => 'Researcher Authorized Mission',
+            'mission_objective' => 'Manual and autonomous flight verification',
+            'planned_start_at' => '2026-08-12T08:00:00Z',
+            'planned_end_at' => '2026-08-12T10:00:00Z',
+            'coverage_target_hectares' => '8.5000',
+            'planned_coverage' => $coverage,
+        ])->assertCreated()->json('data');
+
+        // Manual flight does not require waypoints.
+        $this->withToken($researcherToken)->postJson('/api/v1/missions/'.$mission['mission_id'].'/flights', [
+            'drone_id' => $droneId,
+            'pilot_user_id' => $operator->user_id,
+            'flight_code' => 'FLT-MAN-01',
+            'flight_mode' => 'manual',
+            'planned_altitude_meters' => 45,
+        ])->assertCreated();
+
+        // Autonomous flight with waypoints succeeds.
+        $this->withToken($researcherToken)->postJson('/api/v1/missions/'.$mission['mission_id'].'/flights', [
+            'drone_id' => $droneId,
+            'pilot_user_id' => $operator->user_id,
+            'flight_code' => 'FLT-AUTO-01',
+            'flight_mode' => 'autonomous',
+            'planned_altitude_meters' => 60,
+            'waypoints' => [
+                ['sequence_no' => 0, 'location' => ['type' => 'Point', 'coordinates' => [123.301, 9.301]], 'altitude_meters' => 60, 'speed_mps' => 5, 'action' => 'capture'],
+                ['sequence_no' => 1, 'location' => ['type' => 'Point', 'coordinates' => [123.302, 9.302]], 'altitude_meters' => 60, 'speed_mps' => 5, 'action' => 'capture'],
+            ],
+        ])->assertCreated();
+
+        // Foreign org site remains blocked for Researcher.
+        $this->withToken($researcherToken)->postJson('/api/v1/missions', [
+            'site_id' => $foreignSiteId,
+            'mission_code' => 'RES-MSN-FOREIGN',
+            'mission_title' => 'Unauthorized Org Mission',
+            'mission_objective' => 'Should be hidden',
+        ])->assertNotFound();
+
+        // Operator and Specialist remain restricted from creating missions.
+        foreach ([$operatorToken, $specialistToken] as $restrictedToken) {
+            $this->app['auth']->forgetGuards();
+            $this->withToken($restrictedToken)->postJson('/api/v1/missions', [
+                'site_id' => $siteId,
+                'mission_code' => 'RES-MSN-DENIED',
+                'mission_title' => 'Denied Mission',
+                'mission_objective' => 'Unauthorized role',
+            ])->assertForbidden()->assertJsonPath('error.details.required_permission', 'missions.create');
+        }
+    }
+
     /** @param array<string,string> $g @return array<string,mixed> */
     private function payload(array $g): array
     {
