@@ -358,6 +358,15 @@ class SpatialProcessingOrchestrator
                 ->where('measurement_notes', 'like', 'Full-resolution E57 scan cache vertical separation (%)')
                 ->get(['height_estimation_id', 'tree_observation_id'])
                 ->keyBy('tree_observation_id');
+            $previousAges = DB::table('age_estimations')
+                ->whereIn('tree_observation_id', $previousObservations->pluck('tree_observation_id')->all() ?: ['00000000-0000-0000-0000-000000000000'])
+                ->get(['age_estimation_id', 'tree_observation_id', 'growth_model_id', 'is_final'])
+                ->keyBy(static fn (object $row): string => $row->tree_observation_id.':'.$row->growth_model_id);
+            $activeGrowthModels = DB::table('species_growth_models')
+                ->where('is_active', true)
+                ->orderBy('created_at')
+                ->get(['growth_model_id', 'species_id', 'model_name', 'min_height_meters', 'max_height_meters', 'source_reference'])
+                ->keyBy('species_id');
 
             $activeTrees = array_values(array_filter(
                 is_array($analysis['trees'] ?? null) ? $analysis['trees'] : [],
@@ -369,6 +378,7 @@ class SpatialProcessingOrchestrator
                 $speciesCache = [];
                 $observationRows = [];
                 $heightRows = [];
+                $ageRows = [];
                 $datasetTag = strtoupper(substr(str_replace('-', '', $dataset->sensor_dataset_id), 0, 6));
 
                 foreach ($activeTrees as $tree) {
@@ -389,19 +399,23 @@ class SpatialProcessingOrchestrator
                             ['operator_verified', 'field_verified'],
                             true,
                         );
-                    $speciesId = null;
-                    if ($speciesIsFinal && is_string($speciesName) && trim($speciesName) !== '') {
-                        $speciesId = $speciesCache[$speciesName] ??= $this->resolveSpeciesId($speciesName);
+                    $resolvedSpeciesId = null;
+                    if (is_string($speciesName) && trim($speciesName) !== '') {
+                        $resolvedSpeciesId = $speciesCache[$speciesName] ??= $this->resolveSpeciesId($speciesName);
                     }
+                    $speciesId = $speciesIsFinal ? $resolvedSpeciesId : null;
 
                     $heightVal = $tree['measurements']['height']['value_m'] ?? null;
                     $diamVal = $tree['measurements']['trunk_diameter']['value_m'] ?? null;
                     $heightStatus = $tree['measurements']['height']['status'] ?? null;
                     $heightIsFinal = is_numeric($heightVal) && $heightStatus === 'complete';
-                    $age = is_array($tree['age'] ?? null) ? $tree['age'] : [];
-                    $ageVal = $age['value_years'] ?? null;
-                    $ageIsFinal = is_numeric($ageVal)
-                        && ($age['validation_status'] ?? null) === 'approved_for_individual_estimation';
+                    $scientificAge = is_array($tree['age'] ?? null) ? $tree['age'] : [];
+                    $presentationAge = is_array($tree['presentation_age'] ?? null) ? $tree['presentation_age'] : [];
+                    $scientificAgeVal = $scientificAge['value_years'] ?? null;
+                    $presentationAgeVal = $presentationAge['value_years'] ?? null;
+                    $ageVal = is_numeric($scientificAgeVal) ? $scientificAgeVal : $presentationAgeVal;
+                    $ageIsFinal = is_numeric($scientificAgeVal)
+                        && ($scientificAge['validation_status'] ?? null) === 'approved_for_individual_estimation';
 
                     $observationRows[] = [
                         'tree_observation_id' => $obsId,
@@ -420,9 +434,12 @@ class SpatialProcessingOrchestrator
                             'height_status' => $tree['measurements']['height']['status'] ?? null,
                             'trunk_diameter_m' => is_numeric($diamVal) ? round((float) $diamVal, 3) : null,
                             'trunk_diameter_status' => $tree['measurements']['trunk_diameter']['status'] ?? null,
+                            'trunk_diameter_protocol' => $tree['measurements']['trunk_diameter']['protocol'] ?? null,
                             'species_assignment' => $species,
-                            'presentation_age' => $tree['presentation_age'] ?? null,
-                            'scientific_age' => $age,
+                            'provisional_species_id' => $resolvedSpeciesId,
+                            'provisional_species_name' => is_string($speciesName) ? $speciesName : null,
+                            'presentation_age' => $presentationAge,
+                            'scientific_age' => $scientificAge,
                             'georeferenced' => false,
                             'provenance_disclosure' => $tree['provenance_disclosure'] ?? [
                                 'segmentation_source' => 'predefined_simulation_profile',
@@ -440,9 +457,11 @@ class SpatialProcessingOrchestrator
                         'updated_at' => $now,
                     ];
 
+                    $heightId = null;
                     if (is_numeric($heightVal) && (float) $heightVal >= 0) {
+                        $heightId = $previousHeights->get($obsId)?->height_estimation_id ?? (string) Str::uuid();
                         $heightRows[] = [
-                            'height_estimation_id' => $previousHeights->get($obsId)?->height_estimation_id ?? (string) Str::uuid(),
+                            'height_estimation_id' => $heightId,
                             'tree_observation_id' => $obsId,
                             'method' => 'lidar',
                             'height_meters' => round((float) $heightVal, 2),
@@ -457,6 +476,36 @@ class SpatialProcessingOrchestrator
                             ->where('height_estimation_id', $previousHeight->height_estimation_id)
                             ->update(['is_final' => false]);
                     }
+
+                    // Persist conditional age approximations only when an identified/provisional species
+                    // has an active published growth model and an observed E57 height record.
+                    $growthModel = $resolvedSpeciesId ? $activeGrowthModels->get($resolvedSpeciesId) : null;
+                    if ($heightId !== null && $growthModel !== null && is_numeric($ageVal) && (float) $ageVal >= 0) {
+                        $ageKey = $obsId.':'.$growthModel->growth_model_id;
+                        $prevAge = $previousAges->get($ageKey);
+                        $outsideRange = (bool) ($presentationAge['outside_reference_age_range'] ?? false);
+                        $assumptionParts = [
+                            is_numeric($scientificAgeVal)
+                                ? 'Literature growth model calculation.'
+                                : 'Provisional illustrative benchmark approximation conditional on provisional '.$speciesName.' assignment (Alam and Siddiqi 2012, Table 2: 0.34 m/yr height, 0.95 cm/yr diameter).',
+                            $outsideRange ? 'Observed size lies outside the 11-16 yr source plantation calibration range.' : null,
+                            is_numeric($diamVal) ? 'Horizontal trunk diameter measured at recorded elevation is not standard DBH at 1.3 m.' : null,
+                            'E57 vertical height status: '.($heightStatus ?? 'lower_bound').'.',
+                        ];
+                        $ageRows[] = [
+                            'age_estimation_id' => $prevAge?->age_estimation_id ?? (string) Str::uuid(),
+                            'tree_observation_id' => $obsId,
+                            'growth_model_id' => $growthModel->growth_model_id,
+                            'height_estimation_id' => $heightId,
+                            'estimated_age_years' => round((float) $ageVal, 2),
+                            'min_estimated_age_years' => null,
+                            'max_estimated_age_years' => null,
+                            'confidence_score' => null,
+                            'assumptions' => implode(' ', array_filter($assumptionParts)),
+                            'is_final' => $ageIsFinal,
+                            'created_at' => $now,
+                        ];
+                    }
                 }
 
                 if ($observationRows !== []) {
@@ -468,6 +517,11 @@ class SpatialProcessingOrchestrator
                 if ($heightRows !== []) {
                     DB::table('canopy_height_estimations')->upsert($heightRows, ['height_estimation_id'], [
                         'height_meters', 'measurement_notes', 'is_final',
+                    ]);
+                }
+                if ($ageRows !== []) {
+                    DB::table('age_estimations')->upsert($ageRows, ['age_estimation_id'], [
+                        'height_estimation_id', 'estimated_age_years', 'assumptions', 'is_final',
                     ]);
                 }
             }
