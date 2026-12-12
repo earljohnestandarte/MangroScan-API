@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class SiteBoundaryUpdateService
 {
@@ -37,9 +36,7 @@ class SiteBoundaryUpdateService
     {
         $json = json_encode($geometry, JSON_THROW_ON_ERROR);
         if (DB::getDriverName() === 'pgsql') {
-            if (! DB::scalar('SELECT ST_IsValid(ST_SetSRID(ST_GeomFromGeoJSON(?),4326))', [$json])) {
-                throw ValidationException::withMessages(['boundary_geom' => ['The boundary geometry is not a valid polygon.']]);
-            }
+            PostgisSurveyGeometry::measure($json, 'boundary_geom');
             DB::update('UPDATE site_boundaries SET boundary_geom=ST_SetSRID(ST_GeomFromGeoJSON(?),4326) WHERE boundary_id=?', [$json, $id]);
         } else {
             DB::table('site_boundaries')->where('boundary_id', $id)->update(['boundary_geom' => $json]);

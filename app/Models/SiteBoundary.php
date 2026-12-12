@@ -33,7 +33,8 @@ class SiteBoundary extends Model
         if (DB::getDriverName() === 'pgsql') {
             $query
                 ->select('site_boundaries.*')
-                ->selectRaw('ST_AsGeoJSON(boundary_geom)::json AS boundary_geojson');
+                ->selectRaw('ST_AsGeoJSON(boundary_geom)::json AS boundary_geojson')
+                ->selectRaw('CASE WHEN ST_IsValid(boundary_geom, 0) THEN ST_Area(boundary_geom::geography) END AS area_square_meters');
         }
 
         return $query;

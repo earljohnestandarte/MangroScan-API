@@ -10,7 +10,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 class SiteBoundaryCreationService
 {
@@ -79,16 +78,7 @@ class SiteBoundaryCreationService
             return;
         }
 
-        $isValid = DB::scalar(
-            'SELECT ST_IsValid(ST_SetSRID(ST_GeomFromGeoJSON(?), 4326))',
-            [$geoJson],
-        );
-
-        if (! $isValid) {
-            throw ValidationException::withMessages([
-                'boundary_geom' => ['The boundary geometry is not a valid polygon.'],
-            ]);
-        }
+        PostgisSurveyGeometry::measure($geoJson, 'boundary_geom');
 
         DB::insert(
             <<<'SQL'

@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class MonitoringPlotUpdateService
 {
@@ -28,11 +27,16 @@ class MonitoringPlotUpdateService
 
             $old = $this->snapshot(MonitoringPlot::query()->withPlotGeoJson()->findOrFail($plot->plot_id));
 
-            $plot->fill(Arr::only($data, self::FIELDS))->save();
-
             if (array_key_exists('plot_geom', $data)) {
-                $this->updateGeometry($plot->plot_id, $data['plot_geom']);
+                $geometry = json_encode($data['plot_geom'], JSON_THROW_ON_ERROR);
+                if (DB::getDriverName() === 'pgsql') {
+                    $measurement = PostgisSurveyGeometry::measure($geometry, 'plot_geom');
+                    $data['area_square_meters'] ??= PostgisSurveyGeometry::plotArea($measurement['square_meters']);
+                }
+                PostgisSurveyGeometry::assertPlotInsideSurvey($geometry, $plot->site_id, $data['site_boundary_id'] ?? null);
+                $this->updateGeometry($plot->plot_id, $geometry);
             }
+            $plot->fill(Arr::only($data, self::FIELDS))->save();
 
             if (($data['archive'] ?? false) === true) {
                 $plot->delete();
@@ -46,7 +50,7 @@ class MonitoringPlotUpdateService
                 recordId: $plot->plot_id,
                 userId: $actor->user_id,
                 oldValues: $old,
-                newValues: $this->snapshot($updated),
+                newValues: $this->snapshot($updated) + ['site_boundary_id' => $data['site_boundary_id'] ?? null],
                 ipAddress: $ipAddress,
                 userAgent: $userAgent,
                 requestId: $requestId,
@@ -66,14 +70,9 @@ class MonitoringPlotUpdateService
         }
     }
 
-    /** @param array<string, mixed> $geometry */
-    private function updateGeometry(string $id, array $geometry): void
+    private function updateGeometry(string $id, string $json): void
     {
-        $json = json_encode($geometry, JSON_THROW_ON_ERROR);
         if (DB::getDriverName() === 'pgsql') {
-            if (! DB::scalar('SELECT ST_IsValid(ST_SetSRID(ST_GeomFromGeoJSON(?),4326))', [$json])) {
-                throw ValidationException::withMessages(['plot_geom' => ['The plot geometry is not a valid polygon.']]);
-            }
             DB::update('UPDATE monitoring_plots SET plot_geom=ST_SetSRID(ST_GeomFromGeoJSON(?),4326) WHERE plot_id=?', [$json, $id]);
         } else {
             DB::table('monitoring_plots')->where('plot_id', $id)->update(['plot_geom' => $json]);

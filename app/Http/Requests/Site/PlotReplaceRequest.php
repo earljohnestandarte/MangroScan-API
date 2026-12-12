@@ -21,6 +21,7 @@ class PlotReplaceRequest extends FormRequest
             'plot_code' => ['required', 'string', 'max:50'],
             'plot_name' => ['sometimes', 'nullable', 'string', 'max:150'],
             'plot_geom' => ['required', 'array', new ValidPolygonGeoJson],
+            'site_boundary_id' => ['sometimes', 'uuid'],
             'area_square_meters' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:9999999999.99'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'status' => ['sometimes', 'string', Rule::in(['active', 'inactive', 'archived'])],

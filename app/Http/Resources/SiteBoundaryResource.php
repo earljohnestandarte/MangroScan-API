@@ -24,6 +24,7 @@ class SiteBoundaryResource extends JsonResource
             'boundary_name' => $this->boundary_name,
             'boundary_type' => $this->boundary_type,
             'boundary_geom' => $geometry,
+            'area_square_meters' => $this->area_square_meters === null ? null : (float) $this->area_square_meters,
             'source' => $this->source,
             'created_by' => $this->created_by,
             'created_at' => $this->created_at?->toIso8601String(),

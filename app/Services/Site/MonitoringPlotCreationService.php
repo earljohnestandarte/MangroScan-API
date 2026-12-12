@@ -10,7 +10,6 @@ use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 class MonitoringPlotCreationService
 {
@@ -28,22 +27,30 @@ class MonitoringPlotCreationService
 
             $plotId = (string) Str::uuid();
             $now = Carbon::now();
+            $geometry = json_encode($data['plot_geom'], JSON_THROW_ON_ERROR);
+            $boundaryId = $data['site_boundary_id'] ?? null;
+            $area = $data['area_square_meters'] ?? null;
+            if (DB::getDriverName() === 'pgsql') {
+                $measurement = PostgisSurveyGeometry::measure($geometry, 'plot_geom');
+                $area ??= PostgisSurveyGeometry::plotArea($measurement['square_meters']);
+            }
+            PostgisSurveyGeometry::assertPlotInsideSurvey($geometry, $site->site_id, $boundaryId);
             $attributes = [
                 'plot_id' => $plotId,
                 'site_id' => $site->site_id,
                 'plot_code' => $data['plot_code'],
                 'plot_name' => $data['plot_name'] ?? null,
-                'area_square_meters' => $data['area_square_meters'] ?? null,
+                'area_square_meters' => $area,
                 'description' => $data['description'] ?? null,
                 'created_at' => $now,
                 'updated_at' => $now,
             ];
 
-            $this->insert($attributes, $data['plot_geom']);
+            $this->insert($attributes, $geometry);
             $this->auditLogger->record(
                 action: 'plot.create', tableName: 'monitoring_plots', recordId: $plotId,
                 userId: $actor->user_id, oldValues: null,
-                newValues: [...array_diff_key($attributes, array_flip(['created_at', 'updated_at'])), 'plot_geom' => $data['plot_geom']],
+                newValues: [...array_diff_key($attributes, array_flip(['created_at', 'updated_at'])), 'plot_geom' => $data['plot_geom'], 'site_boundary_id' => $boundaryId],
                 ipAddress: $ipAddress, userAgent: $userAgent, requestId: $requestId,
             );
 
@@ -51,18 +58,13 @@ class MonitoringPlotCreationService
         });
     }
 
-    /** @param array<string, mixed> $attributes @param array<string, mixed> $geometry */
-    private function insert(array $attributes, array $geometry): void
+    /** @param array<string, mixed> $attributes */
+    private function insert(array $attributes, string $geoJson): void
     {
-        $geoJson = json_encode($geometry, JSON_THROW_ON_ERROR);
         if (DB::getDriverName() !== 'pgsql') {
             DB::table('monitoring_plots')->insert([...$attributes, 'plot_geom' => $geoJson]);
 
             return;
-        }
-
-        if (! DB::scalar('SELECT ST_IsValid(ST_SetSRID(ST_GeomFromGeoJSON(?), 4326))', [$geoJson])) {
-            throw ValidationException::withMessages(['plot_geom' => ['The plot geometry is not a valid polygon.']]);
         }
 
         DB::insert(

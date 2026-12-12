@@ -9,10 +9,14 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class SurveySiteCreationService
 {
-    public function __construct(private readonly AuditLogger $auditLogger) {}
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+        private readonly SiteBoundaryCreationService $boundaries,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data
@@ -51,6 +55,32 @@ class SurveySiteCreationService
                 'updated_at' => $now,
             ];
             $centerPoint = $data['center_point'] ?? null;
+            $boundary = $data['initial_boundary'] ?? null;
+            if ($boundary !== null) {
+                $boundary = [
+                    'type' => 'Polygon',
+                    'coordinates' => array_map(static fn (array $ring): array => array_map(
+                        static fn (array $point): array => array_map('floatval', $point),
+                        $ring,
+                    ), $boundary['coordinates']),
+                ];
+                if (DB::getDriverName() === 'pgsql') {
+                    $boundaryJson = json_encode($boundary, JSON_THROW_ON_ERROR);
+                    $measurement = PostgisSurveyGeometry::measure($boundaryJson, 'initial_boundary');
+                    $hectares = round($measurement['square_meters'] / 10_000, 4);
+                    if ($hectares > 99999999.9999) {
+                        throw ValidationException::withMessages(['initial_boundary' => ['The boundary exceeds the area supported for a single site.']]);
+                    }
+                    if ($centerPoint !== null && ! DB::scalar(
+                        'SELECT ST_Covers(ST_SetSRID(ST_GeomFromGeoJSON(?), 4326), ST_SetSRID(ST_GeomFromGeoJSON(?), 4326))',
+                        [$boundaryJson, json_encode($centerPoint, JSON_THROW_ON_ERROR)],
+                    )) {
+                        throw ValidationException::withMessages(['center_point' => ['Move the site center inside the survey boundary.']]);
+                    }
+                    $centerPoint ??= $measurement['center'];
+                    $attributes['area_hectares'] = $hectares;
+                }
+            }
 
             $this->insert($attributes, $centerPoint);
 
@@ -69,9 +99,19 @@ class SurveySiteCreationService
                 requestId: $requestId,
             );
 
-            return SurveySite::query()
+            $site = SurveySite::query()
                 ->withCenterPointGeoJson()
                 ->findOrFail($siteId);
+            if ($boundary !== null) {
+                $this->boundaries->create($actor, $site, [
+                    'boundary_name' => Str::limit($site->site_name.' survey boundary', 150, ''),
+                    'boundary_type' => 'survey_area',
+                    'boundary_geom' => $boundary,
+                    'source' => 'manual',
+                ], $ipAddress, $userAgent, $requestId);
+            }
+
+            return $site;
         });
     }
 

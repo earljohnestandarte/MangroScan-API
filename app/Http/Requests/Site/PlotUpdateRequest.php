@@ -21,6 +21,7 @@ class PlotUpdateRequest extends FormRequest
             'plot_code' => ['sometimes', 'required', 'string', 'max:50'],
             'plot_name' => ['sometimes', 'nullable', 'string', 'max:150'],
             'plot_geom' => ['sometimes', 'required', 'array', new ValidPolygonGeoJson],
+            'site_boundary_id' => ['sometimes', 'uuid'],
             'area_square_meters' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:9999999999.99'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'archive' => ['sometimes', 'boolean'],
@@ -33,6 +34,9 @@ class PlotUpdateRequest extends FormRequest
         return [function (Validator $validator): void {
             if (array_intersect(array_keys($this->rules()), array_keys($this->all())) === []) {
                 $validator->errors()->add('request', 'At least one plot field is required.');
+            }
+            if ($this->has('site_boundary_id') && ! $this->has('plot_geom')) {
+                $validator->errors()->add('plot_geom', 'Provide the plot polygon when selecting a survey boundary.');
             }
         }];
     }

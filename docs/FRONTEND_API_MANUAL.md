@@ -395,6 +395,12 @@ flowchart LR
 
 `GET /api/v1/user-registrations` accepts `status` and `q`. Search covers applicant name, email, username, department, and organization name. Review requires `users.manage` and defaults to the reviewer's organization. `organizations.manage` permits cross-organization review and `roles.manage` is also required for system administrator assignment. Approvals and rejections hold a row lock. A repeat of the same decision returns the persisted request and conflicting changes return `409`.
 
+### Survey site geometry
+
+`POST /api/v1/sites` accepts an optional WGS 84 GeoJSON Polygon in `initial_boundary`. The caller needs both `sites.manage` and `boundaries.manage` for this option. The site and its first survey boundary are saved in a single transaction. PostgreSQL computes the area on the WGS 84 spheroid and supplies a point inside the polygon when the submitted center is absent. Requests that omit the boundary retain the existing site creation contract.
+
+Site boundary responses include `area_square_meters` derived by PostGIS. Site polygons keep SRID 4326 and positions use `[longitude, latitude]`. Boundary and plot writes reject invalid geometry. Monitoring plot writes can include `site_boundary_id` to check the selected survey area. PostgreSQL rejects plots outside the selected area, or outside all survey areas for that site when a selection is omitted and survey areas exist. Plot area is derived on geometry writes that omit an explicit area. Legacy metadata-only site and plot writes retain their existing behavior.
+
 ### AI processing
 
 1. Call `JOB-02`; a successful response is `202 Accepted` with `job_status=queued`.

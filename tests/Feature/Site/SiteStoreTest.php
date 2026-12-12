@@ -165,6 +165,60 @@ class SiteStoreTest extends TestCase
         $this->assertDatabaseCount('survey_sites', 0);
     }
 
+    public function test_initial_survey_boundary_requires_boundary_permission(): void
+    {
+        $identity = $this->createIdentity();
+        $payload = $this->validPayload() + ['initial_boundary' => $this->surveyPolygon()];
+
+        $this->withToken($identity['token'])->postJson('/api/v1/sites', $payload)->assertForbidden();
+        $this->assertDatabaseCount('survey_sites', 0);
+        $this->assertDatabaseCount('site_boundaries', 0);
+    }
+
+    public function test_it_validates_the_boundary_and_creates_site_and_boundary_together(): void
+    {
+        $identity = $this->createIdentity(extraPermissions: ['boundaries.manage', 'sites.read', 'plots.manage']);
+        $payload = $this->validPayload();
+        unset($payload['center_point'], $payload['area_hectares']);
+        $polygon = $this->surveyPolygon();
+        $this->withToken($identity['token'])->postJson('/api/v1/sites', $payload + ['initial_boundary' => [
+            'type' => 'Polygon', 'coordinates' => [[[123.9, 10.2], [123.901, 10.2], [123.902, 10.2], [123.9, 10.2]]],
+        ]])->assertUnprocessable()->assertJsonValidationErrors(['initial_boundary'], 'error.details');
+        $this->postJson('/api/v1/sites', $payload + ['initial_boundary' => $polygon + ['crs' => ['type' => 'name']]])
+            ->assertUnprocessable()->assertJsonValidationErrors(['initial_boundary'], 'error.details');
+        $this->assertDatabaseCount('survey_sites', 0);
+        $this->assertDatabaseCount('site_boundaries', 0);
+
+        $site = $this->postJson('/api/v1/sites', $payload + ['initial_boundary' => $polygon])->assertCreated()->json('data');
+        $boundary = $this->getJson('/api/v1/sites/'.$site['site_id'].'/boundaries')->assertOk()
+            ->assertJsonPath('data.0.boundary_type', 'survey_area')->json('data.0');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'boundary.create', 'record_id' => $boundary['boundary_id']]);
+
+        if (DB::getDriverName() === 'pgsql') {
+            $this->assertSame('Point', $site['center_point']['type']);
+            $this->assertGreaterThan(1.0, (float) $site['area_hectares']);
+            $this->assertLessThan(1.3, (float) $site['area_hectares']);
+            $this->assertEqualsWithDelta((float) $site['area_hectares'] * 10000, $boundary['area_square_meters'], 0.5);
+
+            $outside = ['type' => 'Polygon', 'coordinates' => [[[123.91, 10.22], [123.911, 10.22], [123.911, 10.221], [123.91, 10.22]]]];
+            $plot = ['plot_code' => 'TEST-PLOT', 'site_boundary_id' => $boundary['boundary_id']];
+            $path = '/api/v1/sites/'.$site['site_id'].'/plots';
+            $this->postJson($path, $plot + ['plot_geom' => $outside])
+                ->assertUnprocessable()->assertJsonValidationErrors(['plot_geom'], 'error.details');
+            $inside = ['type' => 'Polygon', 'coordinates' => [[[123.9001, 10.2001], [123.9002, 10.2001], [123.9002, 10.2002], [123.9001, 10.2001]]]];
+            $result = $this->postJson($path, $plot + ['plot_geom' => $inside])->assertCreated()->json('data');
+            $this->assertGreaterThan(0.0, (float) $result['area_square_meters']);
+            $this->patchJson('/api/v1/plots/'.$result['plot_id'], ['plot_geom' => $outside])
+                ->assertUnprocessable()->assertJsonValidationErrors(['plot_geom'], 'error.details');
+            $this->assertDatabaseCount('monitoring_plots', 1);
+        }
+    }
+
+    private function surveyPolygon(): array
+    {
+        return ['type' => 'Polygon', 'coordinates' => [[[123.9, 10.2], [123.901, 10.2], [123.901, 10.201], [123.9, 10.201], [123.9, 10.2]]]];
+    }
+
     // [SITE-02] A sites.manage grant from a foreign-organization role cannot authorize creation.
     public function test_it_rejects_a_foreign_tenant_permission_grant(): void
     {
@@ -227,6 +281,7 @@ class SiteStoreTest extends TestCase
     private function createIdentity(
         bool $grantPermission = true,
         bool $grantPermissionThroughForeignRole = false,
+        array $extraPermissions = [],
     ): array {
         $organizationId = (string) Str::uuid();
         $foreignOrganizationId = (string) Str::uuid();
@@ -302,6 +357,15 @@ class SiteStoreTest extends TestCase
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+        }
+
+        foreach ($extraPermissions as $code) {
+            $id = (string) Str::uuid();
+            DB::table('permissions')->insert([
+                'permission_id' => $id, 'permission_code' => $code, 'permission_name' => $code,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            DB::table('role_permissions')->insert(['role_id' => $localRoleId, 'permission_id' => $id, 'created_at' => now(), 'updated_at' => now()]);
         }
 
         return [

@@ -3,6 +3,9 @@
 namespace App\Http\Requests\Site;
 
 use App\Http\Requests\Concerns\SanitizesRichTextInput;
+use App\Models\User;
+use App\Rules\ValidPolygonGeoJson;
+use App\Services\Auth\EffectiveAccessService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -11,9 +14,12 @@ class SiteStoreRequest extends FormRequest
 {
     use SanitizesRichTextInput;
 
-    public function authorize(): bool
+    public function authorize(EffectiveAccessService $access): bool
     {
-        return true;
+        $actor = $this->user();
+
+        return ! $this->has('initial_boundary') || ($actor instanceof User
+            && in_array('boundaries.manage', $access->rolesAndPermissions($actor)['permissions'], true));
     }
 
     /**
@@ -33,6 +39,7 @@ class SiteStoreRequest extends FormRequest
             'province' => ['required', 'string', 'max:100'],
             'city_municipality' => ['required', 'string', 'max:100'],
             'barangay' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'initial_boundary' => ['sometimes', 'required', 'array', new ValidPolygonGeoJson],
             'center_point' => ['sometimes', 'nullable', 'array'],
             'center_point.type' => ['required_with:center_point', 'string', Rule::in(['Point'])],
             'center_point.coordinates' => ['required_with:center_point', 'array', 'size:2'],
