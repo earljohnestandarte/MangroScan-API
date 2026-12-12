@@ -148,6 +148,7 @@ use App\Http\Controllers\Api\V1\Tree\MissionLayerBuildController;
 use App\Http\Controllers\Api\V1\Tree\MissionLayerIndexController;
 use App\Http\Controllers\Api\V1\Tree\MissionTreeCountController;
 use App\Http\Controllers\Api\V1\Tree\MissionTreeGeoJsonController;
+use App\Http\Controllers\Api\V1\Species\GrowthModelIndexController;
 use App\Http\Controllers\Api\V1\Tree\TreeAgeEstimationIndexController;
 use App\Http\Controllers\Api\V1\Tree\TreeHeightEstimationIndexController;
 use App\Http\Controllers\Api\V1\Tree\TreeObservationIndexController;
@@ -1064,6 +1065,13 @@ Route::prefix('v1')->group(function () {
     // [RESULT-03] GET /api/v1/tree-observations/{id}/ages
     Route::get('/tree-observations/{tree}/ages', TreeAgeEstimationIndexController::class)
         ->whereUuid('tree')->middleware([
+            'auth:sanctum', EnsureActiveIdentity::class,
+            'permission:results.read', 'throttle:auth.authenticated',
+        ]);
+
+    // [RESULT-04] GET /api/v1/growth-models
+    Route::get('/growth-models', GrowthModelIndexController::class)
+        ->middleware([
             'auth:sanctum', EnsureActiveIdentity::class,
             'permission:results.read', 'throttle:auth.authenticated',
         ]);

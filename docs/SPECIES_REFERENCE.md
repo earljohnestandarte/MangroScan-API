@@ -10,6 +10,8 @@ Before the species implementation, `/environment/species` opened the unavailable
 
 `GET /api/v1/species` uses the existing authenticated `results.read` permission. It returns a paginated catalog with optional `search`, `status`, `sort`, `page` and `per_page` parameters. Name searches cover scientific, common and local names. The default listing is active species in alphabetical order. `GET /api/v1/species/{uuid}` includes existing growth models, including archived models, as documentary data. Formulas are returned as strings.
 
+`GET /api/v1/growth-models` uses the same permission. It lists active growth models with species names, height limits, references and confidence notes for analysis provenance. Apply the read grant in `database/sql/dcl/063_growth_model_read_grant.sql` with the standard database provisioning scripts.
+
 The configured local PostgreSQL connection returned `app.mangrove_species` with nine columns. The UUID primary key, unique scientific name, three nullable text/name fields, nullable numeric(8,2) growth rate, active flag, and two timezone-aware timestamps match the current schema. The original table and relationship migrations remain authoritative. This milestone adds no migrations.
 
 ## Research and implementation handover
