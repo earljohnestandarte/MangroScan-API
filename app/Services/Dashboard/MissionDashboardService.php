@@ -31,8 +31,11 @@ class MissionDashboardService
             );
         }
 
+        $current = DB::table('v_report_source_summary')->where('organization_id', $actor->organization_id)
+            ->where('mission_id', $mission->mission_id)->firstOrFail();
+
         return [
-            'counts' => $this->counts($snapshot),
+            'counts' => $this->counts($current, (int) $snapshot->processing_job_count),
             'species' => $this->species($mission),
             'height' => $this->measurement($mission, 'final_height_meters', 'm'),
             'age' => $this->measurement($mission, 'final_estimated_age_years', 'years'),
@@ -45,7 +48,7 @@ class MissionDashboardService
     }
 
     /** @return array<string, int> */
-    private function counts(object $row): array
+    private function counts(object $row, int $processingJobs): array
     {
         return [
             'trees' => (int) $row->tree_count,
@@ -54,7 +57,7 @@ class MissionDashboardService
             'rejected_trees' => (int) $row->rejected_tree_count,
             'validation_sessions' => (int) $row->validation_session_count,
             'ground_truth_records' => (int) $row->ground_truth_count,
-            'processing_jobs' => (int) $row->processing_job_count,
+            'processing_jobs' => $processingJobs,
         ];
     }
 
@@ -65,6 +68,7 @@ class MissionDashboardService
             ->leftJoin('mangrove_species as species', 'species.species_id', '=', 'tree.final_species_id')
             ->where('tree.mission_id', $mission->mission_id)
             ->whereNull('tree.deleted_at')
+            ->where('tree.validation_status', '<>', 'rejected')
             ->select([
                 'tree.final_species_id as species_id', 'species.scientific_name', 'species.common_name',
             ])->selectRaw('COUNT(*) AS tree_count')
@@ -87,7 +91,7 @@ class MissionDashboardService
     {
         $summary = DB::table('tree_observations')
             ->where('mission_id', $mission->mission_id)
-            ->whereNull('deleted_at')->whereNotNull($column)
+            ->whereNull('deleted_at')->where('validation_status', '<>', 'rejected')->whereNotNull($column)
             ->selectRaw("COUNT(*) AS sample_size, MIN($column) AS minimum, MAX($column) AS maximum, AVG($column) AS average")
             ->first();
 

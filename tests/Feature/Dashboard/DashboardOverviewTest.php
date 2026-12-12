@@ -31,7 +31,7 @@ class DashboardOverviewTest extends TestCase
             ->assertJsonPath('data.trees.validated', 1)
             ->assertJsonPath('data.trees.unvalidated', 1)
             ->assertJsonPath('data.trees.rejected', 1)
-            ->assertJsonPath('data.species.distinct', 2)
+            ->assertJsonPath('data.species.distinct', 1)
             ->assertJsonPath('data.validation.sessions', 2)
             ->assertJsonPath('data.validation.open_sessions', 1)
             ->assertJsonPath('data.validation.completed_sessions', 1)

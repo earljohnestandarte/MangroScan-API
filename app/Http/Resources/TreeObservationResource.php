@@ -30,6 +30,10 @@ class TreeObservationResource extends JsonResource
             'updated_at' => $this->updated_at?->utc()->toIso8601String(),
         ];
 
+        if ($this->source_dataset_id !== null) {
+            $payload['source_dataset_id'] = $this->source_dataset_id;
+        }
+
         if ($this->relationLoaded('speciesPredictions')) {
             $payload['species_predictions'] = SpeciesClassificationResultResource::collection($this->speciesPredictions)->resolve($request);
         }

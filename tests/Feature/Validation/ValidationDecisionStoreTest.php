@@ -5,6 +5,8 @@ namespace Tests\Feature\Validation;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Dashboard\DashboardReadModelRefresher;
+use App\Services\Export\CanonicalTreeExportRenderer;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -100,6 +102,141 @@ class ValidationDecisionStoreTest extends TestCase
         $this->assertGreaterThan(0, (float) $response->json('data.distance_error_meters'));
         $this->assertSame($graph['species'], $response->json('data.validation_evidence.original_prediction.species_id'));
         $this->assertSame('0.8000', $response->json('data.validation_evidence.original_prediction.detection_confidence'));
+    }
+
+    public function test_original_results_and_geometry_survive_later_reviews_and_flow_to_current_results(): void
+    {
+        $this->freezeTime();
+        $graph = $this->graph(['validation.decide', 'validation.complete', 'validation.read', 'accuracy.recompute', 'results.read'], 'lineage-');
+        $heightId = (string) Str::uuid();
+        DB::table('canopy_height_estimations')->insert([
+            'height_estimation_id' => $heightId, 'tree_observation_id' => $graph['tree'],
+            'method' => 'photogrammetry', 'height_meters' => 9.8, 'is_final' => true, 'created_at' => now(),
+        ]);
+        $secondTree = (string) Str::uuid();
+        $this->tree($secondTree, $graph['mission'], $graph['flight'], $graph['species'], 'REJECT-ME', [123.81, 10.11]);
+        $refresher = app(DashboardReadModelRefresher::class);
+        $refresher->refresh(false);
+
+        $initialObservations = DB::table('tree_observations')->count();
+        $corrected = ['type' => 'Point', 'coordinates' => [123.801, 10.101]];
+        $first = $this->withToken($graph['token'])->postJson($this->uri($graph['session']), [
+            'tree_observation_id' => $graph['tree'], 'ground_truth_id' => $graph['truth'],
+            'decision' => 'corrected', 'accepted_height_m' => 7, 'accepted_species_id' => $graph['other_species'],
+            'corrected_geometry' => $corrected,
+            'validation_evidence' => ['original_prediction' => ['snapshot_version' => 1, 'height_m' => 7], 'review_method' => 'field notes'],
+        ])->assertCreated()
+            ->assertJsonPath('data.validation_evidence.original_prediction.height_m', '9.80')
+            ->assertJsonPath('data.validation_evidence.original_prediction.height_estimation.height_estimation_id', $heightId)
+            ->assertJsonPath('data.validation_evidence.original_prediction.tree_location.coordinates', [123.8, 10.1])
+            ->assertJsonPath('data.validation_evidence.accepted_observation.tree_location', $corrected)
+            ->assertJsonPath('data.validation_evidence.review_method', 'field notes')
+            ->assertJsonPath('data.height_error_meters', '2.8000');
+        $sessionUri = '/api/v1/validation-sessions/'.$graph['session'];
+        $this->postJson($sessionUri.'/complete', ['notes' => 'Review complete.'])->assertConflict()
+            ->assertJsonPath('error.details.pending_observations', 1)
+            ->assertJsonPath('error.details.pending_ground_truth', 1);
+        $this->postJson($sessionUri.'/accuracy/recompute')->assertOk();
+        $this->postJson($this->uri($graph['session']), [
+            'tree_observation_id' => $secondTree, 'decision' => 'false_positive', 'rejection_reason' => 'Driftwood.',
+        ])->assertCreated();
+        $this->postJson($this->uri($graph['session']), [
+            'ground_truth_id' => $graph['other_truth'], 'decision' => 'false_negative',
+        ])->assertCreated();
+        $this->postJson($sessionUri.'/complete', ['notes' => 'Review complete.'])->assertConflict()
+            ->assertJsonPath('error.message', 'Accuracy metrics must be recomputed after the latest validation decision.');
+        $this->postJson($sessionUri.'/accuracy/recompute')->assertOk();
+        $this->postJson($sessionUri.'/complete', ['notes' => 'Review complete.'])->assertOk()
+            ->assertJsonPath('data.completed_by', $graph['actor']);
+        $this->assertDatabaseCount('tree_observations', $initialObservations);
+
+        $this->getJson('/api/v1/dashboard/missions/'.$graph['mission'])->assertOk()
+            ->assertJsonPath('data.counts.validated_trees', 1)->assertJsonPath('data.counts.rejected_trees', 1)
+            ->assertJsonPath('data.height.sample_size', 1)->assertJsonPath('data.height.average', '7.00')
+            ->assertJsonPath('data.species.0.species_id', $graph['other_species']);
+        $this->getJson('/api/v1/missions/'.$graph['mission'].'/tree-counts')->assertOk()
+            ->assertJsonPath('data.0.total_detected_trees', 1)->assertJsonPath('data.0.validated_tree_count', 1);
+        $this->getJson('/api/v1/missions/'.$graph['mission'].'/trees.geojson?validated_only=1')->assertOk()
+            ->assertJsonCount(1, 'features')->assertJsonPath('features.0.geometry', $corrected);
+        $this->getJson('/api/v1/tree-observations/'.$graph['tree'])->assertOk()
+            ->assertJsonPath('data.tree.final_height_meters', '7.00')->assertJsonPath('data.height_estimations.0.height_meters', '9.80');
+        $export = app(CanonicalTreeExportRenderer::class)->render($graph['mission'], 'geojson', []);
+        $exported = json_decode($export['bytes'], true, flags: JSON_THROW_ON_ERROR)['features'];
+        $this->assertCount(1, $exported);
+        $this->assertSame($corrected, $exported[0]['geometry']);
+        $this->assertSame($graph['other_species'], $exported[0]['properties']['species_id']);
+        $reportSource = DB::table('v_report_source_summary')->where('mission_id', $graph['mission'])->first();
+        $this->assertSame(1, (int) $reportSource->completed_validation_session_count);
+        $this->assertSame(1, (int) $reportSource->validated_tree_count);
+        $refresher->refresh(false);
+        $this->assertSame(1, (int) DB::table('mv_dashboard_mission_metrics')->where('mission_id', $graph['mission'])->value('validated_tree_count'));
+
+        $secondSession = (string) Str::uuid();
+        $secondTruth = (string) Str::uuid();
+        $this->validationSession($secondSession, $graph['mission'], $graph['site'], $graph['actor']);
+        $this->truth($secondTruth, $secondSession, $graph['species'], [123.802, 10.103]);
+        $this->postJson($this->uri($secondSession), [
+            'tree_observation_id' => $graph['tree'], 'ground_truth_id' => $secondTruth, 'decision' => 'corrected',
+            'accepted_height_m' => 9,
+        ])->assertCreated()
+            ->assertJsonPath('data.validation_evidence.original_prediction', $first->json('data.validation_evidence.original_prediction'))
+            ->assertJsonPath('data.height_error_meters', '0.8000');
+        $matches = $this->getJson($sessionUri)->assertOk()->json('data.matches');
+        $savedCorrection = collect($matches)->firstWhere('match_status', 'corrected');
+        $this->assertSame(7, $savedCorrection['validation_evidence']['accepted_observation']['height_m']);
+    }
+
+    public function test_a_segment_with_no_wgs84_point_can_be_validated_without_an_invented_distance(): void
+    {
+        $graph = $this->graph(['validation.decide', 'accuracy.recompute'], 'local-scan-');
+        DB::table('tree_observations')->where('tree_observation_id', $graph['tree'])->update([
+            'tree_location' => null,
+            'bounding_box' => json_encode(['source' => 'e57_spatial_pipeline', 'georeferenced' => false], JSON_THROW_ON_ERROR),
+            'final_estimated_age_years' => null,
+        ]);
+        $this->withToken($graph['token'])->postJson($this->uri($graph['session']), [
+            'tree_observation_id' => $graph['tree'], 'ground_truth_id' => $graph['truth'], 'decision' => 'corrected',
+            'accepted_height_m' => 9,
+        ])->assertCreated()
+            ->assertJsonPath('data.distance_error_meters', null)
+            ->assertJsonPath('data.age_error_years', null)
+            ->assertJsonPath('data.validation_evidence.original_prediction.tree_location', null);
+        $this->postJson('/api/v1/validation-sessions/'.$graph['session'].'/accuracy/recompute')->assertOk();
+        $ageMetric = DB::table('v_mission_accuracy_summary')->where('mission_id', $graph['mission'])
+            ->where('metric_type', 'age_mae')->first();
+        $this->assertSame(0, (int) $ageMetric->sample_size);
+        $this->assertNull($ageMetric->metric_value);
+    }
+
+    public function test_sample_plot_workspace_and_decisions_use_the_same_postgis_cohort(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Sample plot geometry requires PostGIS.');
+        }
+        $graph = $this->graph(['validation.read', 'validation.decide'], 'sample-');
+        $plot = (string) Str::uuid();
+        DB::table('monitoring_plots')->insert([
+            'plot_id' => $plot, 'site_id' => $graph['site'], 'plot_code' => 'PLOT-SAMPLE', 'plot_name' => 'Sample plot',
+            'plot_geom' => DB::raw("ST_GeomFromText('POLYGON((123.8 10.1,123.801 10.1,123.801 10.101,123.8 10.101,123.8 10.1))',4326)"),
+            'area_square_meters' => 10000, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('validation_sessions')->where('validation_session_id', $graph['session'])
+            ->update(['method' => 'sample_plot', 'plot_id' => $plot]);
+        $outside = (string) Str::uuid();
+        $this->tree($outside, $graph['mission'], $graph['flight'], $graph['species'], 'OUTSIDE-SAMPLE', [123.9, 10.2]);
+        $this->withToken($graph['token'])->getJson('/api/v1/validation-sessions/'.$graph['session'])->assertOk()
+            ->assertJsonCount(1, 'data.observations')
+            ->assertJsonPath('data.observations.0.tree_observation_id', $graph['tree']);
+        $this->postJson($this->uri($graph['session']), [
+            'tree_observation_id' => $outside, 'decision' => 'false_positive', 'rejection_reason' => 'Outside the sample.',
+        ])->assertNotFound();
+        $this->postJson($this->uri($graph['session']), [
+            'tree_observation_id' => $graph['tree'], 'ground_truth_id' => $graph['truth'], 'decision' => 'corrected',
+            'corrected_geometry' => ['type' => 'Point', 'coordinates' => [123.79, 10.09]],
+        ])->assertCreated();
+        $this->getJson('/api/v1/validation-sessions/'.$graph['session'])->assertOk()
+            ->assertJsonCount(1, 'data.observations')
+            ->assertJsonPath('data.observations.0.tree_observation_id', $graph['tree']);
     }
 
     public function test_it_audits_concurrent_conflict_and_rejects_invalid_category_string(): void

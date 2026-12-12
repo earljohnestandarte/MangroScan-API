@@ -1899,3 +1899,11 @@ erDiagram
 ```
 
 FLT-02 accepts inline `waypoints` for an atomic autonomous plan. For a mission with saved coverage an autonomous plan needs two distinct locations. Route legs must stay inside the polygon and avoid recorded site no-fly zones. Manual flights can be created with no planned altitude or waypoints. FLT-04 can change `flight_mode` or replace the ordered plan. Switching to manual keeps the existing route for possible reuse. WPT-01 continues to serve staged legacy plans and validates autonomous route replacements for missions with saved coverage. These APIs save flight plans and do not execute navigation.
+
+### Specialist review provenance and current research statistics
+
+MATCH-01 reserves the original prediction, comparison reference, and accepted observation snapshots in the existing `validation_evidence` JSON. The first immutable, audited model baseline is reused across reviews of the same observation. The tree, match, confidence flag and audit changes are atomic. VAL-05 checks pending in-scope observations and field trees, plus the six current metric values. A sample-plot cohort uses PostGIS against the existing plot polygon. The completion audit records the review totals.
+
+Migration `2026_12_12_000002` replaces the definition of `v_mission_accuracy_summary` at the same name and column types. A metric with zero samples has a null summary value. The existing session metric rows retain their API format. Rollback restores the preceding summary definition. The migration adds no tables or columns and leaves stored records intact.
+
+Dashboard tree and review counts read the live, scoped report source summary after decisions and completion. Dashboard processing counts still come from the existing materialized snapshot. Species and measurement distributions and default export exclude rejected observations. The authorized `dashboard:refresh` command still refreshes the PostgreSQL snapshot. Focused validation, dashboard and read-model tests passed 106 tests and 967 assertions on isolated PostgreSQL/PostGIS. Focused SQLite validation passed 82 tests with 791 assertions and three PostGIS-only skips.

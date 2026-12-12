@@ -78,7 +78,7 @@ class JasonWorkflowEndpointsTest extends TestCase
             DB::table('ground_truth_tree_records')->insert([
                 'ground_truth_id' => $truth, 'validation_session_id' => $session,
                 'ground_location' => json_encode(['type' => 'Point', 'coordinates' => [123.3 + $index / 1000, 9.3]], JSON_THROW_ON_ERROR),
-                'health_status' => 'healthy', 'created_at' => now(),
+                'health_status' => 'healthy', 'is_tree' => $status !== 'false_positive', 'created_at' => now(),
             ]);
             DB::table('validation_matches')->insert([
                 'validation_match_id' => (string) Str::uuid(), 'validation_session_id' => $session,

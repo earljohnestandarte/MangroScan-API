@@ -47,6 +47,9 @@ class DashboardOverviewService
         }
 
         $rows = $query->orderBy('mission_id')->get();
+        $missionIds = $rows->pluck('mission_id')->all();
+        $current = DB::table('v_report_source_summary')->where('organization_id', $actor->organization_id)
+            ->whereIn('mission_id', $missionIds)->get();
         $statuses = ['planned' => 0, 'in_progress' => 0, 'completed' => 0, 'cancelled' => 0, 'failed' => 0];
         foreach ($rows->countBy('mission_status') as $status => $count) {
             if (array_key_exists((string) $status, $statuses)) {
@@ -57,17 +60,17 @@ class DashboardOverviewService
         return [
             'missions' => ['total' => $rows->count(), 'by_status' => $statuses],
             'trees' => [
-                'total' => $this->sum($rows, 'tree_count'),
-                'validated' => $this->sum($rows, 'validated_tree_count'),
-                'unvalidated' => $this->sum($rows, 'unvalidated_tree_count'),
-                'rejected' => $this->sum($rows, 'rejected_tree_count'),
+                'total' => $this->sum($current, 'tree_count'),
+                'validated' => $this->sum($current, 'validated_tree_count'),
+                'unvalidated' => $this->sum($current, 'unvalidated_tree_count'),
+                'rejected' => $this->sum($current, 'rejected_tree_count'),
             ],
-            'species' => ['distinct' => $this->distinctSpecies($rows->pluck('mission_id')->all())],
+            'species' => ['distinct' => $this->distinctSpecies($missionIds)],
             'validation' => [
-                'sessions' => $this->sum($rows, 'validation_session_count'),
-                'open_sessions' => $this->sum($rows, 'open_validation_session_count'),
-                'completed_sessions' => $this->sum($rows, 'completed_validation_session_count'),
-                'ground_truth_records' => $this->sum($rows, 'ground_truth_count'),
+                'sessions' => $this->sum($current, 'validation_session_count'),
+                'open_sessions' => $this->sum($current, 'open_validation_session_count'),
+                'completed_sessions' => $this->sum($current, 'completed_validation_session_count'),
+                'ground_truth_records' => $this->sum($current, 'ground_truth_count'),
             ],
             'processing' => [
                 'jobs' => $this->sum($rows, 'processing_job_count'),
@@ -141,6 +144,7 @@ class DashboardOverviewService
 
         return DB::table('tree_observations')->whereIn('mission_id', $missionIds)
             ->whereNull('deleted_at')->whereNotNull('final_species_id')
+            ->where('validation_status', '<>', 'rejected')
             ->distinct()->count('final_species_id');
     }
 }

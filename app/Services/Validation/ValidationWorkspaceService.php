@@ -9,7 +9,9 @@ use App\Models\TreeObservation;
 use App\Models\User;
 use App\Models\ValidationMatch;
 use App\Models\ValidationSession;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class ValidationWorkspaceService
 {
@@ -37,10 +39,9 @@ class ValidationWorkspaceService
 
         return [
             'session' => $session,
-            'observations' => TreeObservation::query()
+            'observations' => self::observationsFor($session)
                 ->withGeometryGeoJson()
-                ->with(['sourceMedia' => fn ($mediaQuery) => $mediaQuery->withCaptureLocationGeoJson()])
-                ->where('mission_id', $session->mission_id)
+                ->with(['finalSpecies', 'verifier', 'sourceMedia' => fn ($mediaQuery) => $mediaQuery->withCaptureLocationGeoJson()])
                 ->orderBy('tree_code')
                 ->orderBy('tree_observation_id')
                 ->get(),
@@ -70,5 +71,28 @@ class ValidationWorkspaceService
                 ->orderBy('layer_id')
                 ->get(),
         ];
+    }
+
+    /** @return Builder<TreeObservation> */
+    public static function observationsFor(ValidationSession $session): Builder
+    {
+        $query = TreeObservation::query()->where('mission_id', $session->mission_id);
+        $reviewed = ValidationMatch::query()->select('tree_observation_id')
+            ->where('validation_session_id', $session->validation_session_id)->whereNotNull('tree_observation_id');
+        if ($session->status === 'completed') {
+            return $query->withTrashed()->whereIn('tree_observation_id', $reviewed);
+        }
+
+        if ($session->method === 'sample_plot' && $session->plot_id !== null && DB::getDriverName() === 'pgsql') {
+            $query->where(function (Builder $withinPlot) use ($session, $reviewed): void {
+                $withinPlot->whereRaw(
+                    'EXISTS (SELECT 1 FROM monitoring_plots WHERE plot_id = ? AND site_id = ?
+                    AND ST_CoveredBy(tree_observations.tree_location, plot_geom))',
+                    [$session->plot_id, $session->site_id],
+                )->orWhereIn('tree_observation_id', $reviewed);
+            });
+        }
+
+        return $query;
     }
 }

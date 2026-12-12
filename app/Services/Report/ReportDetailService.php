@@ -27,6 +27,10 @@ class ReportDetailService
             ->where('site_id', $report->site_id)
             ->firstOrFail();
 
+        $source->species_count = DB::table('tree_observations')->where('mission_id', $report->mission_id)
+            ->whereNull('deleted_at')->where('validation_status', '<>', 'rejected')
+            ->whereNotNull('final_species_id')->distinct()->count('final_species_id');
+
         return ['report' => $report, 'source_summary' => $this->summary($source)];
     }
 

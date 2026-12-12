@@ -34,15 +34,16 @@ class AccuracyRecomputeService
                 throw new WorkflowConflictException('At least one validation decision is required before accuracy can be recomputed.');
             }
 
-            $truePositive = $matches->whereIn('match_status', ['matched', 'corrected'])->count();
+            $pairs = $matches->whereIn('match_status', ['matched', 'corrected']);
+            $truePositive = $pairs->count();
             $falsePositive = $matches->where('match_status', 'false_positive')->count();
             $falseNegative = $matches->where('match_status', 'false_negative')->count();
             $precision = $this->ratio($truePositive, $truePositive + $falsePositive);
             $recall = $this->ratio($truePositive, $truePositive + $falseNegative);
             $f1 = ($precision + $recall) > 0 ? 2 * $precision * $recall / ($precision + $recall) : 0.0;
-            $species = $matches->whereNotNull('species_correct');
-            $height = $matches->whereNotNull('height_error_meters')->map(fn ($row): float => (float) $row->height_error_meters);
-            $age = $matches->whereNotNull('age_error_years')->map(fn ($row): float => abs((float) $row->age_error_years));
+            $species = $pairs->whereNotNull('species_correct');
+            $height = $pairs->whereNotNull('height_error_meters')->map(fn ($row): float => (float) $row->height_error_meters);
+            $age = $pairs->whereNotNull('age_error_years')->map(fn ($row): float => abs((float) $row->age_error_years));
             $metrics = [
                 'count_precision' => [$precision, $truePositive + $falsePositive, 'TP / (TP + FP)'],
                 'count_recall' => [$recall, $truePositive + $falseNegative, 'TP / (TP + FN)'],

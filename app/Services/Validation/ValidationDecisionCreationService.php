@@ -3,6 +3,7 @@
 namespace App\Services\Validation;
 
 use App\Exceptions\WorkflowConflictException;
+use App\Models\AuditLog;
 use App\Models\GroundTruthTreeRecord;
 use App\Models\MangroveSpecies;
 use App\Models\TreeObservation;
@@ -41,19 +42,36 @@ class ValidationDecisionCreationService
                 $acceptedSpeciesId = $this->speciesId($data['accepted_species_id'] ?? null);
                 $this->rejectDuplicate($current, $truth, $tree);
 
-                $metrics = $this->metrics($truth, $tree, $data, $acceptedSpeciesId);
+                if ($truth !== null && ! $truth->is_tree) {
+                    throw new WorkflowConflictException('Select a ground-truth record that identifies a tree.');
+                }
+
+                $prediction = $tree === null ? null : $this->originalPrediction($tree);
+                $reference = $truth === null ? null : [
+                    'ground_truth_id' => $truth->ground_truth_id,
+                    'species_id' => $acceptedSpeciesId ?? $truth->species_id,
+                    'height_m' => $data['accepted_height_m'] ?? $truth->measured_height_meters,
+                    'estimated_age_years' => $data['accepted_age_years'] ?? $truth->estimated_age_years,
+                    'tree_location' => $data['corrected_geometry']
+                        ?? $this->geometry('ground_truth_tree_records', 'ground_truth_id', $truth->ground_truth_id, 'ground_location'),
+                ];
+                $metrics = $this->metrics($prediction, $reference);
                 $evidence = is_array($data['validation_evidence'] ?? null) ? $data['validation_evidence'] : [];
-                if ($tree !== null && ! array_key_exists('original_prediction', $evidence)) {
-                    $aiSpeciesName = $tree->ai_category
-                        ?: ($tree->final_species_id ? MangroveSpecies::query()->where('species_id', $tree->final_species_id)->value('scientific_name') : null);
-                    $evidence['original_prediction'] = [
-                        'tree_observation_id' => $tree->tree_observation_id,
-                        'species_id' => $tree->final_species_id,
-                        'ai_category' => $aiSpeciesName,
-                        'ai_confidence' => $tree->ai_confidence ?? $tree->detection_confidence,
-                        'detection_confidence' => $tree->detection_confidence,
-                        'height_m' => $tree->final_height_meters,
-                        'estimated_age_years' => $tree->final_estimated_age_years,
+                unset($evidence['original_prediction'], $evidence['reference_measurements'], $evidence['accepted_observation']);
+                if ($prediction !== null) {
+                    $evidence['original_prediction'] = $prediction;
+                }
+                if ($reference !== null) {
+                    $evidence['reference_measurements'] = $reference;
+                }
+                if ($tree !== null && $data['decision'] !== 'false_positive') {
+                    $corrected = $data['decision'] === 'corrected';
+                    $evidence['accepted_observation'] = [
+                        'species_id' => ($corrected ? $acceptedSpeciesId : null) ?? $tree->final_species_id,
+                        'height_m' => ($corrected ? ($data['accepted_height_m'] ?? null) : null) ?? $tree->final_height_meters,
+                        'estimated_age_years' => ($corrected ? ($data['accepted_age_years'] ?? null) : null) ?? $tree->final_estimated_age_years,
+                        'tree_location' => ($corrected ? ($data['corrected_geometry'] ?? null) : null)
+                            ?? $this->geometry('tree_observations', 'tree_observation_id', $tree->tree_observation_id, 'tree_location'),
                     ];
                 }
 
@@ -82,7 +100,7 @@ class ValidationDecisionCreationService
                 ];
 
                 $this->insert($values, $data['corrected_geometry'] ?? null);
-                $this->applyTreeOutcome($tree, $actor, $validatedAt, $data, $acceptedSpeciesId, $rejectionReasonValue);
+                $this->applyTreeOutcome($tree, $actor, $validatedAt, $data, $acceptedSpeciesId, $rejectionReasonValue, $prediction);
 
                 $this->auditLogger->record(
                     action: 'validation.decision.create',
@@ -94,6 +112,7 @@ class ValidationDecisionCreationService
                         ...$values,
                         'corrected_geometry' => $data['corrected_geometry'] ?? null,
                         'validation_evidence' => $evidence !== [] ? $evidence : null,
+                        'original_prediction_version' => $prediction['snapshot_version'] ?? null,
                     ],
                     ipAddress: $ipAddress,
                     userAgent: $userAgent,
@@ -144,10 +163,7 @@ class ValidationDecisionCreationService
             return null;
         }
 
-        return TreeObservation::query()
-            ->where('mission_id', $session->mission_id)
-            ->lockForUpdate()
-            ->findOrFail($id);
+        return ValidationWorkspaceService::observationsFor($session)->lockForUpdate()->findOrFail($id);
     }
 
     private function speciesId(?string $id): ?string
@@ -179,14 +195,55 @@ class ValidationDecisionCreationService
         }
     }
 
-    /** @param array<string, mixed> $data @return array<string, float|bool|null> */
-    private function metrics(
-        ?GroundTruthTreeRecord $truth,
-        ?TreeObservation $tree,
-        array $data,
-        ?string $acceptedSpeciesId,
-    ): array {
-        if ($truth === null || $tree === null) {
+    /** @return array<string, mixed> */
+    private function originalPrediction(TreeObservation $tree): array
+    {
+        $audited = AuditLog::query()->select('record_id')
+            ->where('table_name', 'validation_matches')->where('action', 'validation.decision.create')
+            ->whereJsonContains('new_values->original_prediction_version', 1);
+        $prior = $tree->validationMatches()->whereIn('validation_match_id', $audited)
+            ->orderBy('validated_at')->orderBy('validation_match_id')->first(['validation_evidence']);
+        if ($prior !== null) {
+            return $prior->validation_evidence['original_prediction'];
+        }
+
+        $species = $tree->speciesPredictions()->with('predictedSpecies')
+            ->orderByDesc('is_final')->orderBy('rank_no')->orderByDesc('created_at')
+            ->orderBy('classification_result_id')->first();
+        // Lower bounds remain in the source evidence without being used as complete heights.
+        $height = $tree->heightEstimations()->orderByDesc('is_final')->orderByDesc('created_at')
+            ->orderBy('height_estimation_id')->first();
+        $age = $tree->ageEstimations()->orderByDesc('is_final')->orderByDesc('created_at')
+            ->orderBy('age_estimation_id')->first();
+        $untouched = $tree->validation_status === 'unvalidated' && $tree->verified_at === null;
+        $speciesId = $species?->predicted_species_id ?? ($untouched ? $tree->final_species_id : null);
+
+        return [
+            'snapshot_version' => 1,
+            'tree_observation_id' => $tree->tree_observation_id,
+            'model_run_id' => $tree->model_run_id,
+            'source_media_id' => $tree->source_media_id,
+            'source_dataset_id' => $tree->source_dataset_id,
+            'species_id' => $speciesId,
+            'ai_category' => $tree->ai_category ?? $species?->predictedSpecies?->scientific_name
+                ?? ($speciesId === null ? null : MangroveSpecies::query()->where('species_id', $speciesId)->value('scientific_name')),
+            'ai_confidence' => $tree->ai_confidence ?? $tree->detection_confidence,
+            'detection_confidence' => $tree->detection_confidence,
+            'height_m' => $height === null ? ($untouched ? $tree->final_height_meters : null) : ($height->is_final ? $height->height_meters : null),
+            'estimated_age_years' => $age === null ? ($untouched ? $tree->final_estimated_age_years : null) : ($age->is_final ? $age->estimated_age_years : null),
+            'tree_location' => $untouched ? $this->geometry('tree_observations', 'tree_observation_id', $tree->tree_observation_id, 'tree_location') : null,
+            'crown_polygon' => $this->geometry('tree_observations', 'tree_observation_id', $tree->tree_observation_id, 'crown_polygon'),
+            'bounding_box' => $tree->bounding_box,
+            'classification' => $species?->only(['classification_result_id', 'model_run_id', 'confidence_score', 'classification_basis', 'is_final']),
+            'height_estimation' => $height?->only(['height_estimation_id', 'model_run_id', 'height_meters', 'method', 'source_dataset_id', 'measurement_notes', 'is_final']),
+            'age_estimation' => $age?->only(['age_estimation_id', 'height_estimation_id', 'growth_model_id', 'estimated_age_years', 'assumptions', 'is_final']),
+        ];
+    }
+
+    /** @param array<string, mixed>|null $prediction @param array<string, mixed>|null $reference @return array<string, float|bool|null> */
+    private function metrics(?array $prediction, ?array $reference): array
+    {
+        if ($reference === null || $prediction === null) {
             return [
                 'distance_error_meters' => null,
                 'species_correct' => null,
@@ -195,28 +252,21 @@ class ValidationDecisionCreationService
             ];
         }
 
-        $referenceSpecies = $acceptedSpeciesId ?? $truth->species_id;
-        $referenceHeight = $data['accepted_height_m'] ?? $truth->measured_height_meters;
-        $referenceAge = $data['accepted_age_years'] ?? $truth->estimated_age_years;
-        $treeGeometry = $this->geometry('tree_observations', 'tree_observation_id', $tree->tree_observation_id, 'tree_location');
-        $referenceGeometry = $data['corrected_geometry']
-            ?? $this->geometry('ground_truth_tree_records', 'ground_truth_id', $truth->ground_truth_id, 'ground_location');
-
         return [
-            'distance_error_meters' => $this->distance($treeGeometry, $referenceGeometry),
-            'species_correct' => $referenceSpecies === null || $tree->final_species_id === null
+            'distance_error_meters' => $this->distance($prediction['tree_location'], $reference['tree_location']),
+            'species_correct' => $reference['species_id'] === null || $prediction['species_id'] === null
                 ? null
-                : $tree->final_species_id === $referenceSpecies,
-            'height_error_meters' => $referenceHeight === null || $tree->final_height_meters === null
+                : $prediction['species_id'] === $reference['species_id'],
+            'height_error_meters' => $reference['height_m'] === null || $prediction['height_m'] === null
                 ? null
-                : round(abs((float) $tree->final_height_meters - (float) $referenceHeight), 4),
-            'age_error_years' => $referenceAge === null || $tree->final_estimated_age_years === null
+                : round(abs((float) $prediction['height_m'] - (float) $reference['height_m']), 4),
+            'age_error_years' => $reference['estimated_age_years'] === null || $prediction['estimated_age_years'] === null
                 ? null
-                : round(abs((float) $tree->final_estimated_age_years - (float) $referenceAge), 4),
+                : round(abs((float) $prediction['estimated_age_years'] - (float) $reference['estimated_age_years']), 4),
         ];
     }
 
-    /** @param array<string, mixed> $data */
+    /** @param array<string, mixed> $data @param array<string, mixed>|null $prediction */
     private function applyTreeOutcome(
         ?TreeObservation $tree,
         User $actor,
@@ -224,13 +274,11 @@ class ValidationDecisionCreationService
         array $data,
         ?string $acceptedSpeciesId,
         ?string $rejectionReason,
+        ?array $prediction,
     ): void {
         if ($tree === null) {
             return;
         }
-
-        $aiCategorySnapshot = $tree->ai_category
-            ?: ($tree->final_species_id ? MangroveSpecies::query()->where('species_id', $tree->final_species_id)->value('scientific_name') : null);
 
         $updates = [
             'validation_status' => match ($data['decision']) {
@@ -238,7 +286,7 @@ class ValidationDecisionCreationService
                 'corrected' => 'corrected',
                 'false_positive' => 'rejected',
             },
-            'ai_category' => $aiCategorySnapshot,
+            'ai_category' => $prediction['ai_category'],
             'ai_confidence' => $tree->ai_confidence ?? $tree->detection_confidence,
             'requires_manual_verification' => false,
             'verified_by' => $actor->user_id,
@@ -312,19 +360,22 @@ class ValidationDecisionCreationService
         DB::table('validation_matches')->insert($values + ['corrected_geometry' => $geoJson]);
     }
 
-    /** @return array{type:string,coordinates:array{0:float|int,1:float|int}} */
-    private function geometry(string $table, string $key, string $id, string $column): array
+    /** @return array<string, mixed>|null */
+    private function geometry(string $table, string $key, string $id, string $column): ?array
     {
         $value = DB::getDriverName() === 'pgsql'
             ? DB::table($table)->where($key, $id)->selectRaw("ST_AsGeoJSON($column)::json AS geometry")->value('geometry')
             : DB::table($table)->where($key, $id)->value($column);
 
-        return is_string($value) ? json_decode($value, true, flags: JSON_THROW_ON_ERROR) : (array) $value;
+        return is_string($value) ? json_decode($value, true, flags: JSON_THROW_ON_ERROR) : $value;
     }
 
-    /** @param array{coordinates:array{0:float|int,1:float|int}} $from @param array{coordinates:array{0:float|int,1:float|int}} $to */
-    private function distance(array $from, array $to): float
+    /** @param array<string, mixed>|null $from @param array<string, mixed>|null $to */
+    private function distance(?array $from, ?array $to): ?float
     {
+        if (($from['type'] ?? null) !== 'Point' || ($to['type'] ?? null) !== 'Point') {
+            return null;
+        }
         [$fromLon, $fromLat] = $from['coordinates'];
         [$toLon, $toLat] = $to['coordinates'];
         $latDelta = deg2rad((float) $toLat - (float) $fromLat);
