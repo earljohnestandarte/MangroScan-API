@@ -11,7 +11,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine field guide illustrates this taxon alongside two other Acanthus species. Local names also apply to other members of the genus.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-583963227.jpg",
+          "sha256": "824ccfcdee0ca6479553f17b15a3c5fad7aea49e73944f469aa76830317f7878",
+          "description": "Pale flower spike surrounded by spiny leaves",
+          "structure": "flowers",
+          "photographer": "Kalvin Chan",
+          "copyright_holder": "Kalvin Chan",
+          "source_url": "https://www.inaturalist.org/photos/583963227",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "Kalvin Chan, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/583963227/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/322773712"
+        }
+      ]
     },
     {
       "scientific_name": "Acanthus ilicifolius",
@@ -24,7 +42,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide illustrates the leaves and flowers of this mangrove shrub alongside related Acanthus species.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-78916015.jpg",
+          "sha256": "9c4b87786fd19c399e8b786431c4e3ab335260707713d2b80b48879bd8c0e6bc",
+          "description": "Pale flowers on an elongated spike beside toothed leaves",
+          "structure": "flowers",
+          "photographer": "Douglas Goldman",
+          "copyright_holder": "Douglas Goldman",
+          "source_url": "https://www.inaturalist.org/photos/78916015",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "attribution": "Douglas Goldman, CC BY-SA 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/78916015/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/49708176"
+        }
+      ]
     },
     {
       "scientific_name": "Acanthus volubilis",
@@ -50,7 +86,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe field guide distinguishes this mangrove fern by the blunt tips of its leaf divisions.\n\n## Taxonomy\n\nFamily Pteridaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-463854943.jpg",
+          "sha256": "9a4e732e72462db22067c834425911bbcaaee5552a429e71bc06c68e4282964b",
+          "description": "Green fronds and reddish emerging fronds",
+          "structure": "leaves",
+          "photographer": "Siddarth Machado",
+          "copyright_holder": "Siddarth Machado",
+          "source_url": "https://www.inaturalist.org/photos/463854943",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "Siddarth Machado, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/463854943/large.jpeg",
+          "observation_url": "https://www.inaturalist.org/observations/258523094"
+        }
+      ]
     },
     {
       "scientific_name": "Acrostichum speciosum",
@@ -63,7 +117,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe field guide describes pointed, extended tips on the leaf divisions of this mangrove fern.\n\n## Taxonomy\n\nFamily Pteridaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-701396651.jpg",
+          "sha256": "bd4ee523b61a4422d4915001fce353f8f8323f8061d34f20f677d1e63b63a158",
+          "description": "Pinnate frond with its elongated leaflets",
+          "structure": "leaves",
+          "photographer": "Stuart",
+          "copyright_holder": "Stuart",
+          "source_url": "https://www.inaturalist.org/photos/701396651",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "attribution": "Stuart, CC0 1.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/701396651/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/383230522"
+        }
+      ]
     },
     {
       "scientific_name": "Aegiceras corniculatum",
@@ -211,7 +283,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide uses the name Avicennia rumphiana and highlights the hair on the brownish underside of the leaves and on the fruit. Kew accepts the taxon at varietal rank.\n\n## Taxonomy\n\nFamily Acanthaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-583963290.jpg",
+          "sha256": "394644592fd6bcdef5e427d387e1fb458dcd23dfb97236f641c9a3334dcbcdb5",
+          "description": "Leafy shoot photographed under the name Avicennia rumphiana",
+          "structure": "leaves",
+          "photographer": "Kalvin Chan",
+          "copyright_holder": "Kalvin Chan",
+          "source_url": "https://www.inaturalist.org/photos/583963290",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "Kalvin Chan, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/583963290/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/322773722"
+        }
+      ]
     },
     {
       "scientific_name": "Brownlowia tersa",
@@ -237,7 +327,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide illustrates this species in its Bruguiera comparison. Compare reproductive structures across the genus because pototan and busain can refer to more than one species.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-79105375.jpg",
+          "sha256": "5be4746c7f9dbf867d5529e42df614bd8c8c7eee404159f52f4c6595a1ac76c8",
+          "description": "Cluster of pale flowers with reflexed calyx lobes",
+          "structure": "flowers",
+          "photographer": "Douglas Goldman",
+          "copyright_holder": "Douglas Goldman",
+          "source_url": "https://www.inaturalist.org/photos/79105375",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "attribution": "Douglas Goldman, CC BY-SA 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/79105375/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/49824424"
+        }
+      ]
     },
     {
       "scientific_name": "Bruguiera gymnorhiza",
@@ -282,7 +390,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine field guide documents langarai and illustrates the leaves and reproductive parts in the genus comparison.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-139443614.jpg",
+          "sha256": "3d5dd16c489d23f93d0e1897a05ccf1c389cb13cbef981c4fb7268405ffe12c6",
+          "description": "Small detached flower shown against a gloved hand for scale",
+          "structure": "flowers",
+          "photographer": "Tim",
+          "copyright_holder": "Tim",
+          "source_url": "https://www.inaturalist.org/photos/139443614",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "Tim, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/139443614/large.jpeg",
+          "observation_url": "https://www.inaturalist.org/observations/84812375"
+        }
+      ]
     },
     {
       "scientific_name": "Bruguiera sexangula",
@@ -325,7 +451,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide illustrates this taxon as gapas-gapas. The older guide uses Bombacaceae. GBIF places the species in Malvaceae.\n\n## Taxonomy\n\nFamily Malvaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-50682749.jpg",
+          "sha256": "9d28754a7d8144c70af799ec4fee93c7a8a7d1ad06b4684bf7e2b23958a1455d",
+          "description": "Flower clusters and buds at the shoot tips",
+          "structure": "flowers",
+          "photographer": "Abu Hamas",
+          "copyright_holder": "Abu Hamas",
+          "source_url": "https://www.inaturalist.org/photos/50682749",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "attribution": "Abu Hamas, CC BY-SA 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/50682749/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/32322085"
+        }
+      ]
     },
     {
       "scientific_name": "Ceriops zippeliana",
@@ -338,7 +482,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine checklist records Ceriops zippeliana and identifies Philippine usage of Ceriops decandra as a misapplication. The old field guide's baras-baras entry uses that earlier identification.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nListed for the Philippines in the Co's Digital Flora checklist.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-292877271.jpg",
+          "sha256": "9edb31906b771601187e1c698e9dcd901d36fafdd249b4789e173f63891428b4",
+          "description": "Close view of flowering clusters and attached buds",
+          "structure": "flowers",
+          "photographer": "pbsg",
+          "copyright_holder": "pbsg",
+          "source_url": "https://www.inaturalist.org/photos/292877271",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "pbsg, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/292877271/large.jpeg",
+          "observation_url": "https://www.inaturalist.org/observations/168957857"
+        }
+      ]
     },
     {
       "scientific_name": "Ceriops tagal",
@@ -381,7 +543,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine field guide illustrates male flowers, female flowers and fruit separately, and draws attention to the milky sap.\n\n## Taxonomy\n\nFamily Euphorbiaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-79295280.jpg",
+          "sha256": "acf6719f1e404c524b7d06124a0c1e25fe306d7fe52b4a6013849c9229c9bd6c",
+          "description": "Clusters of small green fruits beside the leaves",
+          "structure": "fruit",
+          "photographer": "Douglas Goldman",
+          "copyright_holder": "Douglas Goldman",
+          "source_url": "https://www.inaturalist.org/photos/79295280",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "attribution": "Douglas Goldman, CC BY-SA 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/79295280/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/49942020"
+        }
+      ]
     },
     {
       "scientific_name": "Heritiera littoralis",
@@ -394,7 +574,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe field guide draws attention to the light-coloured leaf underside and illustrates the species' fruit.\n\n## Taxonomy\n\nFamily Malvaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-250061526.jpg",
+          "sha256": "6b18b9494b4a46497345436352be5289e15d4a18bb9b3a40ba3a13ea79eb6c1e",
+          "description": "Exposed buttress roots beneath a mature stem",
+          "structure": "roots",
+          "photographer": "T R Shankar Raman",
+          "copyright_holder": "T R Shankar Raman",
+          "source_url": "https://www.inaturalist.org/photos/250061526",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "T R Shankar Raman, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/250061526/large.jpeg",
+          "observation_url": "https://www.inaturalist.org/observations/145565386"
+        }
+      ]
     },
     {
       "scientific_name": "Kandelia candel",
@@ -407,7 +605,25 @@
         "common_name": null,
         "description": "## Identification\n\nPhilippine Journal of Science documents a native population in Baler, Aurora, and compares its leaves and fruits with Kandelia obovata. This evidence is specific to Aurora.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-217672218.jpg",
+          "sha256": "4dbffea95d138dcc84b31eaf94241068d017c09383b79dc322b789491b57cf69",
+          "description": "Attached elongated propagules beside the leaves",
+          "structure": "propagules",
+          "photographer": "Samuel Lee",
+          "copyright_holder": "Samuel Lee",
+          "source_url": "https://www.inaturalist.org/photos/217672218",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "Samuel Lee, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/217672218/large.jpeg",
+          "observation_url": "https://www.inaturalist.org/observations/128165504"
+        }
+      ]
     },
     {
       "scientific_name": "Lumnitzera littorea",
@@ -420,7 +636,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide illustrates the flowering parts used to compare this species with Lumnitzera racemosa. Tabao and culasi can be shared between the two.\n\n## Taxonomy\n\nFamily Combretaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-502775174.jpg",
+          "sha256": "6a5a6cb2dbf2388053e98ad45ed128eabd752135136400f39c68b2f1d907c68e",
+          "description": "Red flowering shoots among the foliage",
+          "structure": "flowers",
+          "photographer": "grass_0",
+          "copyright_holder": "grass_0",
+          "source_url": "https://www.inaturalist.org/photos/502775174",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "grass_0, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/502775174/large.jpeg",
+          "observation_url": "https://www.inaturalist.org/observations/279959919"
+        }
+      ]
     },
     {
       "scientific_name": "Lumnitzera racemosa",
@@ -433,7 +667,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide presents this species alongside Lumnitzera littorea. Use the flowering structures and the illustrated specimen when separating the taxa.\n\n## Taxonomy\n\nFamily Combretaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-54550827.jpg",
+          "sha256": "a52f2e17ebf87137bbbc4cd290b36d3b0043551757e70f23e9dd2ff51f0cf235",
+          "description": "Close view of leaf tips, with the photographer?s arrow marking the notch",
+          "structure": "leaves",
+          "photographer": "Douglas Goldman",
+          "copyright_holder": "Douglas Goldman",
+          "source_url": "https://www.inaturalist.org/photos/54550827",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "attribution": "Douglas Goldman, CC BY-SA 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/54550827/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/34647494"
+        }
+      ]
     },
     {
       "scientific_name": "Nypa fruticans",
@@ -478,7 +730,25 @@
         "common_name": null,
         "description": "## Identification\n\nTawalis and bunot-bunot are recorded in the Philippine guide. Its plate shows the plant and parts used for comparison.\n\n## Taxonomy\n\nFamily Myrtaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-25207550.jpg",
+          "sha256": "08b98279c02d316e1182256831206ff55bd87829deed5cc4b436a04b502b49a3",
+          "description": "Fissured bark on the lower trunk",
+          "structure": "bark",
+          "photographer": "coenobita",
+          "copyright_holder": "coenobita",
+          "source_url": "https://www.inaturalist.org/photos/25207550",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "coenobita, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/25207550/large.jpeg",
+          "observation_url": "https://www.inaturalist.org/observations/16708717"
+        }
+      ]
     },
     {
       "scientific_name": "Pemphis acidula",
@@ -491,7 +761,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide records bantigi and illustrates the small leaves and reproductive structures.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-64818754.jpg",
+          "sha256": "4529f6ea8a31feb33f1bf51e33ab6a9a9a5f51c7feca1974083fcf7765f884bd",
+          "description": "White flowers alongside fleshy leaves",
+          "structure": "flowers",
+          "photographer": "葉子",
+          "copyright_holder": "葉子",
+          "source_url": "https://www.inaturalist.org/photos/64818754",
+          "license": "CC0",
+          "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "attribution": "葉子, CC0 1.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/64818754/large.jpeg",
+          "observation_url": "https://www.inaturalist.org/observations/40884390"
+        }
+      ]
     },
     {
       "scientific_name": "Rhizophora apiculata",
@@ -564,7 +852,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide records bakhaw bato. Compare the flowers and propagules with the other Rhizophora species in the adjacent plates.\n\n## Taxonomy\n\nFamily Rhizophoraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-745857156.jpg",
+          "sha256": "9f7cee25112eb3b278b005c2f31fbb1d874e81635d660172343b20096f293c5a",
+          "description": "Elongated propagule hanging from a leafy branch",
+          "structure": "propagules",
+          "photographer": "Roland Muench",
+          "copyright_holder": "Roland Muench",
+          "source_url": "https://www.inaturalist.org/photos/745857156",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "Roland Muench, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/745857156/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/406004866"
+        }
+      ]
     },
     {
       "scientific_name": "Scyphiphora hydrophylacea",
@@ -579,7 +885,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe field guide documents nilad under the spelling Scyphiphora hydrophyllacea. The GBIF backbone uses Scyphiphora hydrophylacea.\n\n## Taxonomy\n\nFamily Rubiaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-79003563.jpg",
+          "sha256": "ad76693f1a89db22f298f11ff2fba54e78d1104ae909f8bcfa790dfdb66c9a69",
+          "description": "White flower clusters with projecting pink styles",
+          "structure": "flowers",
+          "photographer": "Douglas Goldman",
+          "copyright_holder": "Douglas Goldman",
+          "source_url": "https://www.inaturalist.org/photos/79003563",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "attribution": "Douglas Goldman, CC BY-SA 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/79003563/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/49763035"
+        }
+      ]
     },
     {
       "scientific_name": "Sonneratia alba",
@@ -592,7 +916,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide records pagatpat. Compare the flower and fruit illustrations with Sonneratia caseolaris and S. ovata.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-77827540.jpg",
+          "sha256": "884417874a514b087663968557f0e6f81d9b90f5d9f015cb91ea3be2ab291020",
+          "description": "Section of a flower with pale stamens",
+          "structure": "flowers",
+          "photographer": "Douglas Goldman",
+          "copyright_holder": "Douglas Goldman",
+          "source_url": "https://www.inaturalist.org/photos/77827540",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "attribution": "Douglas Goldman, CC BY-SA 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/77827540/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/49033351"
+        }
+      ]
     },
     {
       "scientific_name": "Sonneratia caseolaris",
@@ -605,7 +947,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide illustrates this species' flowers and fruit. Pedada is shared with the S. ovata entry in the same guide.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-367231987.jpg",
+          "sha256": "31c551bf6b3fe517a55968d4c9764804f8b8ed37ef3631f419fca03baa9a2fb5",
+          "description": "Open flower with long red and white stamens",
+          "structure": "flowers",
+          "photographer": "renjus box",
+          "copyright_holder": "renjus box",
+          "source_url": "https://www.inaturalist.org/photos/367231987",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "renjus box, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/367231987/large.jpeg",
+          "observation_url": "https://www.inaturalist.org/observations/207602943"
+        }
+      ]
     },
     {
       "scientific_name": "Sonneratia ovata",
@@ -618,7 +978,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe field guide documents pedada and presents this species beside Sonneratia caseolaris for direct comparison.\n\n## Taxonomy\n\nFamily Lythraceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-343387108.jpg",
+          "sha256": "2bb3371e4ff2bb0da8051a9c0d7212b9f9893ecf20bd3ef28920fb3f1e7f470a",
+          "description": "Close view of the flowers at two stages",
+          "structure": "flowers",
+          "photographer": "Utain Pummarin",
+          "copyright_holder": "Utain Pummarin",
+          "source_url": "https://www.inaturalist.org/photos/343387108",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "Utain Pummarin, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/343387108/large.jpeg",
+          "observation_url": "https://www.inaturalist.org/observations/195223742"
+        }
+      ]
     },
     {
       "scientific_name": "Xylocarpus granatum",
@@ -631,7 +1009,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine guide records tabigi and shows the leaves and fruit for comparison with Xylocarpus moluccensis.\n\n## Taxonomy\n\nFamily Meliaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-752743381.jpg",
+          "sha256": "cd8986dad476c8e22d5c0ea44e564a6d946670c585d858ed6379797d8c6762c0",
+          "description": "Round fruit hanging from a tree branch",
+          "structure": "fruit",
+          "photographer": "Julie Hart",
+          "copyright_holder": "Julie Hart",
+          "source_url": "https://www.inaturalist.org/photos/752743381",
+          "license": "CC BY",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "Julie Hart, CC BY 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/752743381/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/409398913"
+        }
+      ]
     },
     {
       "scientific_name": "Xylocarpus moluccensis",
@@ -644,7 +1040,25 @@
         "common_name": null,
         "description": "## Identification\n\nThe Philippine plate records piag-ao. Compare the foliage and fruit with the adjacent Xylocarpus granatum entry.\n\n## Taxonomy\n\nFamily Meliaceae.\n\n## Philippine occurrence\n\nRecorded in the Philippine botanical sources linked below.",
         "typical_growth_rate_cm_per_year": null
-      }
+      },
+      "photos": [
+        {
+          "local_file": "inat-220048807.jpg",
+          "sha256": "7393173069b965238e54bb0f8ef180b290bb904eb35fde91ff62eda266f2e456",
+          "description": "Tree beside a path, with green and orange foliage",
+          "structure": "whole-tree",
+          "photographer": "Steve Fitzgerald",
+          "copyright_holder": "Steve Fitzgerald",
+          "source_url": "https://www.inaturalist.org/photos/220048807",
+          "license": "CC BY-SA",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "attribution": "Steve Fitzgerald, CC BY-SA 4.0. iNaturalist photograph, unchanged 1024-pixel rendition.",
+          "accessed_on": "2026-12-13",
+          "is_cover": true,
+          "download_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/220048807/large.jpg",
+          "observation_url": "https://www.inaturalist.org/observations/129483589"
+        }
+      ]
     }
   ]
 }
