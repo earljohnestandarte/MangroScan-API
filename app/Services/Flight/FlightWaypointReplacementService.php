@@ -4,8 +4,10 @@ namespace App\Services\Flight;
 
 use App\Exceptions\WorkflowConflictException;
 use App\Models\FlightSession;
+use App\Models\SurveyMission;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Mission\MissionCoverage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -17,9 +19,13 @@ class FlightWaypointReplacementService
     public function replace(User $actor, FlightSession $flight, array $waypoints, ?string $ip, ?string $agent, ?string $requestId): int
     {
         return DB::transaction(function () use ($actor, $flight, $waypoints, $ip, $agent, $requestId): int {
+            $mission = SurveyMission::query()->lockForUpdate()->findOrFail($flight->mission_id);
             $current = FlightSession::query()->lockForUpdate()->findOrFail($flight->flight_session_id);
             if ($current->flight_status !== 'planned') {
                 throw new WorkflowConflictException('Waypoints can only be replaced while the flight is planned.', ['current_status' => $current->flight_status]);
+            }
+            if ($mission->planned_coverage !== null && $current->flight_mode === 'autonomous') {
+                MissionCoverage::validateRoute($mission->site_id, $mission->planned_coverage, $waypoints);
             }
             $old = $this->snapshot($current->flight_session_id);
             DB::table('flight_waypoints')->where('flight_session_id', $current->flight_session_id)->delete();

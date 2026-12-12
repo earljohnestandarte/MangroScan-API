@@ -89,6 +89,42 @@ class MissionFlightStoreTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 1);
     }
 
+    public function test_coverage_backed_flights_require_waypoints_only_in_autonomous_mode(): void
+    {
+        $graph = $this->createGraph();
+        $coverage = ['type' => 'Polygon', 'coordinates' => [[[123, 9], [124, 9], [124, 10], [123, 10], [123, 9]]]];
+        DB::table('survey_missions')->where('mission_id', $graph['mission_id'])->update(['planned_coverage' => json_encode($coverage)]);
+        $url = '/api/v1/missions/'.$graph['mission_id'].'/flights';
+        $payload = $this->payload($graph);
+        unset($payload['planned_altitude_meters']);
+        $this->withToken($graph['token'])->postJson($url, $payload + ['flight_mode' => 'manual'])
+            ->assertCreated()->assertJsonPath('data.flight_mode', 'manual')->assertJsonPath('data.planned_altitude_meters', null);
+        $this->assertDatabaseCount('flight_waypoints', 0);
+
+        $payload['flight_code'] = 'AUT-01';
+        $payload['flight_mode'] = 'autonomous';
+        $this->postJson($url, $payload)->assertUnprocessable()->assertJsonValidationErrors('waypoints', 'error.details');
+        $points = [
+            ['sequence_no' => 1, 'location' => ['type' => 'Point', 'coordinates' => [123.2, 9.2]], 'altitude_meters' => 35, 'speed_mps' => 4],
+            ['sequence_no' => 0, 'location' => ['type' => 'Point', 'coordinates' => [123.1, 9.1]], 'altitude_meters' => 35, 'speed_mps' => 4],
+        ];
+        if (DB::getDriverName() === 'pgsql') {
+            $outside = $points;
+            $outside[0]['location']['coordinates'] = [125, 9.2];
+            $this->postJson($url, $payload + ['waypoints' => $outside])->assertUnprocessable()->assertJsonValidationErrors('waypoints', 'error.details');
+            $site = DB::table('survey_missions')->where('mission_id', $graph['mission_id'])->value('site_id');
+            $exclusion = ['type' => 'Polygon', 'coordinates' => [[[123.14, 9.14], [123.16, 9.14], [123.16, 9.16], [123.14, 9.16], [123.14, 9.14]]]];
+            DB::insert('INSERT INTO site_boundaries (boundary_id, site_id, boundary_name, boundary_type, boundary_geom, source) VALUES (?, ?, ?, ?, ST_SetSRID(ST_GeomFromGeoJSON(?), 4326), ?)',
+                [(string) Str::uuid(), $site, 'Excluded area', 'no_fly_zone', json_encode($exclusion), 'manual']);
+            $this->postJson($url, $payload + ['waypoints' => $points])->assertUnprocessable()->assertJsonValidationErrors('waypoints', 'error.details');
+            $points[0]['location']['coordinates'] = [123.2, 9.1];
+        }
+        $this->assertDatabaseCount('flight_sessions', 1);
+        $flight = $this->postJson($url, $payload + ['waypoints' => $points])->assertCreated()->json('data');
+        $this->assertDatabaseHas('flight_waypoints', ['flight_session_id' => $flight['flight_session_id'], 'sequence_no' => 0, 'speed_mps' => 4]);
+        $this->assertDatabaseHas('flight_waypoints', ['flight_session_id' => $flight['flight_session_id'], 'sequence_no' => 1]);
+    }
+
     // [FLT-02] Sorties can be staged on planned missions; approval is required before mission start.
     public function test_it_stages_flights_on_unapproved_planned_missions(): void
     {

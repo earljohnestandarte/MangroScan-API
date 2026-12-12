@@ -49,6 +49,27 @@ class FlightUpdateTest extends TestCase
         ])->assertOk()->assertJsonPath('data.planned_altitude_meters', null)->assertJsonPath('data.notes', null);
     }
 
+    public function test_mode_changes_preserve_the_saved_route_and_require_distinct_autonomous_points(): void
+    {
+        $g = $this->graph();
+        $url = '/api/v1/flights/'.$g['flight'];
+        $this->withToken($g['token'])->patchJson($url, ['flight_mode' => 'manual'])
+            ->assertOk()->assertJsonPath('data.flight_mode', 'manual');
+        $this->patchJson($url, ['flight_mode' => 'autonomous'])
+            ->assertUnprocessable()->assertJsonValidationErrors('waypoints', 'error.details');
+        $points = [
+            ['sequence_no' => 0, 'location' => ['type' => 'Point', 'coordinates' => [123.3, 9.3]]],
+            ['sequence_no' => 1, 'location' => ['type' => 'Point', 'coordinates' => [123.4, 9.4]]],
+        ];
+        $this->patchJson($url, ['flight_mode' => 'autonomous', 'waypoints' => $points])->assertOk()
+            ->assertJsonPath('data.flight_mode', 'autonomous');
+        $ids = DB::table('flight_waypoints')->where('flight_session_id', $g['flight'])->orderBy('sequence_no')->pluck('waypoint_id')->all();
+        $this->assertCount(2, $ids);
+        $this->patchJson($url, ['flight_mode' => 'manual'])->assertOk()->assertJsonPath('data.flight_mode', 'manual');
+        $this->patchJson($url, ['flight_mode' => 'autonomous'])->assertOk()->assertJsonPath('data.flight_mode', 'autonomous');
+        $this->assertSame($ids, DB::table('flight_waypoints')->where('flight_session_id', $g['flight'])->orderBy('sequence_no')->pluck('waypoint_id')->all());
+    }
+
     public function test_it_requires_at_least_one_valid_planning_field(): void
     {
         $g = $this->graph();

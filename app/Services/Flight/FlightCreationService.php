@@ -8,15 +8,18 @@ use App\Models\FlightSession;
 use App\Models\SurveyMission;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
+use App\Services\Mission\MissionCoverage;
 use App\Services\Notification\NotificationDispatcherService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class FlightCreationService
 {
     public function __construct(
         private readonly AuditLogger $auditLogger,
         private readonly NotificationDispatcherService $notifications,
+        private readonly FlightWaypointReplacementService $waypoints,
     ) {}
 
     /** @param array<string, mixed> $data */
@@ -48,6 +51,15 @@ class FlightCreationService
                         'approved' => $currentMission->approved_by !== null,
                     ],
                 );
+            }
+
+            $mode = $data['flight_mode'] ?? 'autonomous';
+            $route = $data['waypoints'] ?? [];
+            if ($mode === 'manual' && $route !== []) {
+                throw ValidationException::withMessages(['waypoints' => ['Submit ordered waypoints only for an autonomous plan.']]);
+            }
+            if ($mode === 'autonomous' && ($currentMission->planned_coverage !== null || isset($data['waypoints']))) {
+                MissionCoverage::validateRoute($currentMission->site_id, $currentMission->planned_coverage, $route);
             }
 
             $drone = Drone::query()
@@ -87,12 +99,16 @@ class FlightCreationService
                 'drone_id' => $drone->drone_id,
                 'pilot_user_id' => $pilot->user_id,
                 'flight_code' => $data['flight_code'],
-                'flight_mode' => $data['flight_mode'] ?? 'autonomous',
+                'flight_mode' => $mode,
                 'planned_altitude_meters' => $data['planned_altitude_meters'] ?? null,
                 'notes' => $data['notes'] ?? null,
                 'flight_status' => 'planned',
                 'quality_status' => 'pending',
             ]);
+
+            if ($route !== []) {
+                $this->waypoints->replace($actor, $flight, $route, $ipAddress, $userAgent, $requestId);
+            }
 
             $this->auditLogger->record(
                 action: 'flight.create',

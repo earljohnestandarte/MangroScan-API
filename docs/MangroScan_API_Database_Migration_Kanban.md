@@ -1870,3 +1870,32 @@ Audit storage is implemented by `2026_08_12_062300_create_audit_logs_table.php`.
 This blueprint uses the supplied PostgreSQL/PostGIS-oriented information schema and the seven-segment MangroScan monitoring flow as the authoritative baseline. Items marked as schema extensions are proposed specifically to preserve current application behaviors (offline mobile sync, AI service management, confidence review, richer report form data and annotation workflows) that are not completely represented in the supplied base schema.
 
 The document is intentionally implementation-oriented: it is a project backlog and contract blueprint, not a final OpenAPI file or executable SQL migration set. The next engineering artifact should be (1) a frozen target ERD/migration set and (2) an OpenAPI 3.1 specification generated from these endpoint cards.
+
+## Implemented mission and flight planning extension
+
+Migration `2026_12_12_000001` adds nullable `survey_missions.planned_coverage` as a WGS 84 GeoJSON Polygon snapshot. Its coordinates preserve the reviewed perimeter when site boundaries change. MSN-02 and MSN-04 accept `planned_coverage`. Resources include it when present. PostGIS validates the polygon and checks it against a site's survey area when there is one. Numeric target and actual coverage remain independent fields.
+
+```mermaid
+erDiagram
+    SURVEY_SITES ||--o{ SITE_BOUNDARIES : contains
+    SURVEY_SITES ||--o{ SURVEY_MISSIONS : hosts
+    SURVEY_MISSIONS ||--o{ FLIGHT_SESSIONS : schedules
+    FLIGHT_SESSIONS ||--o{ FLIGHT_WAYPOINTS : orders
+    SURVEY_MISSIONS {
+        uuid mission_id PK
+        uuid site_id FK
+        jsonb planned_coverage
+    }
+    FLIGHT_SESSIONS {
+        uuid flight_session_id PK
+        uuid mission_id FK
+        string flight_mode
+    }
+    FLIGHT_WAYPOINTS {
+        uuid flight_session_id FK
+        integer sequence_no
+        geometry waypoint_location
+    }
+```
+
+FLT-02 accepts inline `waypoints` for an atomic autonomous plan. For a mission with saved coverage an autonomous plan needs two distinct locations. Route legs must stay inside the polygon and avoid recorded site no-fly zones. Manual flights can be created with no planned altitude or waypoints. FLT-04 can change `flight_mode` or replace the ordered plan. Switching to manual keeps the existing route for possible reuse. WPT-01 continues to serve staged legacy plans and validates autonomous route replacements for missions with saved coverage. These APIs save flight plans and do not execute navigation.

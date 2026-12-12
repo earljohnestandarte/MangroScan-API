@@ -2,11 +2,10 @@
 
 namespace App\Http\Requests\Flight;
 
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-class FlightStoreRequest extends FormRequest
+class FlightStoreRequest extends FlightWaypointRequest
 {
     public function authorize(): bool
     {
@@ -34,11 +33,12 @@ class FlightStoreRequest extends FormRequest
                 'between:0,999999.99',
             ],
             'notes' => ['sometimes', 'nullable', 'string'],
-        ];
+        ] + parent::rules();
     }
 
     protected function prepareForValidation(): void
     {
+        parent::prepareForValidation();
         $normalized = [];
 
         if (is_string($this->input('flight_code'))) {

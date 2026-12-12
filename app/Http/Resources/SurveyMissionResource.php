@@ -29,6 +29,10 @@ class SurveyMissionResource extends JsonResource
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
 
+        if ($this->planned_coverage !== null) {
+            $payload['planned_coverage'] = $this->planned_coverage;
+        }
+
         if ($this->relationLoaded('site')) {
             $payload['site'] = (new SurveySiteResource($this->site))->resolve($request);
             $payload['site_name'] = $this->site?->site_name;

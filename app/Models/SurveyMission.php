@@ -32,6 +32,7 @@ class SurveyMission extends Model
         'actual_end_at',
         'mission_status',
         'coverage_target_hectares',
+        'planned_coverage',
         'coverage_completed_hectares',
         'created_by',
         'approved_by',
@@ -43,6 +44,7 @@ class SurveyMission extends Model
         'actual_start_at' => 'datetime',
         'actual_end_at' => 'datetime',
         'coverage_target_hectares' => 'decimal:4',
+        'planned_coverage' => 'array',
         'coverage_completed_hectares' => 'decimal:4',
         'deleted_at' => 'datetime',
     ];

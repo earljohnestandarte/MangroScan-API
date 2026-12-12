@@ -50,6 +50,19 @@ class MissionStoreTest extends TestCase
         $this->assertDatabaseCount('survey_missions', 1);
     }
 
+    public function test_it_persists_valid_coverage_and_rejects_a_crossing_polygon(): void
+    {
+        $g = $this->graph();
+        $coverage = ['type' => 'Polygon', 'coordinates' => [[[123, 9], [124, 9], [124, 10], [123, 10], [123, 9]]]];
+        $invalid = ['type' => 'Polygon', 'coordinates' => [[[123, 9], [124, 10], [124, 9], [123, 10], [123, 9]]]];
+        $this->withToken($g['token'])->postJson('/api/v1/missions', $this->payload($g) + ['planned_coverage' => $invalid])
+            ->assertUnprocessable()->assertJsonValidationErrors('planned_coverage', 'error.details');
+        $mission = $this->postJson('/api/v1/missions', $this->payload($g) + ['planned_coverage' => $coverage])
+            ->assertCreated()->assertJsonPath('data.planned_coverage.coordinates', $coverage['coordinates'])->json('data');
+        $persisted = DB::table('survey_missions')->where('mission_id', $mission['mission_id'])->value('planned_coverage');
+        $this->assertEquals($coverage, json_decode($persisted, true, flags: JSON_THROW_ON_ERROR));
+    }
+
     // [MSN-02] Foreign and missing site UUIDs are hidden.
     public function test_it_hides_unavailable_sites(): void
     {

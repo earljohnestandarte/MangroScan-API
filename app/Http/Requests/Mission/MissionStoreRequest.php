@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Mission;
 
+use App\Rules\ValidPolygonGeoJson;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -24,6 +25,7 @@ class MissionStoreRequest extends FormRequest
             'planned_start_at' => ['sometimes', 'nullable', 'date'],
             'planned_end_at' => ['sometimes', 'nullable', 'date', 'after_or_equal:planned_start_at'],
             'coverage_target_hectares' => ['sometimes', 'nullable', 'numeric', 'decimal:0,4', 'between:0,99999999.9999'],
+            'planned_coverage' => ['sometimes', 'required', 'array', new ValidPolygonGeoJson],
         ];
     }
 
