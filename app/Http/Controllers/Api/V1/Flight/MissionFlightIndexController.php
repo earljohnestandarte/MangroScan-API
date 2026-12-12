@@ -24,6 +24,10 @@ class MissionFlightIndexController extends Controller
         $validated = $request->validated();
 
         $query = FlightSession::query()
+            ->with([
+                'pilot:user_id,first_name,middle_name,last_name,email',
+                'drone:drone_id,drone_name,model,serial_number',
+            ])
             ->withLocationGeoJson()
             ->where('mission_id', $missionModel->mission_id);
 

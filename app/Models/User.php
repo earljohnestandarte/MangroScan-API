@@ -69,6 +69,19 @@ class User extends Authenticatable
         ];
     }
 
+    public function getNameAttribute(): string
+    {
+        $parts = array_filter([
+            $this->first_name,
+            $this->middle_name,
+            $this->last_name,
+        ], static fn (?string $part): bool => $part !== null && trim($part) !== '');
+
+        $full = trim(implode(' ', $parts));
+
+        return $full !== '' ? $full : (string) $this->email;
+    }
+
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class, 'organization_id', 'organization_id');
