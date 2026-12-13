@@ -24,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // PHP-FPM is private to the Docker backend network. Trust the gateway's
+        // forwarded host/scheme so signed URLs remain HTTPS at the public edge.
+        $middleware->trustProxies(at: '*');
         $middleware->redirectGuestsTo(fn (Request $request): ?string => $request->is('api/*') ? null : '/');
         $middleware->appendToGroup('api', AddRequestId::class);
         $middleware->alias([

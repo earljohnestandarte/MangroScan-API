@@ -5,11 +5,8 @@
 node_modules
 vendor
 tests
+.phpunit.result.cache
 .env
 .env.*
 !.env.example
-storage/*.key
-storage/logs/*.log
-storage/framework/cache/data/*
-storage/framework/sessions/*
-storage/framework/views/*
+storage
