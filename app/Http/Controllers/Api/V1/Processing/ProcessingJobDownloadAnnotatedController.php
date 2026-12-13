@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\V1\Processing;
 use App\Http\Controllers\Controller;
 use App\Models\ProcessingJob;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -15,25 +14,11 @@ class ProcessingJobDownloadAnnotatedController extends Controller
 {
     public function __invoke(Request $request, string $job): BinaryFileResponse|Response
     {
-        /** @var User|null $actor */
+        /** @var User $actor */
         $actor = $request->user();
-
-        // Support authentication via token query parameter (useful for direct browser link downloads)
-        if (! $actor && $request->filled('token')) {
-            $token = \Laravel\Sanctum\PersonalAccessToken::findToken($request->query('token'));
-            if ($token) {
-                $actor = $token->tokenable;
-            }
-        }
-
-        $query = ProcessingJob::query();
-        if ($actor && $actor->organization_id) {
-            $query->whereHas('mission.site', function (Builder $b) use ($actor): void {
-                $b->where('organization_id', $actor->organization_id);
-            });
-        }
-
-        $processingJob = $query->findOrFail($job);
+        $processingJob = ProcessingJob::query()
+            ->whereHas('mission.site', fn ($query) => $query->where('organization_id', $actor->organization_id))
+            ->findOrFail($job);
 
         $summary = $processingJob->output_summary ?? [];
         $artifact = $summary['annotated_artifact'] ?? null;

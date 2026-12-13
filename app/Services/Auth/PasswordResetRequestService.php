@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class PasswordResetRequestService
 {
@@ -17,12 +16,14 @@ class PasswordResetRequestService
     {
         $user = User::query()->with('organization')->where('email', $email)->first();
         if ($user === null || ! $user->isActive() || $user->organization?->status !== 'active') {
-            throw new NotFoundHttpException('No active account was found for this email address.');
+            // Return the same accepted response as a valid account to prevent account enumeration.
+            return;
         }
 
         $repository = Password::broker()->getRepository();
         if ($repository->recentlyCreatedToken($user)) {
-            throw new WorkflowConflictException('A password reset was requested recently. Please wait before retrying.');
+            // Duplicate requests are intentionally indistinguishable from newly accepted requests.
+            return;
         }
 
         DB::transaction(function () use ($repository, $user, $ipAddress, $userAgent, $requestId): void {

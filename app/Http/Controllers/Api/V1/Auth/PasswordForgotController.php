@@ -20,7 +20,7 @@ class PasswordForgotController extends Controller
         );
 
         return response()->json([
-            'data' => ['message' => 'Password reset instructions have been sent.'],
+            'data' => ['message' => 'If the account is eligible, password reset instructions have been queued for delivery.'],
             'meta' => ['request_id' => $request->attributes->get('request_id')],
         ], 202);
     }

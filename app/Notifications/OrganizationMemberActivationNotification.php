@@ -2,16 +2,28 @@
 
 namespace App\Notifications;
 
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class OrganizationMemberActivationNotification extends Notification
+class OrganizationMemberActivationNotification extends Notification implements ShouldQueue
 {
+    use Queueable;
+
+    public int $tries = 3;
+
+    /** @var list<int> */
+    public array $backoff = [60, 300, 900];
+
     public function __construct(
         public readonly string $token,
         public readonly string $organizationName,
         public readonly string $roleLabel,
-    ) {}
+    ) {
+        $this->afterCommit();
+        $this->onQueue('emails');
+    }
 
     /**
      * @return list<string>

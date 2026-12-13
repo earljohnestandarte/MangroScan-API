@@ -85,6 +85,20 @@ class ProcessingJobShowTest extends TestCase
             ->assertForbidden()->assertJsonPath('error.code', 'ACCOUNT_INACTIVE');
     }
 
+    // [JOB-03B] Annotated artifacts never accept URL tokens and remain tenant scoped.
+    public function test_annotated_download_requires_header_authentication_and_tenant_access(): void
+    {
+        $graph = $this->createGraph(prefix: 'download-');
+        $path = '/api/v1/processing-jobs/'.$graph['job_id'].'/download-annotated';
+
+        $this->getJson($path)->assertUnauthorized();
+        $this->getJson($path.'?token='.urlencode($graph['token']))->assertUnauthorized();
+        $this->withToken($graph['token'])
+            ->getJson('/api/v1/processing-jobs/'.$graph['foreign_job_id'].'/download-annotated')
+            ->assertNotFound();
+        $this->withToken($graph['token'])->getJson($path)->assertNotFound();
+    }
+
     // [JOB-03] Detail reads use the shared authenticated request budget.
     public function test_it_rate_limits_job_detail_reads(): void
     {

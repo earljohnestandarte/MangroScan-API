@@ -4,8 +4,8 @@ namespace Tests\Feature\Auth;
 
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Notifications\QueuedResetPasswordNotification;
 use App\Services\Audit\AuditLogger;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -29,14 +29,14 @@ class PasswordForgotTest extends TestCase
 
         $response->assertStatus(202)->assertHeader('X-Request-ID', 'req_auth_06_success')
             ->assertExactJson([
-                'data' => ['message' => 'Password reset instructions have been sent.'],
+                'data' => ['message' => 'If the account is eligible, password reset instructions have been queued for delivery.'],
                 'meta' => ['request_id' => 'req_auth_06_success'],
             ]);
         $row = DB::table('password_reset_tokens')->where('email', $user->email)->first();
         $this->assertNotNull($row);
         $this->assertNotEmpty($row->token);
 
-        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification): bool {
+        Notification::assertSentTo($user, QueuedResetPasswordNotification::class, function (QueuedResetPasswordNotification $notification): bool {
             $this->assertNotSame($notification->token, DB::table('password_reset_tokens')->value('token'));
             $this->assertTrue(Hash::check($notification->token, DB::table('password_reset_tokens')->value('token')));
             $mail = $notification->toMail(User::query()->firstOrFail());
@@ -53,29 +53,28 @@ class PasswordForgotTest extends TestCase
         $this->assertStringNotContainsString((string) $row->token, $audit->toJson());
     }
 
-    // [AUTH-06] Unknown and inactive accounts follow the documented 404 without persistence.
+    // [AUTH-06] Unknown and inactive accounts receive the same accepted response without persistence.
     public function test_it_hides_unavailable_accounts(): void
     {
         Notification::fake();
-        $this->postJson('/api/v1/auth/password/forgot', ['email' => 'missing@example.test'])->assertNotFound();
+        $this->postJson('/api/v1/auth/password/forgot', ['email' => 'missing@example.test'])->assertAccepted();
         $user = $this->createUser();
         DB::table('users')->where('user_id', $user->user_id)->update(['status' => 'inactive']);
-        $this->postJson('/api/v1/auth/password/forgot', ['email' => $user->email])->assertNotFound();
+        $this->postJson('/api/v1/auth/password/forgot', ['email' => $user->email])->assertAccepted();
         $this->assertDatabaseCount('password_reset_tokens', 0);
         Notification::assertNothingSent();
     }
 
-    // [AUTH-06] Broker throttle returns 409 and preserves one reset request.
+    // [AUTH-06] Broker throttle is enumeration-safe and preserves one reset request.
     public function test_it_rejects_a_recent_duplicate_request(): void
     {
         Notification::fake();
         $user = $this->createUser();
         $this->postJson('/api/v1/auth/password/forgot', ['email' => $user->email])->assertStatus(202);
-        $this->postJson('/api/v1/auth/password/forgot', ['email' => $user->email])
-            ->assertConflict()->assertJsonPath('error.code', 'CONFLICT');
+        $this->postJson('/api/v1/auth/password/forgot', ['email' => $user->email])->assertAccepted();
         $this->assertDatabaseCount('password_reset_tokens', 1);
         $this->assertDatabaseCount('audit_logs', 1);
-        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+        Notification::assertSentToTimes($user, QueuedResetPasswordNotification::class, 1);
     }
 
     // [AUTH-06] Email syntax and presence are validated.
@@ -102,7 +101,7 @@ class PasswordForgotTest extends TestCase
     public function test_it_rate_limits_reset_requests(): void
     {
         config(['mangroscan.auth.login_attempts_per_minute' => 1]);
-        $this->postJson('/api/v1/auth/password/forgot', ['email' => 'missing@example.test'])->assertNotFound();
+        $this->postJson('/api/v1/auth/password/forgot', ['email' => 'missing@example.test'])->assertAccepted();
         $this->postJson('/api/v1/auth/password/forgot', ['email' => 'missing@example.test'])
             ->assertTooManyRequests()->assertJsonPath('error.code', 'RATE_LIMITED');
     }

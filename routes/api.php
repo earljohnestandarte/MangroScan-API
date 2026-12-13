@@ -1013,7 +1013,11 @@ Route::prefix('v1')->group(function () {
 
     // [JOB-03B] GET /api/v1/processing-jobs/{id}/download-annotated
     Route::get('/processing-jobs/{job}/download-annotated', ProcessingJobDownloadAnnotatedController::class)
-        ->whereUuid('job');
+        ->whereUuid('job')
+        ->middleware([
+            'auth:sanctum', EnsureActiveIdentity::class,
+            'permission:processing_jobs.manage', 'throttle:auth.authenticated',
+        ]);
 
     // [JOB-03C] GET /api/v1/processing-jobs/{id}/annotated-stream (HMAC relative-signed inline stream)
     Route::get('/processing-jobs/{job}/annotated-stream', ProcessingJobAnnotatedStreamController::class)
